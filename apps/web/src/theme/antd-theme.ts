@@ -1,0 +1,72 @@
+import type { ThemeConfig } from 'antd';
+import { color, font, radius } from './tokens';
+
+/**
+ * Theme Ant Design. Navy là màu chủ đạo toàn cục (link, focus, tab, ô nhập) vì vàng
+ * trên nền trắng không đủ tương phản cho chữ; màu nhấn vàng chỉ dành cho nút chính.
+ */
+export const antdTheme: ThemeConfig = {
+  token: {
+    colorPrimary: color.navy,
+    colorInfo: color.info,
+    colorSuccess: color.success,
+    colorWarning: color.warning,
+    colorError: color.error,
+    colorLink: color.navy,
+    colorLinkHover: color.navyHover,
+    colorText: color.navy,
+    colorTextHeading: color.navy,
+    colorTextSecondary: color.muted,
+    colorTextTertiary: color.muted,
+    colorBorder: color.lineStrong,
+    colorBorderSecondary: color.line,
+    colorBgLayout: color.bg,
+    colorFillAlter: color.bgAlt,
+    fontFamily: font,
+    fontSize: 15,
+    controlHeight: 44,
+    controlHeightSM: 36,
+    controlHeightLG: 52,
+    borderRadius: radius.control,
+    borderRadiusSM: 8,
+    borderRadiusLG: radius.card,
+    lineWidthFocus: 2,
+    motionDurationMid: '0.12s',
+  },
+  components: {
+    Button: {
+      colorPrimary: color.accent,
+      colorPrimaryHover: color.accentHover,
+      colorPrimaryActive: color.accentActive,
+      primaryColor: color.navy,
+      primaryShadow: 'none',
+      defaultShadow: 'none',
+      dangerShadow: 'none',
+      defaultBorderColor: color.navy,
+      defaultColor: color.navy,
+      fontWeight: 600,
+      paddingInline: 20,
+      borderRadius: radius.pill,
+      borderRadiusSM: radius.pill,
+      borderRadiusLG: radius.pill,
+    },
+    Card: { borderRadiusLG: radius.card },
+    Modal: { borderRadiusLG: radius.dialog },
+    Notification: { borderRadiusLG: radius.card, width: 360 },
+    Tag: { borderRadiusSM: radius.pill },
+    Table: { fontSize: 14, headerBg: color.bgAlt, headerColor: color.muted, borderColor: color.line },
+    Menu: {
+      itemHeight: 44,
+      itemBorderRadius: radius.control,
+      itemMarginInline: 12,
+      itemColor: color.navy,
+      itemHoverBg: color.bgAlt,
+      itemSelectedBg: color.navy,
+      itemSelectedColor: '#FFFFFF',
+      itemActiveBg: color.line,
+      activeBarBorderWidth: 0,
+    },
+    Segmented: { borderRadius: 10, borderRadiusSM: 8, trackBg: '#EEF0F3' },
+    Layout: { headerBg: color.bg, bodyBg: color.bg, siderBg: color.bg, headerHeight: 64, headerPadding: '0 32px' },
+  },
+};

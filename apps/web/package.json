@@ -15,6 +15,7 @@
     "@ant-design/icons": "^6.0.0",
     "@ant-design/v5-patch-for-react-19": "^1.0.3",
     "@dt06/shared": "workspace:*",
+    "@fontsource/be-vietnam-pro": "^5.3.0",
     "@supabase/supabase-js": "^2.80.0",
     "antd": "^5.29.0",
     "axios": "^1.12.0",
