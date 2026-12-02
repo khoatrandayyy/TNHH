@@ -97,7 +97,7 @@ Copy-Item .env.backup.example .env.backup
 ## 5. Chạy dự án (theo thứ tự)
 
 ```powershell
-pnpm install                 # 1. cài thư viện (tự sinh Prisma Client)
+pnpm install                 # 1. cài thư viện (tự build packages/shared và sinh Prisma Client)
 docker compose up -d         # 2. bật Mailpit
 pnpm db:migrate              # 3a. tạo bảng trên Supabase CHÍNH
 pnpm db:migrate:backup       # 3b. tạo bảng trên Supabase DỰ PHÒNG (cần .env.backup)
