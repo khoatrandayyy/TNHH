@@ -192,5 +192,7 @@ Các tham số khác (`demoHoldDurationMinutes`, `maxWaitingRequests`, …) sử
 | Mọi API trả 401 dù đã đăng nhập | Web và API đang dùng **khác dự án** Supabase (VD web chạy `.env`, API chạy `.env.backup`) → chạy lại cùng một lệnh `pnpm dev` hoặc `pnpm dev:backup`; hoặc điền nhầm `SUPABASE_JWT_SECRET` cho dự án dùng ECC → để trống |
 | Web báo "Chưa cấu hình Supabase" | Thiếu `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` trong `.env` → khởi động lại `pnpm dev` |
 | `Port 5173 is already in use` / `EADDRINUSE :3000` | Còn tiến trình cũ. `Get-NetTCPConnection -LocalPort 5173,3000 -State Listen` để xem PID rồi `Stop-Process -Id <PID>` |
+| `docker compose up -d` báo `open //./pipe/dockerDesktopLinuxEngine` | Docker Desktop chưa chạy → mở Docker Desktop, đợi biểu tượng báo *Engine running* rồi chạy lại |
+| `Conflict. The container name "/dt06-mailpit" is already in use` | Container cũ tạo trước khi cố định tên project → `docker rm -f dt06-mailpit` rồi `docker compose up -d` |
 | Không thấy email trong Mailpit | `docker compose up -d`; kiểm tra http://localhost:8025 và `SMTP_PORT=1025` |
 | Seed báo lỗi password | `SEED_DEFAULT_PASSWORD` phải ≥ 6 ký tự |
