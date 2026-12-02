@@ -1,0 +1,75 @@
+/* Phông chữ tự host (có dấu tiếng Việt), không gọi Google Fonts lúc chạy. */
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: #fff;
+  color: #112a46;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Số thẳng cột cho mã, giờ, vị trí hàng chờ. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nút chính: viền đậm hơn để hình nút đạt 3:1 trên nền trắng (WCAG 1.4.11). */
+.ant-btn-variant-solid.ant-btn-color-primary:not(:disabled) {
+  border-color: #b7791f;
+}
+
+/* Nhấn: co nhẹ – phản hồi tức thì, không trang trí. */
+.ant-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Vòng focus luôn thấy, không hiệu ứng. */
+:focus-visible {
+  outline: 2px solid #112a46;
+  outline-offset: 2px;
+}
+.on-navy :focus-visible {
+  outline-color: #f5a524;
+}
+
+/* Mục đang chọn ở thanh bên NV: chữ lớn hơn một chút, đậm. */
+.staff-menu .ant-menu-item-selected {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Liên kết bỏ qua: ẩn tới lần Tab đầu tiên. */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 100;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #112a46;
+  color: #fff;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 12px;
+  color: #fff;
+}
