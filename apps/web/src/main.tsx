@@ -5,13 +5,16 @@ import { App as AntApp, ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import './lib/time'; // cấu hình dayjs: tiếng Việt + Asia/Ho_Chi_Minh
 import { App } from './App';
+import { AuthProvider } from './auth/AuthProvider';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ConfigProvider locale={viVN} theme={{ token: { colorPrimary: '#1f4e79', borderRadius: 6 } }}>
       <AntApp>
         <BrowserRouter>
-          <App />
+          <AuthProvider>
+            <App />
+          </AuthProvider>
         </BrowserRouter>
       </AntApp>
     </ConfigProvider>

@@ -1,0 +1,74 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { api, getErrorMessage } from '../lib/api';
+import { SUPABASE_NOT_CONFIGURED, supabase } from '../lib/supabase';
+import { AuthContext, type AuthContextValue, type AuthProfile, type AuthStatus } from './auth-context';
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  // Chưa cấu hình Supabase thì không có phiên nào để khôi phục.
+  const [status, setStatus] = useState<AuthStatus>(() => (supabase ? 'loading' : 'anonymous'));
+  const [profile, setProfile] = useState<AuthProfile | null>(null);
+
+  const loadProfile = useCallback(async (): Promise<AuthProfile> => {
+    try {
+      const { data } = await api.get<AuthProfile>('/auth/me');
+      setProfile(data);
+      setStatus('authenticated');
+      return data;
+    } catch (err) {
+      setProfile(null);
+      setStatus('anonymous');
+      throw err;
+    }
+  }, []);
+
+  // Khôi phục phiên khi tải lại trang; theo dõi đăng xuất (kể cả ở tab khác).
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      if (data.session) loadProfile().catch(() => undefined);
+      else setStatus('anonymous');
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setProfile(null);
+        setStatus('anonymous');
+      }
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [loadProfile]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      if (!supabase) throw new Error(SUPABASE_NOT_CONFIGURED);
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) {
+        throw new Error(
+          error.code === 'invalid_credentials' || error.status === 400
+            ? 'Email hoặc mật khẩu không đúng'
+            : 'Không đăng nhập được, vui lòng thử lại sau',
+        );
+      }
+      try {
+        return await loadProfile();
+      } catch (err) {
+        await supabase.auth.signOut();
+        throw new Error(getErrorMessage(err));
+      }
+    },
+    [loadProfile],
+  );
+
+  const signOut = useCallback(async () => {
+    await supabase?.auth.signOut();
+    setProfile(null);
+    setStatus('anonymous');
+  }, []);
+
+  const value = useMemo<AuthContextValue>(() => ({ status, profile, signIn, signOut }), [status, profile, signIn, signOut]);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
