@@ -19,17 +19,17 @@
   table.spec th,table.spec td{text-align:left;padding:8px 12px;border-bottom:1px solid #dde1e7;vertical-align:top}
   table.spec th{font-weight:600;background:#f5f7fa}
   .row{display:flex;gap:24px;flex-wrap:wrap}
-  .swatch{width:200px;background:#fff;border:1px solid #dde1e7;border-radius:12px;overflow:hidden}
+  .swatch{width:200px;background:#fff;border:1px solid #dde1e7;border-radius:16px;overflow:hidden}
   .swatch b{display:block;height:88px}
   .swatch div{padding:12px;font-size:14px;line-height:1.45}
-  .opt{flex:1;min-width:300px;background:#fff;border:1px solid #dde1e7;border-radius:12px;padding:24px}
+  .opt{flex:1;min-width:300px;background:#fff;border:1px solid #dde1e7;border-radius:20px;padding:24px}
   .opt.rec{outline:2px solid #112A46}
 
   /* ---------- wireframe frame + notes ---------- */
   .screen{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;margin-top:24px;align-items:start}
-  .frame{background:#fff;border:1px solid #c5cbd3;border-radius:12px;overflow:hidden;position:relative;min-height:560px;font-size:14px}
+  .frame{background:#fff;border:1px solid #c5cbd3;border-radius:20px;overflow:hidden;position:relative;min-height:560px;font-size:14px}
   .frame.mobile{width:375px;min-height:720px;justify-self:center}
-  .notes{background:#fff;border:1px solid #dde1e7;border-radius:12px;padding:16px 16px 8px;font-size:14px;line-height:1.5}
+  .notes{background:#fff;border:1px solid #dde1e7;border-radius:16px;padding:16px 16px 8px;font-size:14px;line-height:1.5}
   .notes ol{margin:0;padding-left:0;list-style:none;counter-reset:n}
   .notes li{counter-increment:n;position:relative;padding-left:32px;margin-bottom:12px}
   .notes li::before{content:counter(n);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#1c2430;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
@@ -43,21 +43,21 @@
   .ic{width:28px;height:28px;border-radius:50%;border:2px solid #c8ced6;display:inline-block}
   .shell{display:grid;grid-template-columns:224px 1fr;min-height:504px}
   .side{border-right:1px solid #dde1e7;padding:16px 12px;display:flex;flex-direction:column;gap:4px}
-  .side .it{height:40px;border-radius:8px;display:flex;align-items:center;padding:0 12px;gap:10px;color:#3a4350}
-  .side .it i{width:16px;height:16px;border-radius:4px;background:#c8ced6;display:inline-block}
+  .side .it{height:40px;border-radius:10px;display:flex;align-items:center;padding:0 12px;gap:10px;color:#3a4350}
+  .side .it i{width:16px;height:16px;border-radius:5px;background:#c8ced6;display:inline-block}
   .side .it.on{background:#e3e6eb;font-weight:600;box-shadow:inset 3px 0 0 #3a4350}
   .side .badge{margin-left:auto;background:#3a4350;color:#fff;border-radius:10px;font-size:12px;padding:0 7px}
   .main{padding:24px 32px}
   .crumb{font-size:13px;color:#7a8595}
   .ttl{font-size:22px;font-weight:700;margin:4px 0 4px}
   .sub{color:#7a8595;margin-bottom:24px}
-  .box{border:1px solid #dde1e7;border-radius:12px;padding:16px}
-  .ph{background:repeating-linear-gradient(45deg,#f0f2f5 0 8px,#e7eaee 8px 16px);border-radius:8px}
+  .box{border:1px solid #dde1e7;border-radius:16px;padding:16px}
+  .ph{background:repeating-linear-gradient(45deg,#f0f2f5 0 8px,#e7eaee 8px 16px);border-radius:12px}
   .ln{height:10px;background:#d7dce2;border-radius:5px;margin:6px 0}
-  .in{height:44px;border:1px solid #b8c0ca;border-radius:8px;display:flex;align-items:center;padding:0 12px;color:#9aa4b1;background:#fff}
+  .in{height:44px;border:1px solid #b8c0ca;border-radius:12px;display:flex;align-items:center;padding:0 12px;color:#9aa4b1;background:#fff}
   .in.big{height:56px;font-size:16px}
   .lbl{font-size:13px;font-weight:600;margin-bottom:6px;color:#3a4350}
-  .btn{height:44px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;padding:0 20px;font-weight:600;white-space:nowrap;border:1px solid #3a4350;color:#3a4350;background:#fff}
+  .btn{height:44px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 20px;font-weight:600;white-space:nowrap;border:1px solid #3a4350;color:#3a4350;background:#fff}
   .btn.p{background:#1c2430;color:#fff;border-color:#1c2430}
   .btn.d{color:#8a1f17;border-color:#c9a29e}
   .btn.t{border-color:transparent;padding:0 8px;text-decoration:underline}
@@ -71,16 +71,15 @@
   .flex{display:flex;gap:12px;align-items:center}
   .grow{flex:1}
   .stack{display:flex;flex-direction:column;gap:16px}
-  .banner{border-left:4px solid #3a4350;background:#f2f4f7;border-radius:8px;padding:12px 16px}
+  .banner{border-left:4px solid #3a4350;background:#f2f4f7;border-radius:12px;padding:12px 16px}
   .tabs{display:flex;gap:24px;border-bottom:1px solid #dde1e7;margin-bottom:16px}
   .tabs span{padding:8px 0;color:#7a8595}
   .tabs span.on{color:#1c2430;font-weight:600;box-shadow:inset 0 -2px 0 #1c2430}
-  .seg{display:inline-flex;border:1px solid #b8c0ca;border-radius:8px;overflow:hidden}
-  .seg span{padding:8px 16px;border-right:1px solid #b8c0ca}
-  .seg span:last-child{border-right:0}
-  .seg span.on{background:#3a4350;color:#fff}
+  .seg{display:inline-flex;gap:2px;padding:2px;background:#eef0f3;border-radius:10px}
+  .seg span{padding:6px 16px;border-radius:8px;color:#3a4350}
+  .seg span.on{background:#fff;color:#1c2430;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
   .modal-wrap{position:absolute;inset:0;background:rgba(28,36,48,.45);display:grid;place-items:center;z-index:1}
-  .modal{width:440px;background:#fff;border-radius:12px;padding:24px}
+  .modal{width:440px;background:#fff;border-radius:24px;padding:24px}
   .kv{display:grid;grid-template-columns:140px 1fr;gap:8px 16px}
   .kv dt{color:#7a8595}
   .kv dd{margin:0;font-weight:600}
@@ -90,7 +89,7 @@
   .count{font-variant-numeric:tabular-nums;font-weight:700}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
   .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-  .toc{columns:2;gap:32px;background:#fff;border:1px solid #dde1e7;border-radius:12px;padding:16px 24px;margin:0}
+  .toc{columns:2;gap:32px;background:#fff;border:1px solid #dde1e7;border-radius:16px;padding:16px 24px;margin:0}
   .toc li{margin:4px 0}
   a{color:#112A46}
 </style>
@@ -130,7 +129,7 @@
       <span class="btn" style="background:#F5A524;border-color:#B7791F;color:#112A46">Gửi yêu cầu</span>
       <span class="btn" style="color:#112A46;border-color:#112A46">Xem hàng chờ</span>
     </div>
-    <div style="background:#112A46;border-radius:8px;padding:12px;margin-bottom:12px"><span class="btn" style="background:#F5A524;border-color:#F5A524;color:#112A46">Đăng nhập</span></div>
+    <div style="background:#112A46;border-radius:14px;padding:12px;margin-bottom:12px"><span class="btn" style="background:#F5A524;border-color:#F5A524;color:#112A46">Đăng nhập</span></div>
     <div class="muted" style="font-size:14px"><code>#F5A524</code>, chữ navy trên nút <b>7,13 : 1</b> (AAA). Viền <code>#B7791F</code> 3,64 : 1 với nền trắng để nút đạt WCAG 1.4.11. Trên nền navy nổi rõ (7,13 : 1). Cặp xanh navy – vàng cam là cặp bổ túc trên vòng màu, gợi “sách, thư viện, ánh đèn đọc”.</div>
   </div>
   <div class="opt">
@@ -139,7 +138,7 @@
       <span class="btn" style="background:#C2410C;border-color:#C2410C;color:#fff">Gửi yêu cầu</span>
       <span class="btn" style="color:#112A46;border-color:#112A46">Xem hàng chờ</span>
     </div>
-    <div style="background:#112A46;border-radius:8px;padding:12px;margin-bottom:12px"><span class="btn" style="background:#C2410C;border-color:#C2410C;color:#fff">Đăng nhập</span></div>
+    <div style="background:#112A46;border-radius:14px;padding:12px;margin-bottom:12px"><span class="btn" style="background:#C2410C;border-color:#C2410C;color:#fff">Đăng nhập</span></div>
     <div class="muted" style="font-size:14px"><code>#C2410C</code>, chữ trắng 5,18 : 1 (AA). Trên nền navy chỉ 2,81 : 1, nút trên thanh đầu trang kém nổi. Dễ nhầm với màu báo lỗi.</div>
   </div>
   <div class="opt">
@@ -148,7 +147,7 @@
       <span class="btn" style="background:#0F766E;border-color:#0F766E;color:#fff">Gửi yêu cầu</span>
       <span class="btn" style="color:#112A46;border-color:#112A46">Xem hàng chờ</span>
     </div>
-    <div style="background:#112A46;border-radius:8px;padding:12px;margin-bottom:12px"><span class="btn" style="background:#0F766E;border-color:#0F766E;color:#fff">Đăng nhập</span></div>
+    <div style="background:#112A46;border-radius:14px;padding:12px;margin-bottom:12px"><span class="btn" style="background:#0F766E;border-color:#0F766E;color:#fff">Đăng nhập</span></div>
     <div class="muted" style="font-size:14px"><code>#0F766E</code>, chữ trắng 5,47 : 1 (AA). Trên nền navy 2,66 : 1. Cùng tông lạnh với navy nên ít tương phản cảm xúc; dễ nhầm với “thành công”.</div>
   </div>
 </div>
@@ -178,8 +177,8 @@
   <tr><td>Phông</td><td><b>Be Vietnam Pro</b> (tự host qua <code>@fontsource</code>, không gọi Google Fonts lúc chạy); số dùng <code>tabular-nums</code></td><td>Thiết kế riêng cho dấu tiếng Việt, dấu không chạm dòng trên; số thẳng cột cho mã, giờ, vị trí.</td></tr>
   <tr><td>Cỡ chữ</td><td>28 tiêu đề trang · 20 tiêu đề khối · 16 nội dung · 14 bảng · 13 nhãn (không nhỏ hơn 13)</td><td>Thang tỉ lệ ~1,25 (major third). Đọc lâu ≥ 16px, cao dòng 1,5.</td></tr>
   <tr><td>Khoảng cách</td><td>Lưới 8pt: 4, 8, 12, 16, 24, 32, 48, 64</td><td>Mọi lề, khoảng hở chia hết cho 4; nhóm gần (Gestalt – gần nhau) 8–12, tách khối 24–32.</td></tr>
-  <tr><td>Bo góc</td><td>8 nút &amp; ô nhập · 12 thẻ &amp; hộp thoại · 999 nhãn trạng thái</td><td>Một họ bo góc cho cả ứng dụng.</td></tr>
-  <tr><td>Nút</td><td>Cao 44px (40 trong bảng dày đặc vẫn có vùng bấm 44), chữ 16/600, động từ + đối tượng</td><td>WCAG 2.2 – 2.5.8 vùng bấm; luật Fitts. <b>Một</b> nút chính có màu mỗi màn.</td></tr>
+  <tr><td>Bo góc (kiểu Apple)</td><td>Nút: <b>viên thuốc</b> (bo hết, 999) · ô nhập, mục thanh bên, dải báo 10–12 · thẻ 16 · khung cửa sổ 20 · hộp thoại 24 · nhãn trạng thái 999 · bộ chuyển đổi kiểu iOS (khung 10, ô bên trong 8)</td><td>Theo Apple HIG: góc lớn, mềm; <b>góc đồng tâm</b> – góc trong = góc ngoài − lề (hộp thoại 24, lề 24 → nút bên trong vẫn là viên thuốc; bộ chuyển đổi 10, lề 2 → 8). Một họ bo góc cho cả ứng dụng.</td></tr>
+  <tr><td>Nút</td><td>Hình viên thuốc, cao 44px (40 trong bảng dày đặc vẫn có vùng bấm 44), chữ 16/600, động từ + đối tượng</td><td>WCAG 2.2 – 2.5.8 vùng bấm; luật Fitts. <b>Một</b> nút chính có màu mỗi màn.</td></tr>
   <tr><td>Focus</td><td>Vòng 2px navy cách 2px trên nền trắng; vàng trên nền navy</td><td>WCAG 2.4.7/2.4.11 – luôn thấy, không bị thanh đầu che.</td></tr>
   <tr><td>Chuyển động</td><td>Hover 120ms, nhấn co 0,98; không hiệu ứng trang trí; tôn trọng <code>prefers-reduced-motion</code></td><td>Phản hồi tức thì (Nielsen #1), không làm chậm thao tác quầy.</td></tr>
   <tr><td>Bố cục</td><td>Thanh đầu navy 64px · thanh bên trắng 240px · nội dung tối đa 1200px, lề 32px</td><td>Định luật Jakob: bố cục quản trị quen thuộc. Mắt đọc theo hình F: thứ quan trọng ở góc trên trái.</td></tr>
@@ -355,7 +354,7 @@
       <div class="main" style="position:relative">
         <div class="flex"><div class="ttl grow">Thông báo</div><span class="btn t">Đánh dấu đã đọc tất cả</span></div>
         <div class="stack" style="margin-top:16px;gap:0">
-          <div style="padding:16px;border-bottom:1px solid #eef0f3;background:#f5f7fa;border-radius:8px;position:relative">
+          <div style="padding:16px;border-bottom:1px solid #eef0f3;background:#f5f7fa;border-radius:12px;position:relative">
             <span class="pin" style="left:-34px;top:16px">1</span>
             <div class="flex"><span style="width:8px;height:8px;border-radius:50%;background:#1c2430"></span><b class="grow">Đã có bản giữ cho bạn: Giải tích 1</b><span class="muted" style="font-size:13px">09:30</span></div>
             <div style="margin:4px 0 0 20px">Mã bản GT1‑003 · nhận tại Quầy mượn trả, tầng 1 · hạn 04/12/2026 09:30</div>
