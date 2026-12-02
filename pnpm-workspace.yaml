@@ -1,3 +1,11 @@
 packages:
   - apps/*
   - packages/*
+
+# Gói được phép chạy build script khi cài đặt (pnpm >= 10 chặn mặc định)
+allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
+  esbuild: true
+  '@nestjs/core': true

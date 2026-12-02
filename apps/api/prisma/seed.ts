@@ -1,0 +1,167 @@
+/**
+ * Dữ liệu mẫu DT-06 (chạy bằng `pnpm db:seed`, chạy lại nhiều lần không bị trùng).
+ * - 3 SV + 1 NV tạo qua Supabase Auth Admin API (service role key) + hồ sơ bảng users
+ * - system_configs mặc định (BR-05/08/13, NFR-06)
+ * - "Giải tích 1" (1 bản – đúng kịch bản demo SRS §8) và "Giải tích 2" (3 bản)
+ * - SEED_BENCHMARK=1: thêm 2.000 đầu sách × 5 bản = 10.000 bản sao (NFR-04)
+ */
+import { PrismaClient, Prisma } from '@prisma/client';
+import { createClient, type User as AuthUser } from '@supabase/supabase-js';
+import { DEFAULT_SYSTEM_CONFIG, formatCopyBarcode } from '@dt06/shared';
+
+const prisma = new PrismaClient();
+
+interface SeedAccount {
+  email: string;
+  fullName: string;
+  role: 'SV' | 'NV';
+  studentCode: string | null;
+}
+
+const ACCOUNTS: SeedAccount[] = [
+  { email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001' },
+  { email: 'sv.b@dt06.test', fullName: 'Trần Thị B', role: 'SV', studentCode: 'SV002' },
+  { email: 'sv.c@dt06.test', fullName: 'Lê Văn C', role: 'SV', studentCode: 'SV003' },
+  { email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null },
+];
+
+const TITLES = [
+  { code: 'GT1', name: 'Giải tích 1', author: 'Nguyễn Đình Trí', copies: 1 },
+  { code: 'GT2', name: 'Giải tích 2', author: 'Nguyễn Đình Trí', copies: 3 },
+];
+
+const BENCHMARK_TITLES = 2000;
+const BENCHMARK_COPIES_PER_TITLE = 5;
+const BATCH_SIZE = 1000;
+
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Thiếu biến môi trường ${name} (xem .env.example)`);
+  return value;
+}
+
+async function findAuthUserByEmail(
+  admin: ReturnType<typeof createClient>['auth']['admin'],
+  email: string,
+): Promise<AuthUser | undefined> {
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    const found = data.users.find((u) => u.email?.toLowerCase() === email);
+    if (found || data.users.length < 1000) return found;
+  }
+}
+
+async function seedAccounts(): Promise<void> {
+  const supabase = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'), {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const password = requireEnv('SEED_DEFAULT_PASSWORD');
+  const admin = supabase.auth.admin;
+
+  for (const account of ACCOUNTS) {
+    let authUser = await findAuthUserByEmail(admin, account.email);
+    if (authUser) {
+      const { error } = await admin.updateUserById(authUser.id, { password, email_confirm: true });
+      if (error) throw error;
+    } else {
+      const { data, error } = await admin.createUser({
+        email: account.email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: account.fullName },
+      });
+      if (error) throw error;
+      authUser = data.user;
+    }
+
+    await prisma.user.upsert({
+      where: { id: authUser.id },
+      update: { email: account.email, fullName: account.fullName, role: account.role, studentCode: account.studentCode },
+      create: {
+        id: authUser.id,
+        email: account.email,
+        fullName: account.fullName,
+        role: account.role,
+        studentCode: account.studentCode,
+      },
+    });
+    console.log(`  ✓ ${account.role} ${account.email}`);
+  }
+}
+
+async function seedSystemConfig(): Promise<void> {
+  for (const [key, entry] of Object.entries(DEFAULT_SYSTEM_CONFIG)) {
+    // Không ghi đè giá trị nhóm đã chỉnh (VD bật demoMode), chỉ cập nhật mô tả.
+    await prisma.systemConfig.upsert({
+      where: { key },
+      update: { description: entry.description },
+      create: { key, value: entry.value, description: entry.description },
+    });
+  }
+  console.log(`  ✓ ${Object.keys(DEFAULT_SYSTEM_CONFIG).length} tham số system_configs`);
+}
+
+async function seedTitle(code: string, name: string, author: string | null, copies: number): Promise<void> {
+  const title = await prisma.title.upsert({
+    where: { code },
+    update: { name, author },
+    create: { code, name, author },
+  });
+  await prisma.copy.createMany({
+    data: Array.from({ length: copies }, (_, i) => ({ barcode: formatCopyBarcode(code, i + 1), titleId: title.id })),
+    skipDuplicates: true,
+  });
+}
+
+async function seedCatalog(): Promise<void> {
+  for (const t of TITLES) {
+    await seedTitle(t.code, t.name, t.author, t.copies);
+    console.log(`  ✓ ${t.name} (${t.copies} bản)`);
+  }
+}
+
+async function seedBenchmark(): Promise<void> {
+  console.log(`  … benchmark: ${BENCHMARK_TITLES} đầu sách × ${BENCHMARK_COPIES_PER_TITLE} bản`);
+  const subjects = ['Giải tích', 'Đại số tuyến tính', 'Xác suất thống kê', 'Cấu trúc dữ liệu', 'Kinh tế vi mô', 'Lập trình hướng đối tượng', 'Mạng máy tính', 'Cơ sở dữ liệu'];
+
+  for (let start = 1; start <= BENCHMARK_TITLES; start += BATCH_SIZE / BENCHMARK_COPIES_PER_TITLE) {
+    const end = Math.min(start + BATCH_SIZE / BENCHMARK_COPIES_PER_TITLE - 1, BENCHMARK_TITLES);
+    const titleData: Prisma.TitleCreateManyInput[] = [];
+    for (let n = start; n <= end; n++) {
+      const code = `BM${String(n).padStart(4, '0')}`;
+      titleData.push({ code, name: `${subjects[n % subjects.length]} – tập ${n}`, author: 'Dữ liệu benchmark' });
+    }
+    await prisma.title.createMany({ data: titleData, skipDuplicates: true });
+
+    const titles = await prisma.title.findMany({
+      where: { code: { in: titleData.map((t) => t.code) } },
+      select: { id: true, code: true },
+    });
+    const copyData: Prisma.CopyCreateManyInput[] = titles.flatMap((t) =>
+      Array.from({ length: BENCHMARK_COPIES_PER_TITLE }, (_, i) => ({
+        barcode: formatCopyBarcode(t.code, i + 1),
+        titleId: t.id,
+      })),
+    );
+    await prisma.copy.createMany({ data: copyData, skipDuplicates: true });
+    console.log(`    ${end}/${BENCHMARK_TITLES} đầu sách`);
+  }
+}
+
+async function main(): Promise<void> {
+  console.log('Seed DT-06:');
+  await seedAccounts();
+  await seedSystemConfig();
+  await seedCatalog();
+  if (process.env.SEED_BENCHMARK === '1') await seedBenchmark();
+  const [titles, copies] = await Promise.all([prisma.title.count(), prisma.copy.count()]);
+  console.log(`Xong: ${titles} đầu sách, ${copies} bản sao.`);
+}
+
+main()
+  .catch((err) => {
+    console.error('Seed thất bại:', err);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());
