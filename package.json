@@ -19,7 +19,8 @@
     "db:migrate:dev": "pnpm --filter @dt06/api db:migrate:dev",
     "db:seed": "pnpm --filter @dt06/api db:seed",
     "db:seed:backup": "cross-env DT06_ENV_FILE=.env.backup pnpm --filter @dt06/api db:seed",
-    "db:seed:benchmark": "cross-env SEED_BENCHMARK=1 pnpm --filter @dt06/api db:seed"
+    "db:seed:benchmark": "cross-env SEED_BENCHMARK=1 pnpm --filter @dt06/api db:seed",
+    "db:studio": "pnpm --filter @dt06/api db:studio"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

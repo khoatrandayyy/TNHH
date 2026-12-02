@@ -15,7 +15,8 @@
     "db:migrate:dev": "node scripts/prisma-env.mjs migrate dev",
     "db:status": "node scripts/prisma-env.mjs migrate status",
     "db:seed": "node scripts/prisma-env.mjs db seed",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:studio": "node scripts/prisma-env.mjs studio"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
