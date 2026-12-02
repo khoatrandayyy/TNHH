@@ -5,10 +5,12 @@ import { HealthController } from './health/health.controller';
 import { MailModule } from './mail/mail.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { RequestsModule } from './requests/requests.module';
+import { SystemConfigModule } from './system-config/system-config.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
-  imports: [PrismaModule, MailModule, NotificationsModule, UsersModule, AuthModule, CatalogModule],
+  imports: [PrismaModule, SystemConfigModule, MailModule, NotificationsModule, UsersModule, AuthModule, CatalogModule, RequestsModule],
   controllers: [HealthController],
 })
 export class AppModule {}
