@@ -2,6 +2,7 @@
 // rồi chạy Prisma CLI với các tham số còn lại. Dùng được trên cả Windows lẫn macOS/Linux.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -19,5 +20,12 @@ if (!existsSync(envPath)) {
 dotenv.config({ path: envPath, quiet: true });
 console.log(`[prisma-env] Dùng ${envName}`);
 
-const result = spawnSync('prisma', process.argv.slice(2), { cwd: apiDir, stdio: 'inherit', shell: true, env: process.env });
+// Gọi thẳng Prisma CLI bằng Node (không qua shell): chạy được cả khi không gọi qua pnpm,
+// và tham số chứa ký tự đặc biệt (&, ?) không bị cmd.exe cắt.
+const prismaCli = createRequire(import.meta.url).resolve('prisma/build/index.js');
+const result = spawnSync(process.execPath, [prismaCli, ...process.argv.slice(2)], {
+  cwd: apiDir,
+  stdio: 'inherit',
+  env: process.env,
+});
 process.exit(result.status ?? 1);
