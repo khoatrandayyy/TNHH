@@ -29,7 +29,7 @@
     "@prisma/client": "6.19.3",
     "@supabase/supabase-js": "^2.80.0",
     "dotenv": "^17.0.0",
-    "jose": "^6.1.0",
+    "jose": "^5.10.0",
     "nodemailer": "^7.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
@@ -55,16 +55,26 @@
         "displayName": "unit",
         "preset": "ts-jest",
         "testEnvironment": "node",
-        "roots": ["<rootDir>/src"],
-        "testMatch": ["**/*.spec.ts"]
+        "roots": [
+          "<rootDir>/src"
+        ],
+        "testMatch": [
+          "**/*.spec.ts"
+        ]
       },
       {
         "displayName": "e2e",
         "preset": "ts-jest",
         "testEnvironment": "node",
-        "roots": ["<rootDir>/test"],
-        "testMatch": ["**/*.e2e-spec.ts"],
-        "setupFiles": ["<rootDir>/test/setup-env.ts"]
+        "roots": [
+          "<rootDir>/test"
+        ],
+        "testMatch": [
+          "**/*.e2e-spec.ts"
+        ],
+        "setupFiles": [
+          "<rootDir>/test/setup-env.ts"
+        ]
       }
     ]
   }
