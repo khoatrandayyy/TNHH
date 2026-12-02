@@ -6,6 +6,7 @@ import { StudentLayout } from './layouts/StudentLayout';
 import { HomeRedirect } from './pages/HomeRedirect';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { SearchPage } from './pages/student/SearchPage';
 import { StudentProfilePage } from './pages/student/StudentProfilePage';
 import { SystemStatusPage } from './pages/SystemStatusPage';
 
@@ -23,7 +24,7 @@ export function App() {
             item.path ? (
               <Route key={item.path} path={item.path} element={<PlaceholderPage item={item} />} />
             ) : (
-              <Route key="index" index element={<PlaceholderPage item={item} />} />
+              <Route key="index" index element={<SearchPage />} />
             ),
           )}
           <Route path="profile" element={<StudentProfilePage />} />
