@@ -80,6 +80,19 @@
   .seg{display:inline-flex;gap:2px;padding:2px;background:#eef0f3;border-radius:10px}
   .seg span{padding:6px 16px;border-radius:8px;color:#3a4350}
   .seg span.on{background:#fff;color:#1c2430;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+  /* Cổng sinh viên: thanh điều hướng ngang (thanh bên chuyển lên thanh đầu) */
+  .frame.sv .bar{height:64px;background:#fff;color:#112A46;border-bottom:1px solid #dde1e7;padding:0 32px}
+  .frame.sv .bar .logo{color:#112A46;font-size:16px}
+  .frame.sv .bar .ic{border-color:#112A46}
+  .frame.sv .shell{display:block}
+  .frame.sv .side{position:absolute;top:0;left:210px;height:64px;flex-direction:row;align-items:center;gap:8px;border:0;padding:0;z-index:2}
+  .frame.sv .side .it{height:64px;border-radius:0;padding:0 14px;font-weight:600;font-size:15px;color:#112A46;position:relative;background:none}
+  .frame.sv .side .it i{display:none}
+  .frame.sv .side .it.on{background:none;color:#112A46;font-weight:700}
+  .frame.sv .side .it.on::after{content:"";position:absolute;left:50%;bottom:12px;width:24px;height:3px;margin-left:-12px;border-radius:999px;background:#F5A524}
+  .frame.sv .side .badge,.frame.sv .side .it.on .badge{background:#F5A524;color:#112A46;margin-left:6px}
+  .frame.sv .main{max-width:960px;margin:0 auto;padding:32px}
   .modal-wrap{position:absolute;inset:0;background:rgba(28,36,48,.45);display:grid;place-items:center;z-index:1}
   .modal{width:440px;background:#fff;border-radius:24px;padding:24px}
   .kv{display:grid;grid-template-columns:140px 1fr;gap:8px 16px}
@@ -184,7 +197,7 @@
   <tr><td>Nút</td><td>Hình viên thuốc, cao 44px (40 trong bảng dày đặc vẫn có vùng bấm 44), chữ 16/600, động từ + đối tượng</td><td>WCAG 2.2 – 2.5.8 vùng bấm; luật Fitts. <b>Một</b> nút chính có màu mỗi màn.</td></tr>
   <tr><td>Focus</td><td>Vòng 2px navy cách 2px trên nền trắng; vàng trên nền navy</td><td>WCAG 2.4.7/2.4.11 – luôn thấy, không bị thanh đầu che.</td></tr>
   <tr><td>Chuyển động</td><td>Hover 120ms, nhấn co 0,98; không hiệu ứng trang trí; tôn trọng <code>prefers-reduced-motion</code></td><td>Phản hồi tức thì (Nielsen #1), không làm chậm thao tác quầy.</td></tr>
-  <tr><td>Bố cục</td><td>Thanh đầu navy 64px · thanh bên trắng 240px · nội dung tối đa 1200px, lề 32px</td><td>Định luật Jakob: bố cục quản trị quen thuộc. Mắt đọc theo hình F: thứ quan trọng ở góc trên trái.</td></tr>
+  <tr><td>Bố cục</td><td><b>Sinh viên:</b> thanh điều hướng ngang nền trắng cao 64px – logo trái, 3 mục giữa (mục đang chọn chữ navy đậm + gạch vàng bo tròn bên dưới), chuông và tài khoản bên phải; nội dung tối đa 960px, căn giữa.<br><b>Nhân viên:</b> thanh đầu navy 64px + thanh bên trắng 240px (mục đang chọn tô navy, chữ trắng); nội dung tối đa 1200px.</td><td>Sinh viên ít mục (3) và dùng thưa → điều hướng ngang như website quen thuộc, nhường hết bề ngang cho nội dung. Nhân viên 6 mục, làm cả ca ở quầy → thanh bên cố định, luôn thấy số việc tồn (định luật Jakob, Hick).</td></tr>
 </table>
 
 <h3>Nguyên tắc áp dụng (đánh số trên từng màn)</h3>
@@ -240,7 +253,7 @@
 <!-- ======================================================= -->
 <h2 id="s-sv01">3. SV‑01 · Tìm học liệu (trang chủ sinh viên)</h2>
 <div class="screen">
-  <div class="frame">
+  <div class="frame sv">
     <div class="bar"><span class="logo">▣ Thư viện ĐT06</span><span class="sp"></span><span class="ic" title="thông báo"></span><span>Nguyễn Văn A · SV001 ▾</span></div>
     <div class="shell">
       <div class="side">
@@ -274,7 +287,7 @@
 <!-- ======================================================= -->
 <h2 id="s-sv02">4. SV‑02 · Gửi yêu cầu – hộp xác nhận và kết quả</h2>
 <div class="screen">
-  <div class="frame">
+  <div class="frame sv">
     <div class="bar"><span class="logo">▣ Thư viện ĐT06</span><span class="sp"></span><span class="ic"></span><span>Nguyễn Văn A · SV001 ▾</span></div>
     <div class="shell"><div class="side"></div><div class="main"><div class="ph" style="height:400px"></div></div></div>
     <div class="modal-wrap">
@@ -298,7 +311,7 @@
 <!-- ======================================================= -->
 <h2 id="s-sv03">5. SV‑03 / SV‑05 · Yêu cầu của tôi và hủy</h2>
 <div class="screen">
-  <div class="frame">
+  <div class="frame sv">
     <div class="bar"><span class="logo">▣ Thư viện ĐT06</span><span class="sp"></span><span class="ic"></span><span>Nguyễn Văn A · SV001 ▾</span></div>
     <div class="shell">
       <div class="side"><span class="it"><i></i>Tìm học liệu</span><span class="it on"><i></i>Yêu cầu của tôi <span class="badge">2</span></span><span class="it"><i></i>Thông báo</span></div>
@@ -350,7 +363,7 @@
 <!-- ======================================================= -->
 <h2 id="s-sv04">6. SV‑04 · Thông báo</h2>
 <div class="screen">
-  <div class="frame">
+  <div class="frame sv">
     <div class="bar"><span class="logo">▣ Thư viện ĐT06</span><span class="sp"></span><span class="ic" style="background:#fff"></span><span>Nguyễn Văn A · SV001 ▾</span></div>
     <div class="shell">
       <div class="side"><span class="it"><i></i>Tìm học liệu</span><span class="it"><i></i>Yêu cầu của tôi</span><span class="it on"><i></i>Thông báo <span class="badge">1</span></span></div>
@@ -386,7 +399,7 @@
 <h2 id="s-popup">6b. Popup thông báo: chuông và thông báo nổi</h2>
 <p class="lead">Hai loại popup, mỗi loại một việc. <b>Chuông</b> là hộp thư: xem lại điều đã xảy ra. <b>Thông báo nổi (toast)</b> là phản hồi tức thì: vừa bấm gì thì kết quả ra sao, hoặc có tin mới đến lúc đang dùng.</p>
 <div class="screen">
-  <div class="frame" style="min-height:600px">
+  <div class="frame sv" style="min-height:600px">
     <div class="bar"><span class="logo">▣ Thư viện ĐT06</span><span class="sp"></span><span style="position:relative"><span class="ic" style="background:#fff"></span><span style="position:absolute;right:-6px;top:-6px;background:#F5A524;color:#112A46;font-size:11px;font-weight:700;border-radius:999px;padding:0 6px;line-height:18px">2</span></span><span>Nguyễn Văn A · SV001 ▾</span></div>
     <div class="shell"><div class="side"><span class="it"><i></i>Tìm học liệu</span><span class="it on"><i></i>Yêu cầu của tôi</span><span class="it"><i></i>Thông báo <span class="badge">2</span></span></div><div class="main"><div class="ph" style="height:440px"></div></div></div>
 
