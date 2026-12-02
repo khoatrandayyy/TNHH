@@ -1,4 +1,13 @@
 // Kiểu dữ liệu trả về của REST API, dùng chung cho apps/api và apps/web.
+import type { BorrowRequestStatus, LoanStatus } from './status';
+
+/** Yêu cầu đang hoạt động của chính SV với một đầu sách (gắn vào kết quả tìm kiếm). */
+export interface MyTitleState {
+  /** Yêu cầu Đang chờ / Được giữ hiện có (BR-09), nếu có. */
+  request: { id: string; status: BorrowRequestStatus; position: number | null } | null;
+  /** SV đang mượn một bản của đầu sách này (BR-09 chặn yêu cầu mới). */
+  borrowing: boolean;
+}
 
 /** GET /catalog/titles – một đầu sách khớp từ khóa (SV-01). */
 export interface TitleSearchItem {
@@ -11,10 +20,66 @@ export interface TitleSearchItem {
   totalCopies: number;
   /** Số yêu cầu Đang chờ của đầu sách. */
   waitingCount: number;
+  /** Chỉ có khi người gọi là SV. */
+  mine?: MyTitleState;
 }
 
 export interface TitleSearchResult {
   query: string;
   total: number;
   items: TitleSearchItem[];
+}
+
+/** Hạn mức BR-08 của một SV tại thời điểm xem. */
+export interface RequestQuota {
+  /** Yêu cầu Được giữ + lượt Đang mượn. */
+  activeHoldsAndLoans: number;
+  maxActiveHoldsAndLoans: number;
+  waiting: number;
+  maxWaitingRequests: number;
+}
+
+/** Một yêu cầu mượn của SV (SV-02, SV-03). */
+export interface MyRequest {
+  id: string;
+  status: BorrowRequestStatus;
+  title: { id: string; code: string; name: string; author: string | null };
+  requestedAt: string;
+  /** Vị trí trong hàng chờ (BR-02), chỉ khi Đang chờ. */
+  position: number | null;
+  /**
+   * Đang chờ nhưng đã có bản rảnh cho lượt này – thư viện chỉ còn việc chọn bản để giữ (BR-04).
+   * Giao diện hiện "Đang chờ thư viện giữ bản" thay cho vị trí.
+   */
+  awaitingHold: boolean;
+  /** Khi Được giữ / Đã nhận. */
+  copyBarcode: string | null;
+  holdExpiresAt: string | null;
+  closedAt: string | null;
+}
+
+/** POST /requests – kết quả gửi yêu cầu. */
+export interface CreateRequestResult {
+  request: MyRequest;
+  quota: RequestQuota;
+}
+
+/** Một lượt mượn của SV (SV-03). */
+export interface MyLoan {
+  id: string;
+  status: LoanStatus;
+  title: { id: string; code: string; name: string };
+  copyBarcode: string;
+  borrowedAt: string;
+  dueAt: string;
+  returnedAt: string | null;
+  isOverdue: boolean;
+}
+
+/** GET /requests/me – mọi yêu cầu và lượt mượn của SV (SV-03). */
+export interface MyRequestsOverview {
+  requests: MyRequest[];
+  loans: MyLoan[];
+  quota: RequestQuota;
+  pickupLocation: string;
 }

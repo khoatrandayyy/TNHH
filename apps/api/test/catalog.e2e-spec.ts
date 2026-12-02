@@ -7,10 +7,10 @@ const sv = { id: '11111111-1111-4111-8111-111111111111', email: 'sv.a@dt06.test'
 
 describe('GET /catalog/titles (SV-01)', () => {
   let app: INestApplication;
-  let prisma: PrismaMock;
+  let prisma: PrismaMock & { borrowRequest: { findMany: jest.Mock }; loan: { findMany: jest.Mock } };
 
   beforeAll(async () => {
-    prisma = createPrismaMock();
+    prisma = { ...createPrismaMock(), borrowRequest: { findMany: jest.fn().mockResolvedValue([]) }, loan: { findMany: jest.fn().mockResolvedValue([]) } };
     prisma.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => (where.id === sv.id ? sv : null));
     ({ app } = await createTestApp(prisma));
   });
@@ -30,7 +30,7 @@ describe('GET /catalog/titles (SV-01)', () => {
     expect(res.body).toEqual({
       query: 'giai tich',
       total: 1,
-      items: [{ id: 't1', code: 'GT1', name: 'Giải tích 1', author: 'Nguyễn Đình Trí', availableCopies: 2, totalCopies: 5, waitingCount: 0 }],
+      items: [{ id: 't1', code: 'GT1', name: 'Giải tích 1', author: 'Nguyễn Đình Trí', availableCopies: 2, totalCopies: 5, waitingCount: 0, mine: { request: null, borrowing: false } }],
     });
   });
 });
