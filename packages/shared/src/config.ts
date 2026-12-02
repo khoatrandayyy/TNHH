@@ -1,0 +1,39 @@
+export const APP_TIMEZONE = 'Asia/Ho_Chi_Minh';
+
+/** Khóa trong bảng system_configs (BR-05, BR-08, BR-13, NFR-06). */
+export const CONFIG_KEYS = {
+  demoMode: 'demoMode',
+  holdDurationMinutes: 'holdDurationMinutes',
+  loanDurationMinutes: 'loanDurationMinutes',
+  demoHoldDurationMinutes: 'demoHoldDurationMinutes',
+  demoLoanDurationMinutes: 'demoLoanDurationMinutes',
+  maxActiveHoldsAndLoans: 'maxActiveHoldsAndLoans',
+  maxWaitingRequests: 'maxWaitingRequests',
+  holdReminderBeforeMinutes: 'holdReminderBeforeMinutes',
+  loanReminderBeforeMinutes: 'loanReminderBeforeMinutes',
+  demoHoldReminderBeforeMinutes: 'demoHoldReminderBeforeMinutes',
+  demoLoanReminderBeforeMinutes: 'demoLoanReminderBeforeMinutes',
+  pickupLocation: 'pickupLocation',
+} as const;
+export type ConfigKey = (typeof CONFIG_KEYS)[keyof typeof CONFIG_KEYS];
+export type ConfigValue = string | number | boolean;
+
+export interface SystemConfigEntry {
+  value: ConfigValue;
+  description: string;
+}
+
+export const DEFAULT_SYSTEM_CONFIG: Record<ConfigKey, SystemConfigEntry> = {
+  demoMode: { value: false, description: 'Chế độ demo: hạn giữ / hạn mượn / mốc nhắc tính theo phút (NFR-06)' },
+  holdDurationMinutes: { value: 2 * 24 * 60, description: 'Hạn giữ mặc định: 2 ngày (BR-05)' },
+  loanDurationMinutes: { value: 14 * 24 * 60, description: 'Hạn mượn mặc định: 14 ngày (BR-05)' },
+  demoHoldDurationMinutes: { value: 2, description: 'Hạn giữ khi bật chế độ demo (phút)' },
+  demoLoanDurationMinutes: { value: 10, description: 'Hạn mượn khi bật chế độ demo (phút)' },
+  maxActiveHoldsAndLoans: { value: 3, description: 'Tối đa yêu cầu Được giữ + lượt Đang mượn mỗi SV (BR-08)' },
+  maxWaitingRequests: { value: 5, description: 'Tối đa yêu cầu Đang chờ mỗi SV (BR-08)' },
+  holdReminderBeforeMinutes: { value: 4 * 60, description: 'Nhắc trước hạn giữ: 4 giờ (BR-13)' },
+  loanReminderBeforeMinutes: { value: 24 * 60, description: 'Nhắc trước hạn trả: 1 ngày (BR-13)' },
+  demoHoldReminderBeforeMinutes: { value: 1, description: 'Nhắc trước hạn giữ khi demo (phút)' },
+  demoLoanReminderBeforeMinutes: { value: 2, description: 'Nhắc trước hạn trả khi demo (phút)' },
+  pickupLocation: { value: 'Quầy mượn trả – Tầng 1, Thư viện', description: 'Nơi nhận sách ghi trong thông báo (SV-04)' },
+};

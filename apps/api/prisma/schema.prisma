@@ -1,0 +1,231 @@
+// Lược đồ dữ liệu DT-06 – xem docs/superpowers/specs/2026-12-02-dt06-setup-auth-design.md §3.
+// Quy ước: tên bảng/cột snake_case; mọi thời điểm lưu timestamptz.
+// Không dùng cột sinh / partial index (Prisma không biểu diễn được → drift).
+// Trigger, RLS, policy, publication nằm trong migration *_rls_search (Prisma bỏ qua khi so sánh).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  SV
+  NV
+}
+
+/// SRS §4.1 – trạng thái bản sao
+enum CopyStatus {
+  SanSang
+  DangGiu
+  DangMuon
+  ChoVeKe
+}
+
+/// SRS §4.2 – trạng thái yêu cầu
+enum BorrowRequestStatus {
+  DangCho
+  DuocGiu
+  DaNhan
+  DaHuy
+  QuaHanNhan
+}
+
+enum LoanStatus {
+  DangMuon
+  DaTra
+}
+
+enum ActorType {
+  USER
+  SYSTEM
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum ReminderKind {
+  HOLD_EXPIRY
+  LOAN_DUE
+}
+
+/// Hồ sơ người dùng; id trùng auth.users.id của Supabase. Vai trò chỉ đọc từ đây.
+model User {
+  id          String   @id @db.Uuid
+  email       String   @unique
+  fullName    String   @map("full_name")
+  role        UserRole
+  /// Mã sinh viên (NV-02 tìm theo mã SV); NULL với NV.
+  studentCode String?  @unique @map("student_code")
+  /// Số lần bỏ lỡ lượt giữ (BR-06, D7) – chưa phạt trong MVP.
+  missedCount Int      @default(0) @map("missed_count")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  requests      BorrowRequest[]
+  loans         Loan[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+/// Đầu sách (học liệu), ví dụ "Giải tích 1".
+model Title {
+  id         String   @id @default(uuid()) @db.Uuid
+  code       String   @unique
+  name       String
+  author     String?
+  /// lower(unaccent(name)), do trigger titles_name_search điền – phục vụ tìm có/không dấu (SV-01).
+  nameSearch String   @default("") @map("name_search")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  copies   Copy[]
+  requests BorrowRequest[]
+
+  @@index([nameSearch(ops: raw("gin_trgm_ops"))], type: Gin, map: "titles_name_search_trgm_idx")
+  @@map("titles")
+}
+
+/// Bản sao vật lý, có mã vạch duy nhất. Một bản sao chỉ ở đúng một trạng thái (BR-01).
+model Copy {
+  id        String     @id @default(uuid()) @db.Uuid
+  barcode   String     @unique
+  titleId   String     @map("title_id") @db.Uuid
+  status    CopyStatus @default(SanSang)
+  /// Tăng mỗi lần chuyển trạng thái (hỗ trợ phát hiện ghi đè, ngoài SELECT … FOR UPDATE).
+  version   Int        @default(0)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  title    Title           @relation(fields: [titleId], references: [id])
+  requests BorrowRequest[]
+  loans    Loan[]
+
+  @@index([titleId, status])
+  @@map("copies")
+}
+
+/// Yêu cầu mượn một đầu sách – đơn vị xếp hàng FIFO (BR-02).
+model BorrowRequest {
+  id            String              @id @default(uuid()) @db.Uuid
+  userId        String              @map("user_id") @db.Uuid
+  titleId       String              @map("title_id") @db.Uuid
+  status        BorrowRequestStatus @default(DangCho)
+  requestedAt   DateTime            @default(now()) @map("requested_at") @db.Timestamptz(6)
+  /// Bản sao đang giữ cho yêu cầu (khi DuocGiu / DaNhan).
+  copyId        String?             @map("copy_id") @db.Uuid
+  holdStartedAt DateTime?           @map("hold_started_at") @db.Timestamptz(6)
+  holdExpiresAt DateTime?           @map("hold_expires_at") @db.Timestamptz(6)
+  closedAt      DateTime?           @map("closed_at") @db.Timestamptz(6)
+  /// BR-09: "<userId>:<titleId>" khi DangCho/DuocGiu, NULL khi kết thúc → unique chặn trùng yêu cầu hoạt động.
+  activeKey     String?             @unique @map("active_key")
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user  User  @relation(fields: [userId], references: [id])
+  title Title @relation(fields: [titleId], references: [id])
+  copy  Copy? @relation(fields: [copyId], references: [id])
+  loan  Loan?
+
+  @@index([titleId, status, requestedAt])
+  @@index([status, holdExpiresAt])
+  @@index([userId, status])
+  @@map("borrow_requests")
+}
+
+/// Lượt mượn: Đang mượn → Đã trả (kèm cờ quá hạn trả).
+model Loan {
+  id         String     @id @default(uuid()) @db.Uuid
+  requestId  String     @unique @map("request_id") @db.Uuid
+  copyId     String     @map("copy_id") @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  status     LoanStatus @default(DangMuon)
+  borrowedAt DateTime   @default(now()) @map("borrowed_at") @db.Timestamptz(6)
+  dueAt      DateTime   @map("due_at") @db.Timestamptz(6)
+  returnedAt DateTime?  @map("returned_at") @db.Timestamptz(6)
+  isOverdue  Boolean    @default(false) @map("is_overdue")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request BorrowRequest @relation(fields: [requestId], references: [id])
+  copy    Copy          @relation(fields: [copyId], references: [id])
+  user    User          @relation(fields: [userId], references: [id])
+
+  @@index([copyId, status])
+  @@index([userId, status])
+  @@index([status, dueAt])
+  @@map("loans")
+}
+
+/// Nhật ký mọi thay đổi trạng thái (BR-12).
+model AuditLog {
+  id         String    @id @default(uuid()) @db.Uuid
+  /// "Copy" | "BorrowRequest" | "Loan"
+  entityType String    @map("entity_type")
+  entityId   String    @map("entity_id") @db.Uuid
+  action     String
+  fromStatus String?   @map("from_status")
+  toStatus   String?   @map("to_status")
+  actorType  ActorType @map("actor_type")
+  actorId    String?   @map("actor_id") @db.Uuid
+  metadata   Json?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+/// Thông báo trong app (Supabase Realtime, RLS: SV chỉ đọc của mình) + trạng thái gửi email (HT-02).
+model Notification {
+  id             String      @id @default(uuid()) @db.Uuid
+  userId         String      @map("user_id") @db.Uuid
+  type           String
+  title          String
+  body           String
+  payload        Json?
+  readAt         DateTime?   @map("read_at") @db.Timestamptz(6)
+  emailStatus    EmailStatus @default(PENDING) @map("email_status")
+  emailAttempts  Int         @default(0) @map("email_attempts")
+  emailLastError String?     @map("email_last_error")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([emailStatus, createdAt])
+  @@map("notifications")
+}
+
+/// Mốc nhắc hạn đã gửi – mỗi mốc chỉ gửi một lần (BR-13).
+model ReminderLog {
+  id        String       @id @default(uuid()) @db.Uuid
+  kind      ReminderKind
+  /// id của BorrowRequest (HOLD_EXPIRY) hoặc Loan (LOAN_DUE)
+  targetId  String       @map("target_id") @db.Uuid
+  /// Mốc hạn đã nhắc (ISO), để đổi hạn thì nhắc lại đúng mốc mới
+  milestone String
+  sentAt    DateTime     @default(now()) @map("sent_at") @db.Timestamptz(6)
+
+  @@unique([kind, targetId, milestone])
+  @@map("reminder_logs")
+}
+
+/// Tham số cấu hình (BR-05, BR-08, BR-13, NFR-06). Khóa xem CONFIG_KEYS trong @dt06/shared.
+model SystemConfig {
+  key         String   @id
+  value       Json
+  description String?
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("system_configs")
+}

@@ -1,0 +1,267 @@
+# [DT-06] Mượn & xếp hàng chờ học liệu – Kế hoạch triển khai MVP
+
+> Kế hoạch được chia theo issue. Task 1 (SETUP-01, #1) và Task 2 (AUTH-01, #2) đã chi tiết. Các task sau (#3 → #15) do người phụ trách viết tiếp vào file này trước khi làm, giữ đúng cấu trúc bên dưới. Mỗi bước có ô `- [ ]` để đánh dấu.
+
+**Goal:** Dựng nền móng monorepo (web + API + shared + Mailpit + 2 dự án Supabase) với lược đồ trạng thái đầy đủ, rồi đăng nhập và phân quyền SV / NV.
+
+**Architecture:** React SPA gọi REST tới NestJS; NestJS là nơi duy nhất ghi dữ liệu nghiệp vụ qua Prisma vào Supabase Postgres. Frontend chỉ dùng Supabase cho đăng nhập và Realtime của `notifications` (RLS). Hằng số, enum, kiểu dùng chung nằm ở `packages/shared`.
+
+**Tech Stack:** pnpm workspaces · TypeScript 5.9 · NestJS 11 · Prisma 6.19 · Jest 29 + ts-jest + Supertest · React 19 + Vite 7 + Ant Design 5 + react-router 7 · dayjs · @supabase/supabase-js 2 · jose 5 (bản 6 chỉ có ESM, Jest không nạp được) · nodemailer · Mailpit (Docker).
+
+**Spec:** [docs/superpowers/specs/2026-12-02-dt06-setup-auth-design.md](../specs/2026-12-02-dt06-setup-auth-design.md)
+
+## Global Constraints
+
+- Chỉ web, chi phí 0đ. Không đổi stack trong `docs/cong-nghe.md`.
+- Giao diện và thông báo lỗi trả về **tiếng Việt**; thời gian hiển thị theo `Asia/Ho_Chi_Minh`; CSDL lưu `timestamptz`.
+- Giá trị enum đúng SRS: Copy `SanSang | DangGiu | DangMuon | ChoVeKe`; BorrowRequest `DangCho | DuocGiu | DaNhan | DaHuy | QuaHanNhan`; Loan `DangMuon | DaTra`; vai trò `SV | NV`.
+- Vai trò đọc từ bảng `users`, **không** từ metadata của JWT.
+- Khóa bí mật (service role, JWT secret) chỉ ở backend và file `.env*` (không commit).
+- Một file env ở thư mục gốc; `DT06_ENV_FILE=.env.backup` để chuyển sang dự án dự phòng.
+- Migration không được dùng đối tượng Prisma không biểu diễn được (cột sinh, partial index) để tránh drift.
+- Commit theo Conventional Commits, tiếng Anh, chỉ mang tác giả là người làm.
+
+---
+
+## Bản đồ file
+
+```
+package.json, pnpm-workspace.yaml, tsconfig.base.json, eslint.config.mjs, docker-compose.yml
+.env.example, .env.backup.example
+packages/shared/src/
+  index.ts            – export tất cả
+  status.ts           – enum trạng thái + nhãn tiếng Việt
+  config.ts           – khóa & giá trị mặc định system_configs, APP_TIMEZONE
+  barcode.ts          – formatCopyBarcode (Q4 tạm)
+  notifications.ts    – NotificationType, NotifyInput
+  errors.ts           – ErrorCode, ApiErrorBody
+apps/api/
+  scripts/prisma-env.mjs           – nạp env gốc rồi gọi prisma CLI
+  prisma/schema.prisma, prisma/migrations/*, prisma/seed.ts
+  src/main.ts, src/app.module.ts
+  src/config/load-env.ts
+  src/prisma/{prisma.module,prisma.service}.ts
+  src/common/{app.exception,all-exceptions.filter}.ts
+  src/health/health.controller.ts
+  src/mail/{mail.module,mail.service,dev-mail.controller}.ts
+  src/notifications/{notifications.port,logging-notifications.adapter,notifications.module}.ts
+  src/auth/… (Task 2)    src/users/… (Task 2)
+  test/*.e2e-spec.ts
+apps/web/src/
+  main.tsx, App.tsx, lib/{time,supabase,api}.ts
+  auth/… pages/… (Task 2)
+```
+
+---
+
+### Task 1: SETUP-01 – Nền móng (issue #1)
+
+Nhánh `feature/setup-01`. Chia 4 phần, mỗi phần một commit.
+
+#### 1A. Monorepo, shared, Mailpit
+
+**Files:** root `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.mjs`, `docker-compose.yml`, `packages/shared/**`.
+
+**Produces (shared):**
+```ts
+export const CopyStatus = { SanSang:'SanSang', DangGiu:'DangGiu', DangMuon:'DangMuon', ChoVeKe:'ChoVeKe' } as const;
+export type CopyStatus = (typeof CopyStatus)[keyof typeof CopyStatus];
+export const BorrowRequestStatus = { DangCho, DuocGiu, DaNhan, DaHuy, QuaHanNhan };   // cùng mẫu
+export const LoanStatus = { DangMuon, DaTra };  export const UserRole = { SV, NV };
+export const COPY_STATUS_LABEL: Record<CopyStatus,string>; // "Sẵn sàng" …
+export const APP_TIMEZONE = 'Asia/Ho_Chi_Minh';
+export const CONFIG_KEYS; export const DEFAULT_SYSTEM_CONFIG: Record<ConfigKey, ConfigValue>;
+export const BARCODE_SEQ_LENGTH = 3;
+export function formatCopyBarcode(titleCode: string, seq: number): string;
+export interface NotifyInput { userId: string; type: NotificationType; title: string; body: string; payload?: Record<string, unknown> }
+export const ErrorCode; export interface ApiErrorBody { statusCode:number; code:string; message:string; path:string; timestamp:string }
+```
+
+- [x] **Step 1: Test hỏng cho mã bản sao** – `packages/shared/src/barcode.spec.ts`
+```ts
+import { formatCopyBarcode } from './barcode';
+describe('formatCopyBarcode', () => {
+  it('pads sequence to 3 digits', () => expect(formatCopyBarcode('GT1', 1)).toBe('GT1-001'));
+  it('uppercases title code', () => expect(formatCopyBarcode('gt1', 12)).toBe('GT1-012'));
+  it('rejects out-of-range sequence', () => {
+    expect(() => formatCopyBarcode('GT1', 0)).toThrow();
+    expect(() => formatCopyBarcode('GT1', 1000)).toThrow();
+  });
+  it('rejects invalid title code', () => expect(() => formatCopyBarcode('G T', 1)).toThrow());
+});
+```
+- [x] **Step 2:** `pnpm --filter @dt06/shared test` → FAIL (module không tồn tại).
+- [x] **Step 3: Cài đặt**
+```ts
+// TODO(Q4): định dạng mã bản sao tạm thời, chờ nhóm chốt (#18 – Q4).
+export const BARCODE_SEQ_LENGTH = 3;
+const TITLE_CODE = /^[A-Z0-9]{2,10}$/;
+export function formatCopyBarcode(titleCode: string, seq: number): string {
+  const code = titleCode.trim().toUpperCase();
+  if (!TITLE_CODE.test(code)) throw new Error(`Mã đầu sách không hợp lệ: ${titleCode}`);
+  const max = 10 ** BARCODE_SEQ_LENGTH - 1;
+  if (!Number.isInteger(seq) || seq < 1 || seq > max) throw new Error(`Số thứ tự bản sao phải từ 1 đến ${max}`);
+  return `${code}-${String(seq).padStart(BARCODE_SEQ_LENGTH, '0')}`;
+}
+```
+- [x] **Step 4:** test → PASS. `pnpm --filter @dt06/shared build` sinh `dist/` (CommonJS).
+- [x] **Step 5:** `docker-compose.yml`:
+```yaml
+services:
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: dt06-mailpit
+    ports: ["1025:1025", "8025:8025"]
+    restart: unless-stopped
+```
+`docker compose up -d` → mở http://localhost:8025 thấy giao diện.
+- [x] **Step 6:** Commit `chore: scaffold pnpm monorepo with shared package and mailpit`.
+
+#### 1B. Prisma schema, migration, seed
+
+**Files:** `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261202000000_extensions/migration.sql`, `…000100_init/…` (sinh), `…000200_rls_search/…`, `apps/api/prisma/seed.ts`, `apps/api/scripts/prisma-env.mjs`, `apps/api/src/prisma/enum-parity.spec.ts`.
+
+- [x] **Step 1: Test đồng bộ enum** – `enum-parity.spec.ts`
+```ts
+import { $Enums } from '@prisma/client';
+import { BorrowRequestStatus, CopyStatus, LoanStatus, UserRole } from '@dt06/shared';
+it.each([
+  ['CopyStatus', $Enums.CopyStatus, CopyStatus],
+  ['BorrowRequestStatus', $Enums.BorrowRequestStatus, BorrowRequestStatus],
+  ['LoanStatus', $Enums.LoanStatus, LoanStatus],
+  ['UserRole', $Enums.UserRole, UserRole],
+])('%s in Prisma matches @dt06/shared', (_n, prisma, shared) => {
+  expect(Object.values(prisma).sort()).toEqual(Object.values(shared).sort());
+});
+```
+- [x] **Step 2:** chạy → FAIL (chưa có client).
+- [x] **Step 3: Schema** (rút gọn những dòng chính; mọi `DateTime` dùng `@db.Timestamptz(6)`, bảng/cột `snake_case` qua `@@map`/`@map`):
+```prisma
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"  url = env("DATABASE_URL")  directUrl = env("DIRECT_URL") }
+
+enum UserRole { SV NV }
+enum CopyStatus { SanSang DangGiu DangMuon ChoVeKe }
+enum BorrowRequestStatus { DangCho DuocGiu DaNhan DaHuy QuaHanNhan }
+enum LoanStatus { DangMuon DaTra }
+enum ActorType { USER SYSTEM }
+enum EmailStatus { PENDING SENT FAILED }
+enum ReminderKind { HOLD_EXPIRY LOAN_DUE }
+
+model User   { id String @id @db.Uuid  email String @unique  fullName  role UserRole  studentCode String? @unique  missedCount Int @default(0) … }
+model Title  { id  code String @unique  name  author String?  nameSearch String @default("")  copies Copy[]  @@index([nameSearch(ops: raw("gin_trgm_ops"))], type: Gin) }
+model Copy   { id  barcode String @unique  titleId  status CopyStatus @default(SanSang)  version Int @default(0)  @@index([titleId, status]) }
+model BorrowRequest { id userId titleId status @default(DangCho) requestedAt copyId? holdStartedAt? holdExpiresAt? closedAt? activeKey String? @unique
+                      @@index([titleId, status, requestedAt]) @@index([status, holdExpiresAt]) @@index([userId, status]) }
+model Loan   { id requestId @unique copyId userId status @default(DangMuon) borrowedAt dueAt returnedAt? isOverdue Boolean @default(false) }
+model AuditLog { id entityType entityId action fromStatus? toStatus? actorType actorId? metadata Json? createdAt @@index([entityType, entityId, createdAt]) }
+model Notification { id userId type title body payload Json? readAt? emailStatus @default(PENDING) emailAttempts Int @default(0) emailLastError? createdAt @@index([userId, createdAt]) }
+model ReminderLog { id kind targetId milestone sentAt @@unique([kind, targetId, milestone]) }
+model SystemConfig { key String @id  value Json  description String?  updatedAt @updatedAt }
+```
+- [x] **Step 4: Migration** – `20261202000000_extensions` (tay):
+```sql
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'extensions') THEN
+    CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA extensions;
+    CREATE EXTENSION IF NOT EXISTS pg_trgm  WITH SCHEMA extensions;
+  ELSE
+    CREATE EXTENSION IF NOT EXISTS unaccent; CREATE EXTENSION IF NOT EXISTS pg_trgm;
+  END IF;
+END $$;
+-- unaccent() không IMMUTABLE nên bọc lại để dùng trong trigger/index; tìm schema thực tế của extension.
+DO $$ DECLARE s text; BEGIN
+  SELECT n.nspname INTO s FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE e.extname = 'unaccent';
+  EXECUTE format($f$CREATE OR REPLACE FUNCTION public.immutable_unaccent(input text) RETURNS text
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT AS $body$ SELECT %I.unaccent(%L::regdictionary, input) $body$$f$, s, s || '.unaccent');
+END $$;
+```
+  Index GIN cần `gin_trgm_ops` thấy được: `search_path` của Supabase đã gồm `extensions`; ngoài Supabase extension nằm ở `public`.
+  `20261202000100_init`: `node scripts/prisma-env.mjs migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > …/migration.sql` (không cần DB).
+  `20261202000200_rls_search` (tay):
+```sql
+CREATE OR REPLACE FUNCTION public.titles_set_name_search() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN NEW.name_search := public.immutable_unaccent(lower(NEW.name)); RETURN NEW; END $$;
+CREATE TRIGGER titles_name_search BEFORE INSERT OR UPDATE OF name ON public.titles
+  FOR EACH ROW EXECUTE FUNCTION public.titles_set_name_search();
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;   -- lặp cho mọi bảng
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'auth') THEN
+    EXECUTE 'CREATE POLICY notifications_select_own ON public.notifications FOR SELECT TO authenticated USING (auth.uid() = user_id)';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime')
+     AND NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND tablename='notifications') THEN
+    EXECUTE 'ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications';
+  END IF;
+END $$;
+```
+- [x] **Step 5: Seed** (`prisma/seed.ts`): tạo/cập nhật 4 tài khoản qua `supabase.auth.admin.createUser({ email, password, email_confirm: true })` (nếu đã có thì tìm qua `listUsers` và đặt lại mật khẩu), `upsert` bảng `users` với `id` = id Auth; `upsert` `system_configs` từ `DEFAULT_SYSTEM_CONFIG`; đầu sách `GT1` "Giải tích 1" với 1 bản `GT1-001` (đúng kịch bản §8) và đầu sách `GT2` "Giải tích 2" 3 bản; `SEED_BENCHMARK=1` → 2.000 đầu sách `BM0001…BM2000` × 5 bản, `createMany` theo lô 1.000, `skipDuplicates`.
+- [x] **Step 6:** `pnpm --filter @dt06/api prisma:generate` → test enum PASS. Commit `feat(db): add prisma schema, migrations with rls and seed script`.
+- [ ] **Step 7 (cần key):** `pnpm db:migrate`, `pnpm db:seed` → đã chạy trên Supabase chính. **Còn lại:** `pnpm db:migrate:backup`, `pnpm db:seed:backup` khi có `.env.backup`.
+
+#### 1C. API nền: env, health, lỗi, mail, cổng thông báo
+
+- [x] **Step 1: Test e2e hỏng** – `apps/api/test/health.e2e-spec.ts`
+```ts
+// PrismaService được override: $queryRaw resolve → 200 {status:'ok', db:'up', timezone:'Asia/Ho_Chi_Minh'};
+// $queryRaw reject → 503, body.code === 'HEALTH_DB_DOWN', body.message tiếng Việt.
+```
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** `load-env.ts` (tìm thư mục gốc có `pnpm-workspace.yaml`, nạp `DT06_ENV_FILE ?? '.env'`, đặt `process.env.TZ ??= 'Asia/Ho_Chi_Minh'`), `AppException(status, code, message)`, `AllExceptionsFilter` (map `HttpException` khác về tiếng Việt: 400 "Dữ liệu không hợp lệ", 401, 403, 404 "Không tìm thấy", 500 "Lỗi hệ thống"), `HealthController` (`@Public()` từ Task 2 – trong 1C chưa có guard nên chưa cần), `MailService.send({to,subject,text,html})` qua nodemailer SMTP `SMTP_HOST:SMTP_PORT`, `DevMailController POST /dev/mail/test` (tắt khi production), `NOTIFICATIONS_PORT` + `LoggingNotificationsAdapter` (`notify()` ghi log `[stub]`, #4 thay bằng bản thật).
+- [x] **Step 4:** test PASS; `pnpm --filter @dt06/api build`.
+- [x] **Step 5:** Commit `feat(api): add health check, error filter, mail service and notifications port`.
+
+#### 1D. Web nền: tiếng Việt, giờ +07
+
+- [x] **Step 1:** `lib/time.spec.ts`: `formatDateTime('2026-12-02T01:30:00Z')` → `'02/12/2026 08:30'` (chạy trong môi trường TZ bất kỳ).
+- [x] **Step 2:** chạy (vitest) → FAIL; **Step 3:** cài `dayjs` + `utc` + `timezone`, `dayjs.tz.setDefault(APP_TIMEZONE)`, `formatDateTime = (v) => dayjs(v).tz(APP_TIMEZONE).format('DD/MM/YYYY HH:mm')`; `main.tsx` bọc `ConfigProvider locale={viVN}` + `dayjs.locale('vi')`; trang chủ tạm gọi `/health` hiển thị trạng thái API/DB và giờ hiện tại +07.
+- [x] **Step 4:** test PASS, `pnpm build`, `pnpm lint`.
+- [x] **Step 5:** Commit `feat(web): scaffold vite react app with antd vi_VN and vietnam timezone`.
+
+**DoD Task 1:** install → `docker compose up -d` → `pnpm db:migrate` + `pnpm db:migrate:backup` → `pnpm db:seed` → `pnpm dev`; `/health` báo DB up; `POST /dev/mail/test` thấy thư trong Mailpit; `pnpm lint && pnpm build && pnpm test` xanh.
+
+---
+
+### Task 2: AUTH-01 – Đăng nhập & phân quyền (issue #2)
+
+Nhánh `feature/auth-01`, tạo từ `dev` sau khi Task 1 đã merge.
+
+**Produces:**
+```ts
+// apps/api/src/auth
+export interface AuthUser { id: string; email: string; fullName: string; role: UserRole; studentCode: string | null }
+export class SupabaseJwtVerifier { verify(token: string): Promise<{ sub: string }> }   // ném lỗi nếu sai
+export const Public: () => MethodDecorator & ClassDecorator;
+export const Roles: (...roles: UserRole[]) => MethodDecorator & ClassDecorator;
+export const CurrentUser: ParameterDecorator;   // AuthUser
+export function assertSelfOrStaff(user: AuthUser, targetUserId: string): void;  // ném 403 AUTH_FORBIDDEN_OWNER
+// API: GET /auth/me → AuthUser ; GET /staff/ping → { ok: true, role: 'NV' } ; GET /students/:id/profile → AuthUser
+```
+
+- [x] **Step 1: Test e2e hỏng** – `apps/api/test/auth.e2e-spec.ts` (ký token HS256 bằng `jose` với `SUPABASE_JWT_SECRET` của test, `PrismaService.user.findUnique` mock theo bảng SV A / SV B / NV):
+```ts
+it('401 without token', () => request(app).get('/auth/me').expect(401));
+it('401 with bad signature', ...expect(401));
+it('401 when token expired', ...expect(401));
+it('SV calling staff API → 403', async () => request(app).get('/staff/ping').set(auth(svA)).expect(403));
+it('SV A reading SV B profile → 403', ...get(`/students/${svB.id}/profile`).expect(403));
+it('NV calling staff API → 200', ...get('/staff/ping').set(auth(nv)).expect(200));
+it('SV reading own profile → 200', ...get(`/students/${svA.id}/profile`).expect(200));
+it('NV reading SV profile → 200', ...);
+it('role comes from users table, not JWT metadata', ... token của SV có user_metadata.role='NV' → /staff/ping 403);
+it('/health stays public', ...expect(200));
+```
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** cài đặt verifier (HS256 nếu có `SUPABASE_JWT_SECRET`, ngược lại `createRemoteJWKSet(new URL('/auth/v1/.well-known/jwks.json', SUPABASE_URL))`; `jwtVerify(token, key, { audience: 'authenticated' })`), `SupabaseJwtGuard` (APP_GUARD, bỏ qua `@Public()`), `RolesGuard` (APP_GUARD, chạy sau), decorator, `assertSelfOrStaff`, `UsersService.findById`, 3 controller.
+- [x] **Step 4:** test PASS. Commit `feat(auth): verify supabase jwt and enforce role and ownership guards`.
+- [x] **Step 5: Web** – `lib/supabase.ts` (`createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)`, phiên lưu localStorage), `lib/api.ts` (axios `baseURL=VITE_API_URL`, interceptor gắn `Authorization: Bearer <access_token>`; 401 → `supabase.auth.signOut()` + về `/login`), `auth/AuthProvider.tsx` (lắng nghe `onAuthStateChange`, gọi `/auth/me`), `auth/ProtectedRoute.tsx` (`role` không khớp → `ForbiddenPage`), `pages/LoginPage.tsx` (Form email/mật khẩu, lỗi "Email hoặc mật khẩu không đúng"), `StudentLayout`/`StaffLayout` có nút "Đăng xuất", `/` chuyển hướng theo vai trò.
+- [x] **Step 6:** test web (vitest + Testing Library): `ProtectedRoute` hiện "Bạn không có quyền truy cập trang này" khi SV vào route NV; chuyển `/login` khi chưa đăng nhập.
+- [x] **Step 7:** Commit `feat(web): add vietnamese login page, protected routes and logout`.
+- [x] **Step 8 (cần key, Verify on dev):** SV A đăng nhập → vào `/staff` thấy 403, gọi `/students/<id SV B>/profile` 403; NV vào `/staff` được.
+
+**DoD Task 2:** 3 AC của #2 đạt; dòng #2 trong #17 sẵn sàng kiểm chứng.
+
+---
+
+### Task 3+ (#3 → #15)
+Người phụ trách bổ sung theo mẫu trên trước khi làm. Ràng buộc chung: mọi chuyển trạng thái trong `prisma.$transaction` + `SELECT … FOR UPDATE` trên `copies`; mỗi chuyển trạng thái ghi `audit_logs`; gửi thông báo qua `NOTIFICATIONS_PORT`; cập nhật `activeKey` khi yêu cầu vào/ra trạng thái hoạt động.

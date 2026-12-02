@@ -1,0 +1,13 @@
+# Hộp thư giả lập cho môi trường dev/demo: SMTP 1025, giao diện web http://localhost:8025
+name: dt06 # cố định tên project để clone ở thư mục nào cũng dùng chung container mailpit
+services:
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: dt06-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    environment:
+      MP_MAX_MESSAGES: 5000
+      TZ: Asia/Ho_Chi_Minh
+    restart: unless-stopped
