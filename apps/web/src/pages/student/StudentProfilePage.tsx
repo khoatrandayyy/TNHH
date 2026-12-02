@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Card, Descriptions, Skeleton } from 'antd';
 import { useAuth } from '../../auth/auth-context';
+import { PageHeader } from '../../components/PageHeader';
 import { api, getErrorMessage } from '../../lib/api';
 
 interface StudentProfile {
@@ -11,7 +12,8 @@ interface StudentProfile {
   missedCount: number;
 }
 
-export function StudentHomePage() {
+/** Hồ sơ sinh viên (mở từ menu tài khoản). */
+export function StudentProfilePage() {
   const { profile } = useAuth();
   const [student, setStudent] = useState<StudentProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,16 +27,24 @@ export function StudentHomePage() {
   }, [profile]);
 
   return (
-    <Card title={`Xin chào, ${profile?.fullName ?? ''}`}>
-      {error && <Alert type="error" showIcon message={error} />}
-      {!student && !error && <Skeleton active />}
-      {student && (
-        <Descriptions column={1} bordered size="small">
-          <Descriptions.Item label="Mã sinh viên">{student.studentCode}</Descriptions.Item>
-          <Descriptions.Item label="Email">{student.email}</Descriptions.Item>
-          <Descriptions.Item label="Số lần bỏ lỡ lượt giữ">{student.missedCount}</Descriptions.Item>
-        </Descriptions>
-      )}
-    </Card>
+    <>
+      <PageHeader title="Hồ sơ của tôi" description="Thông tin do thư viện cấp. Cần sửa, liên hệ quầy thư viện." />
+      <Card>
+        {error && <Alert type="error" showIcon message={error} />}
+        {!student && !error && <Skeleton active />}
+        {student && (
+          <Descriptions column={1} size="middle" styles={{ label: { width: 220 } }}>
+            <Descriptions.Item label="Họ tên">{student.fullName}</Descriptions.Item>
+            <Descriptions.Item label="Mã sinh viên">
+              <span className="num">{student.studentCode}</span>
+            </Descriptions.Item>
+            <Descriptions.Item label="Email">{student.email}</Descriptions.Item>
+            <Descriptions.Item label="Số lần bỏ lỡ lượt giữ">
+              <span className="num">{student.missedCount}</span>
+            </Descriptions.Item>
+          </Descriptions>
+        )}
+      </Card>
+    </>
   );
 }

@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { LockOutlined, MailOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Flex, Form, Input, Typography } from 'antd';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Alert, Button, Form, Input, Typography } from 'antd';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/auth-context';
 import { FullPageSpin } from '../auth/FullPageSpin';
 import { homePathFor } from '../auth/roles';
+import { BrandMark } from '../components/BrandMark';
 import { SUPABASE_NOT_CONFIGURED, supabase } from '../lib/supabase';
+import { formatDateTime } from '../lib/time';
+import './login.css';
 
 interface LoginForm {
   email: string;
@@ -19,6 +21,12 @@ export function LoginPage() {
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
 
   if (status === 'loading') return <FullPageSpin />;
   if (status === 'authenticated' && profile) return <Navigate to={homePathFor(profile.role)} replace />;
@@ -39,38 +47,54 @@ export function LoginPage() {
   };
 
   return (
-    <Flex align="center" justify="center" style={{ minHeight: '100vh', background: '#f3f5f8' }}>
-      <Card style={{ width: 400 }}>
-        <Typography.Title level={3} style={{ marginBottom: 4 }}>
-          Đăng nhập
-        </Typography.Title>
-        <Typography.Paragraph type="secondary">Hệ thống mượn &amp; xếp hàng chờ học liệu</Typography.Paragraph>
+    <div className="login">
+      <aside className="login__brand on-navy">
+        <BrandMark inverse />
+        <div>
+          <h2 className="login__tagline">Mượn học liệu, xếp hàng chờ, nhận báo khi đến lượt.</h2>
+          <p className="login__lede">Sinh viên và nhân viên thư viện dùng chung một cổng.</p>
+        </div>
+        <span className="login__clock num">Giờ Việt Nam · {formatDateTime(now)}</span>
+      </aside>
 
-        {!supabase && <Alert type="warning" showIcon message={SUPABASE_NOT_CONFIGURED} style={{ marginBottom: 16 }} />}
-        {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} role="alert" />}
-
-        <Form<LoginForm> layout="vertical" requiredMark={false} onFinish={onFinish} disabled={submitting}>
-          <Form.Item
-            label="Email"
-            name="email"
-            rules={[
-              { required: true, message: 'Vui lòng nhập email' },
-              { type: 'email', message: 'Email không hợp lệ' },
-            ]}
-          >
-            <Input prefix={<MailOutlined />} placeholder="vd: sv.a@dt06.test" autoComplete="username" autoFocus />
-          </Form.Item>
-          <Form.Item label="Mật khẩu" name="password" rules={[{ required: true, message: 'Vui lòng nhập mật khẩu' }]}>
-            <Input.Password prefix={<LockOutlined />} placeholder="Mật khẩu" autoComplete="current-password" />
-          </Form.Item>
-          <Button type="primary" htmlType="submit" block loading={submitting}>
+      <main className="login__panel">
+        <div className="login__form">
+          <Typography.Title level={1} style={{ fontSize: 28, margin: 0 }}>
             Đăng nhập
-          </Button>
-        </Form>
-        <Typography.Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 0, fontSize: 13 }}>
-          Tài khoản do thư viện cấp. Quên mật khẩu? Liên hệ quầy thư viện.
-        </Typography.Paragraph>
-      </Card>
-    </Flex>
+          </Typography.Title>
+          <Typography.Paragraph type="secondary" style={{ margin: '4px 0 24px' }}>
+            Dùng email trường cấp cho bạn.
+          </Typography.Paragraph>
+
+          {!supabase && <Alert type="warning" showIcon message={SUPABASE_NOT_CONFIGURED} style={{ marginBottom: 16 }} />}
+
+          <Form<LoginForm> layout="vertical" requiredMark={false} onFinish={onFinish} disabled={submitting}>
+            <Form.Item
+              label="Email"
+              name="email"
+              rules={[
+                { required: true, message: 'Nhập email trường cấp, ví dụ sv.a@dt06.test' },
+                { type: 'email', message: 'Email cần có dạng ten@truong' },
+              ]}
+            >
+              <Input placeholder="sv.a@dt06.test" autoComplete="username" inputMode="email" autoFocus />
+            </Form.Item>
+            <Form.Item label="Mật khẩu" name="password" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
+              <Input.Password autoComplete="current-password" />
+            </Form.Item>
+            {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} role="alert" />}
+            <Button type="primary" htmlType="submit" block loading={submitting}>
+              {submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
+            </Button>
+          </Form>
+
+          <Typography.Paragraph type="secondary" style={{ marginTop: 24, marginBottom: 0, fontSize: 14 }}>
+            Tài khoản do thư viện cấp. Quên mật khẩu? Liên hệ quầy thư viện.
+            <br />
+            <Link to="/status">Kiểm tra tình trạng hệ thống</Link>
+          </Typography.Paragraph>
+        </div>
+      </main>
+    </div>
   );
 }
