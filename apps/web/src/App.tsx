@@ -6,6 +6,7 @@ import { StudentLayout } from './layouts/StudentLayout';
 import { HomeRedirect } from './pages/HomeRedirect';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { MyRequestsPage } from './pages/student/MyRequestsPage';
 import { StudentSearchPage } from './pages/student/StudentSearchPage';
 import { StudentProfilePage } from './pages/student/StudentProfilePage';
 import { SystemStatusPage } from './pages/SystemStatusPage';
@@ -22,7 +23,11 @@ export function App() {
           {/* Trang thật của từng user story thay PlaceholderPage tại đây. */}
           {STUDENT_NAV.map((item) =>
             item.path ? (
-              <Route key={item.path} path={item.path} element={<PlaceholderPage item={item} />} />
+              <Route
+                key={item.path}
+                path={item.path}
+                element={item.path === 'requests' ? <MyRequestsPage /> : <PlaceholderPage item={item} />}
+              />
             ) : (
               <Route key="index" index element={<StudentSearchPage />} />
             ),
