@@ -31,3 +31,31 @@ describe('POST /requests (SV-02) – kiểm tra đầu vào & quyền', () => {
     expect(res.body).toMatchObject({ code: 'BAD_REQUEST', message: 'Thiếu hoặc sai mã đầu sách' });
   });
 });
+
+describe('GET /requests/me & POST /requests/:id/cancel (SV-03/SV-05) – quyền', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const prisma = createPrismaMock();
+    const users = new Map([sv, nv].map((u) => [u.id, u]));
+    prisma.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => users.get(where.id) ?? null);
+    ({ app } = await createTestApp(prisma));
+  });
+  afterAll(() => app.close());
+
+  const http = () => request(app.getHttpServer());
+
+  it('requires sign-in', async () => {
+    await http().get('/requests/me').expect(401);
+    await http().post(`/requests/${sv.id}/cancel`).expect(401);
+  });
+
+  it('is for students only', async () => {
+    await http().get('/requests/me').set(await authHeader(nv.id)).expect(403);
+  });
+
+  it('404 for a malformed request id', async () => {
+    const res = await http().post('/requests/abc/cancel').set(await authHeader(sv.id)).expect(404);
+    expect(res.body.code).toBe('REQUEST_NOT_FOUND');
+  });
+});

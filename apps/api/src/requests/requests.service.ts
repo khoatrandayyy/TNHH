@@ -1,9 +1,20 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ErrorCode, type CreateRequestResult, type MyRequest, type MyTitleState, type RequestQuota } from '@dt06/shared';
+import {
+  ErrorCode,
+  NotificationType,
+  type CreateRequestResult,
+  type MyLoan,
+  type MyRequest,
+  type MyRequestsOverview,
+  type MyTitleState,
+  type RequestQuota,
+} from '@dt06/shared';
 import type { AuthUser } from '../auth/auth.types';
 import { writeAudit } from '../audit/audit';
 import { AppException } from '../common/app.exception';
+import { releaseCopy, type ReleaseResult } from '../holds/release-copy';
+import { NOTIFICATIONS_PORT, type NotificationsPort } from '../notifications/notifications.port';
 import { PrismaService } from '../prisma/prisma.service';
 import { SystemConfigService } from '../system-config/system-config.service';
 
@@ -20,9 +31,12 @@ type RequestRow = Prisma.BorrowRequestGetPayload<{ include: typeof requestInclud
 
 @Injectable()
 export class RequestsService {
+  private readonly logger = new Logger(RequestsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: SystemConfigService,
+    @Inject(NOTIFICATIONS_PORT) private readonly notifications: NotificationsPort,
   ) {}
 
   /**
@@ -101,6 +115,103 @@ export class RequestsService {
 
     const [request] = await this.loadMyRequests(this.prisma, { id: created });
     return { request, quota: await this.quota(user.id) };
+  }
+
+  /** SV-03: mọi yêu cầu và lượt mượn của SV, kèm hạn mức và nơi nhận sách. */
+  async overview(userId: string): Promise<MyRequestsOverview> {
+    const config = await this.config.getAll();
+    const [requests, loans, quota] = await Promise.all([
+      this.loadMyRequests(this.prisma, { userId }),
+      this.prisma.loan.findMany({
+        where: { userId },
+        orderBy: { borrowedAt: 'desc' },
+        include: { copy: { select: { barcode: true, title: { select: { id: true, code: true, name: true } } } } },
+      }),
+      this.quotaWith(this.prisma, userId, await this.config.requestLimits(config)),
+    ]);
+    return {
+      requests,
+      loans: loans.map(
+        (l): MyLoan => ({
+          id: l.id,
+          status: l.status,
+          title: l.copy.title,
+          copyBarcode: l.copy.barcode,
+          borrowedAt: l.borrowedAt.toISOString(),
+          dueAt: l.dueAt.toISOString(),
+          returnedAt: l.returnedAt?.toISOString() ?? null,
+          isOverdue: l.isOverdue,
+        }),
+      ),
+      quota,
+      pickupLocation: await this.config.pickupLocation(config),
+    };
+  }
+
+  /**
+   * SV-05: hủy yêu cầu Đang chờ hoặc Được giữ của chính mình.
+   * Hủy Đang chờ: người đứng sau tự lên một bậc (vị trí tính động – BR-02).
+   * Hủy Được giữ: nhả bản qua BR-03 (người đầu hàng được giữ ngay, hoặc bản sang Chờ về kệ).
+   */
+  async cancel(user: AuthUser, requestId: string): Promise<MyRequest> {
+    const holdDurationMinutes = await this.config.holdDurationMinutes();
+    const notFound = () => new AppException(HttpStatus.NOT_FOUND, ErrorCode.REQUEST_NOT_FOUND, 'Không tìm thấy yêu cầu');
+
+    const released = await this.prisma.$transaction(async (tx) => {
+      const peek = await tx.borrowRequest.findUnique({ where: { id: requestId }, select: { userId: true, copyId: true } });
+      if (!peek || peek.userId !== user.id) throw notFound();
+      // Thứ tự khóa: bản sao → yêu cầu (giống releaseCopy và các luồng NV).
+      if (peek.copyId) await tx.$queryRaw`SELECT id FROM copies WHERE id = ${peek.copyId}::uuid FOR UPDATE`;
+      const [locked] = await tx.$queryRaw<{ status: string; copy_id: string | null }[]>`
+        SELECT status, copy_id FROM borrow_requests WHERE id = ${requestId}::uuid FOR UPDATE`;
+      if (!locked) throw notFound();
+      if (locked.status !== 'DangCho' && locked.status !== 'DuocGiu') {
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          ErrorCode.REQUEST_NOT_CANCELLABLE,
+          'Yêu cầu này đã kết thúc hoặc đã nhận sách, không hủy được nữa',
+        );
+      }
+
+      await tx.borrowRequest.update({
+        where: { id: requestId },
+        data: { status: 'DaHuy', closedAt: new Date(), activeKey: null },
+      });
+      await writeAudit(tx, {
+        entityType: 'BorrowRequest',
+        entityId: requestId,
+        action: 'REQUEST_CANCELLED',
+        fromStatus: locked.status,
+        toStatus: 'DaHuy',
+        actorId: user.id,
+        metadata: locked.copy_id ? { copyId: locked.copy_id } : undefined,
+      });
+
+      if (locked.status === 'DuocGiu' && locked.copy_id) {
+        return releaseCopy(tx, locked.copy_id, { actorId: user.id, holdDurationMinutes, reason: 'REQUEST_CANCELLED' });
+      }
+      return null;
+    }, TX_OPTIONS);
+
+    if (released) await this.notifyHeld(released);
+    const [request] = await this.loadMyRequests(this.prisma, { id: requestId });
+    return request;
+  }
+
+  /** Báo HOLD_READY sau khi commit; lỗi gửi chỉ ghi log, không làm hỏng thao tác đã xong. */
+  async notifyHeld(result: ReleaseResult): Promise<void> {
+    if (result.kind !== 'held') return;
+    try {
+      await this.notifications.notify({
+        userId: result.userId,
+        type: NotificationType.HOLD_READY,
+        title: `Đã có bản giữ cho “${result.titleName}”`,
+        body: `Đến nhận trước ${result.holdExpiresAt.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}.`,
+        payload: { requestId: result.requestId, holdExpiresAt: result.holdExpiresAt.toISOString() },
+      });
+    } catch (err) {
+      this.logger.error(`HOLD_READY notify failed for request ${result.requestId}`, err as Error);
+    }
   }
 
   /** Hạn mức BR-08 hiện tại của SV. */

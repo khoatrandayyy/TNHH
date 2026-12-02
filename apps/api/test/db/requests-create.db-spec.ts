@@ -23,7 +23,7 @@ describe('SV-02 – gửi yêu cầu & hàng chờ FIFO (CSDL thật)', () => {
 
   beforeAll(() => {
     prisma = createTestPrisma();
-    service = new RequestsService(prisma, new SystemConfigService(prisma));
+    service = new RequestsService(prisma, new SystemConfigService(prisma), { notify: async () => undefined });
   });
   beforeEach(async () => {
     await resetDb(prisma);
