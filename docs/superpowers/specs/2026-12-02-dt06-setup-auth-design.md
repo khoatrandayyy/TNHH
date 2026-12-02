@@ -20,7 +20,7 @@
 | Q5 | Tên enum | Giá trị tiếng Việt không dấu theo SRS; tên model tiếng Anh | Khớp SRS và bảng kiểm chứng #17. |
 | Q6 | `users` | `id` = `auth.users.id`, `role`, `fullName`, `email`, `studentCode`, `missedCount` | NV-02 tìm theo mã SV; BR-06/D7 đếm bỏ lỡ. |
 | Q7 | Phiên bản | TypeScript 5.9, NestJS 11, Prisma 6.19, Jest 29, Vite 7, React 19, Ant Design 5 | TS 7 chưa tương thích ts-jest; Prisma 7+ đổi cấu hình `directUrl`. |
-| Q8 | Xác thực JWT | `jose`: có `SUPABASE_JWT_SECRET` → HS256; không có → JWKS `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`. Kiểm `exp`, `aud=authenticated` | Chạy cả dự án Supabase kiểu cũ lẫn khóa ký mới. |
+| Q8 | Xác thực JWT | `jose` 5: chọn khóa theo `alg` trong header – ES256/RS256 → JWKS `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`; HS256 → `SUPABASE_JWT_SECRET` (nếu có). Kiểm `exp`, `aud=authenticated`, `iss=<SUPABASE_URL>/auth/v1` | Dự án chính dùng ES256 (đã kiểm chứng); vẫn chạy với dự án kiểu cũ. |
 | Q9 | Dự phòng | Một file env ở gốc cho cả API & web; `DT06_ENV_FILE=.env.backup` để đổi; `pnpm dev:backup`, `pnpm db:migrate:backup` | Dự án dự phòng có Auth riêng, frontend cũng phải đổi. |
 
 ## 2. Cấu trúc
