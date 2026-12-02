@@ -1,5 +1,6 @@
 import { Controller, Get, HttpStatus } from '@nestjs/common';
 import { APP_TIMEZONE, ErrorCode } from '@dt06/shared';
+import { Public } from '../auth/auth.decorators';
 import { AppException } from '../common/app.exception';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -9,6 +10,7 @@ const localTimeFormat = new Intl.DateTimeFormat('vi-VN', {
   timeStyle: 'medium',
 });
 
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}

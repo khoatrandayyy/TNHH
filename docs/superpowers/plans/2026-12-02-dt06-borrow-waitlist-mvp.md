@@ -6,7 +6,7 @@
 
 **Architecture:** React SPA gọi REST tới NestJS; NestJS là nơi duy nhất ghi dữ liệu nghiệp vụ qua Prisma vào Supabase Postgres. Frontend chỉ dùng Supabase cho đăng nhập và Realtime của `notifications` (RLS). Hằng số, enum, kiểu dùng chung nằm ở `packages/shared`.
 
-**Tech Stack:** pnpm workspaces · TypeScript 5.9 · NestJS 11 · Prisma 6.19 · Jest 29 + ts-jest + Supertest · React 19 + Vite 7 + Ant Design 5 + react-router 7 · dayjs · @supabase/supabase-js 2 · jose 6 · nodemailer · Mailpit (Docker).
+**Tech Stack:** pnpm workspaces · TypeScript 5.9 · NestJS 11 · Prisma 6.19 · Jest 29 + ts-jest + Supertest · React 19 + Vite 7 + Ant Design 5 + react-router 7 · dayjs · @supabase/supabase-js 2 · jose 5 (bản 6 chỉ có ESM, Jest không nạp được) · nodemailer · Mailpit (Docker).
 
 **Spec:** [docs/superpowers/specs/2026-12-02-dt06-setup-auth-design.md](../specs/2026-12-02-dt06-setup-auth-design.md)
 
@@ -77,7 +77,7 @@ export interface NotifyInput { userId: string; type: NotificationType; title: st
 export const ErrorCode; export interface ApiErrorBody { statusCode:number; code:string; message:string; path:string; timestamp:string }
 ```
 
-- [ ] **Step 1: Test hỏng cho mã bản sao** – `packages/shared/src/barcode.spec.ts`
+- [x] **Step 1: Test hỏng cho mã bản sao** – `packages/shared/src/barcode.spec.ts`
 ```ts
 import { formatCopyBarcode } from './barcode';
 describe('formatCopyBarcode', () => {
@@ -90,8 +90,8 @@ describe('formatCopyBarcode', () => {
   it('rejects invalid title code', () => expect(() => formatCopyBarcode('G T', 1)).toThrow());
 });
 ```
-- [ ] **Step 2:** `pnpm --filter @dt06/shared test` → FAIL (module không tồn tại).
-- [ ] **Step 3: Cài đặt**
+- [x] **Step 2:** `pnpm --filter @dt06/shared test` → FAIL (module không tồn tại).
+- [x] **Step 3: Cài đặt**
 ```ts
 // TODO(Q4): định dạng mã bản sao tạm thời, chờ nhóm chốt (#18 – Q4).
 export const BARCODE_SEQ_LENGTH = 3;
@@ -104,8 +104,8 @@ export function formatCopyBarcode(titleCode: string, seq: number): string {
   return `${code}-${String(seq).padStart(BARCODE_SEQ_LENGTH, '0')}`;
 }
 ```
-- [ ] **Step 4:** test → PASS. `pnpm --filter @dt06/shared build` sinh `dist/` (CommonJS).
-- [ ] **Step 5:** `docker-compose.yml`:
+- [x] **Step 4:** test → PASS. `pnpm --filter @dt06/shared build` sinh `dist/` (CommonJS).
+- [x] **Step 5:** `docker-compose.yml`:
 ```yaml
 services:
   mailpit:
@@ -115,13 +115,13 @@ services:
     restart: unless-stopped
 ```
 `docker compose up -d` → mở http://localhost:8025 thấy giao diện.
-- [ ] **Step 6:** Commit `chore: scaffold pnpm monorepo with shared package and mailpit`.
+- [x] **Step 6:** Commit `chore: scaffold pnpm monorepo with shared package and mailpit`.
 
 #### 1B. Prisma schema, migration, seed
 
 **Files:** `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261202000000_extensions/migration.sql`, `…000100_init/…` (sinh), `…000200_rls_search/…`, `apps/api/prisma/seed.ts`, `apps/api/scripts/prisma-env.mjs`, `apps/api/src/prisma/enum-parity.spec.ts`.
 
-- [ ] **Step 1: Test đồng bộ enum** – `enum-parity.spec.ts`
+- [x] **Step 1: Test đồng bộ enum** – `enum-parity.spec.ts`
 ```ts
 import { $Enums } from '@prisma/client';
 import { BorrowRequestStatus, CopyStatus, LoanStatus, UserRole } from '@dt06/shared';
@@ -134,8 +134,8 @@ it.each([
   expect(Object.values(prisma).sort()).toEqual(Object.values(shared).sort());
 });
 ```
-- [ ] **Step 2:** chạy → FAIL (chưa có client).
-- [ ] **Step 3: Schema** (rút gọn những dòng chính; mọi `DateTime` dùng `@db.Timestamptz(6)`, bảng/cột `snake_case` qua `@@map`/`@map`):
+- [x] **Step 2:** chạy → FAIL (chưa có client).
+- [x] **Step 3: Schema** (rút gọn những dòng chính; mọi `DateTime` dùng `@db.Timestamptz(6)`, bảng/cột `snake_case` qua `@@map`/`@map`):
 ```prisma
 generator client { provider = "prisma-client-js" }
 datasource db { provider = "postgresql"  url = env("DATABASE_URL")  directUrl = env("DIRECT_URL") }
@@ -159,7 +159,7 @@ model Notification { id userId type title body payload Json? readAt? emailStatus
 model ReminderLog { id kind targetId milestone sentAt @@unique([kind, targetId, milestone]) }
 model SystemConfig { key String @id  value Json  description String?  updatedAt @updatedAt }
 ```
-- [ ] **Step 4: Migration** – `20261202000000_extensions` (tay):
+- [x] **Step 4: Migration** – `20261202000000_extensions` (tay):
 ```sql
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'extensions') THEN
@@ -195,28 +195,28 @@ DO $$ BEGIN
   END IF;
 END $$;
 ```
-- [ ] **Step 5: Seed** (`prisma/seed.ts`): tạo/cập nhật 4 tài khoản qua `supabase.auth.admin.createUser({ email, password, email_confirm: true })` (nếu đã có thì tìm qua `listUsers` và đặt lại mật khẩu), `upsert` bảng `users` với `id` = id Auth; `upsert` `system_configs` từ `DEFAULT_SYSTEM_CONFIG`; đầu sách `GT1` "Giải tích 1" với 1 bản `GT1-001` (đúng kịch bản §8) và đầu sách `GT2` "Giải tích 2" 3 bản; `SEED_BENCHMARK=1` → 2.000 đầu sách `BM0001…BM2000` × 5 bản, `createMany` theo lô 1.000, `skipDuplicates`.
-- [ ] **Step 6:** `pnpm --filter @dt06/api prisma:generate` → test enum PASS. Commit `feat(db): add prisma schema, migrations with rls and seed script`.
-- [ ] **Step 7 (cần key):** `pnpm db:migrate`, `pnpm db:migrate:backup`, `pnpm db:seed` → kiểm tra trên Supabase Studio.
+- [x] **Step 5: Seed** (`prisma/seed.ts`): tạo/cập nhật 4 tài khoản qua `supabase.auth.admin.createUser({ email, password, email_confirm: true })` (nếu đã có thì tìm qua `listUsers` và đặt lại mật khẩu), `upsert` bảng `users` với `id` = id Auth; `upsert` `system_configs` từ `DEFAULT_SYSTEM_CONFIG`; đầu sách `GT1` "Giải tích 1" với 1 bản `GT1-001` (đúng kịch bản §8) và đầu sách `GT2` "Giải tích 2" 3 bản; `SEED_BENCHMARK=1` → 2.000 đầu sách `BM0001…BM2000` × 5 bản, `createMany` theo lô 1.000, `skipDuplicates`.
+- [x] **Step 6:** `pnpm --filter @dt06/api prisma:generate` → test enum PASS. Commit `feat(db): add prisma schema, migrations with rls and seed script`.
+- [ ] **Step 7 (cần key):** `pnpm db:migrate`, `pnpm db:seed` → đã chạy trên Supabase chính. **Còn lại:** `pnpm db:migrate:backup`, `pnpm db:seed:backup` khi có `.env.backup`.
 
 #### 1C. API nền: env, health, lỗi, mail, cổng thông báo
 
-- [ ] **Step 1: Test e2e hỏng** – `apps/api/test/health.e2e-spec.ts`
+- [x] **Step 1: Test e2e hỏng** – `apps/api/test/health.e2e-spec.ts`
 ```ts
 // PrismaService được override: $queryRaw resolve → 200 {status:'ok', db:'up', timezone:'Asia/Ho_Chi_Minh'};
 // $queryRaw reject → 503, body.code === 'HEALTH_DB_DOWN', body.message tiếng Việt.
 ```
-- [ ] **Step 2:** chạy → FAIL.
-- [ ] **Step 3:** `load-env.ts` (tìm thư mục gốc có `pnpm-workspace.yaml`, nạp `DT06_ENV_FILE ?? '.env'`, đặt `process.env.TZ ??= 'Asia/Ho_Chi_Minh'`), `AppException(status, code, message)`, `AllExceptionsFilter` (map `HttpException` khác về tiếng Việt: 400 "Dữ liệu không hợp lệ", 401, 403, 404 "Không tìm thấy", 500 "Lỗi hệ thống"), `HealthController` (`@Public()` từ Task 2 – trong 1C chưa có guard nên chưa cần), `MailService.send({to,subject,text,html})` qua nodemailer SMTP `SMTP_HOST:SMTP_PORT`, `DevMailController POST /dev/mail/test` (tắt khi production), `NOTIFICATIONS_PORT` + `LoggingNotificationsAdapter` (`notify()` ghi log `[stub]`, #4 thay bằng bản thật).
-- [ ] **Step 4:** test PASS; `pnpm --filter @dt06/api build`.
-- [ ] **Step 5:** Commit `feat(api): add health check, error filter, mail service and notifications port`.
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** `load-env.ts` (tìm thư mục gốc có `pnpm-workspace.yaml`, nạp `DT06_ENV_FILE ?? '.env'`, đặt `process.env.TZ ??= 'Asia/Ho_Chi_Minh'`), `AppException(status, code, message)`, `AllExceptionsFilter` (map `HttpException` khác về tiếng Việt: 400 "Dữ liệu không hợp lệ", 401, 403, 404 "Không tìm thấy", 500 "Lỗi hệ thống"), `HealthController` (`@Public()` từ Task 2 – trong 1C chưa có guard nên chưa cần), `MailService.send({to,subject,text,html})` qua nodemailer SMTP `SMTP_HOST:SMTP_PORT`, `DevMailController POST /dev/mail/test` (tắt khi production), `NOTIFICATIONS_PORT` + `LoggingNotificationsAdapter` (`notify()` ghi log `[stub]`, #4 thay bằng bản thật).
+- [x] **Step 4:** test PASS; `pnpm --filter @dt06/api build`.
+- [x] **Step 5:** Commit `feat(api): add health check, error filter, mail service and notifications port`.
 
 #### 1D. Web nền: tiếng Việt, giờ +07
 
-- [ ] **Step 1:** `lib/time.spec.ts`: `formatDateTime('2026-12-02T01:30:00Z')` → `'02/12/2026 08:30'` (chạy trong môi trường TZ bất kỳ).
-- [ ] **Step 2:** chạy (vitest) → FAIL; **Step 3:** cài `dayjs` + `utc` + `timezone`, `dayjs.tz.setDefault(APP_TIMEZONE)`, `formatDateTime = (v) => dayjs(v).tz(APP_TIMEZONE).format('DD/MM/YYYY HH:mm')`; `main.tsx` bọc `ConfigProvider locale={viVN}` + `dayjs.locale('vi')`; trang chủ tạm gọi `/health` hiển thị trạng thái API/DB và giờ hiện tại +07.
-- [ ] **Step 4:** test PASS, `pnpm build`, `pnpm lint`.
-- [ ] **Step 5:** Commit `feat(web): scaffold vite react app with antd vi_VN and vietnam timezone`.
+- [x] **Step 1:** `lib/time.spec.ts`: `formatDateTime('2026-12-02T01:30:00Z')` → `'02/12/2026 08:30'` (chạy trong môi trường TZ bất kỳ).
+- [x] **Step 2:** chạy (vitest) → FAIL; **Step 3:** cài `dayjs` + `utc` + `timezone`, `dayjs.tz.setDefault(APP_TIMEZONE)`, `formatDateTime = (v) => dayjs(v).tz(APP_TIMEZONE).format('DD/MM/YYYY HH:mm')`; `main.tsx` bọc `ConfigProvider locale={viVN}` + `dayjs.locale('vi')`; trang chủ tạm gọi `/health` hiển thị trạng thái API/DB và giờ hiện tại +07.
+- [x] **Step 4:** test PASS, `pnpm build`, `pnpm lint`.
+- [x] **Step 5:** Commit `feat(web): scaffold vite react app with antd vi_VN and vietnam timezone`.
 
 **DoD Task 1:** install → `docker compose up -d` → `pnpm db:migrate` + `pnpm db:migrate:backup` → `pnpm db:seed` → `pnpm dev`; `/health` báo DB up; `POST /dev/mail/test` thấy thư trong Mailpit; `pnpm lint && pnpm build && pnpm test` xanh.
 
@@ -238,7 +238,7 @@ export function assertSelfOrStaff(user: AuthUser, targetUserId: string): void;  
 // API: GET /auth/me → AuthUser ; GET /staff/ping → { ok: true, role: 'NV' } ; GET /students/:id/profile → AuthUser
 ```
 
-- [ ] **Step 1: Test e2e hỏng** – `apps/api/test/auth.e2e-spec.ts` (ký token HS256 bằng `jose` với `SUPABASE_JWT_SECRET` của test, `PrismaService.user.findUnique` mock theo bảng SV A / SV B / NV):
+- [x] **Step 1: Test e2e hỏng** – `apps/api/test/auth.e2e-spec.ts` (ký token HS256 bằng `jose` với `SUPABASE_JWT_SECRET` của test, `PrismaService.user.findUnique` mock theo bảng SV A / SV B / NV):
 ```ts
 it('401 without token', () => request(app).get('/auth/me').expect(401));
 it('401 with bad signature', ...expect(401));
@@ -251,13 +251,13 @@ it('NV reading SV profile → 200', ...);
 it('role comes from users table, not JWT metadata', ... token của SV có user_metadata.role='NV' → /staff/ping 403);
 it('/health stays public', ...expect(200));
 ```
-- [ ] **Step 2:** chạy → FAIL.
-- [ ] **Step 3:** cài đặt verifier (HS256 nếu có `SUPABASE_JWT_SECRET`, ngược lại `createRemoteJWKSet(new URL('/auth/v1/.well-known/jwks.json', SUPABASE_URL))`; `jwtVerify(token, key, { audience: 'authenticated' })`), `SupabaseJwtGuard` (APP_GUARD, bỏ qua `@Public()`), `RolesGuard` (APP_GUARD, chạy sau), decorator, `assertSelfOrStaff`, `UsersService.findById`, 3 controller.
-- [ ] **Step 4:** test PASS. Commit `feat(auth): verify supabase jwt and enforce role and ownership guards`.
-- [ ] **Step 5: Web** – `lib/supabase.ts` (`createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)`, phiên lưu localStorage), `lib/api.ts` (axios `baseURL=VITE_API_URL`, interceptor gắn `Authorization: Bearer <access_token>`; 401 → `supabase.auth.signOut()` + về `/login`), `auth/AuthProvider.tsx` (lắng nghe `onAuthStateChange`, gọi `/auth/me`), `auth/ProtectedRoute.tsx` (`role` không khớp → `ForbiddenPage`), `pages/LoginPage.tsx` (Form email/mật khẩu, lỗi "Email hoặc mật khẩu không đúng"), `StudentLayout`/`StaffLayout` có nút "Đăng xuất", `/` chuyển hướng theo vai trò.
-- [ ] **Step 6:** test web (vitest + Testing Library): `ProtectedRoute` hiện "Bạn không có quyền truy cập trang này" khi SV vào route NV; chuyển `/login` khi chưa đăng nhập.
-- [ ] **Step 7:** Commit `feat(web): add vietnamese login page, protected routes and logout`.
-- [ ] **Step 8 (cần key, Verify on dev):** SV A đăng nhập → vào `/staff` thấy 403, gọi `/students/<id SV B>/profile` 403; NV vào `/staff` được.
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** cài đặt verifier (HS256 nếu có `SUPABASE_JWT_SECRET`, ngược lại `createRemoteJWKSet(new URL('/auth/v1/.well-known/jwks.json', SUPABASE_URL))`; `jwtVerify(token, key, { audience: 'authenticated' })`), `SupabaseJwtGuard` (APP_GUARD, bỏ qua `@Public()`), `RolesGuard` (APP_GUARD, chạy sau), decorator, `assertSelfOrStaff`, `UsersService.findById`, 3 controller.
+- [x] **Step 4:** test PASS. Commit `feat(auth): verify supabase jwt and enforce role and ownership guards`.
+- [x] **Step 5: Web** – `lib/supabase.ts` (`createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)`, phiên lưu localStorage), `lib/api.ts` (axios `baseURL=VITE_API_URL`, interceptor gắn `Authorization: Bearer <access_token>`; 401 → `supabase.auth.signOut()` + về `/login`), `auth/AuthProvider.tsx` (lắng nghe `onAuthStateChange`, gọi `/auth/me`), `auth/ProtectedRoute.tsx` (`role` không khớp → `ForbiddenPage`), `pages/LoginPage.tsx` (Form email/mật khẩu, lỗi "Email hoặc mật khẩu không đúng"), `StudentLayout`/`StaffLayout` có nút "Đăng xuất", `/` chuyển hướng theo vai trò.
+- [x] **Step 6:** test web (vitest + Testing Library): `ProtectedRoute` hiện "Bạn không có quyền truy cập trang này" khi SV vào route NV; chuyển `/login` khi chưa đăng nhập.
+- [x] **Step 7:** Commit `feat(web): add vietnamese login page, protected routes and logout`.
+- [x] **Step 8 (cần key, Verify on dev):** SV A đăng nhập → vào `/staff` thấy 403, gọi `/students/<id SV B>/profile` 403; NV vào `/staff` được.
 
 **DoD Task 2:** 3 AC của #2 đạt; dòng #2 trong #17 sẵn sàng kiểm chứng.
 
