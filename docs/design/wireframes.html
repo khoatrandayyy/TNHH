@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe – ĐT06 Mượn &amp; xếp hàng chờ học liệu</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font:16px/1.6 system-ui,"Segoe UI",Roboto,sans-serif;color:#1c2430;background:#eef0f3}
+  .doc{max-width:1360px;margin:0 auto;padding:48px 32px 96px}
+  h1{font-size:32px;line-height:1.2;margin:0 0 8px;letter-spacing:-.01em}
+  h2{font-size:24px;line-height:1.25;margin:96px 0 8px;letter-spacing:-.01em}
+  h3{font-size:16px;margin:24px 0 8px}
+  p.lead{max-width:62ch;color:#4a5566;margin:0 0 24px}
+  .muted{color:#5b6b7f}
+  code{font:14px ui-monospace,Consolas,monospace;background:#e3e6eb;padding:1px 6px;border-radius:4px}
+  table.spec{border-collapse:collapse;width:100%;background:#fff;font-size:15px}
+  table.spec th,table.spec td{text-align:left;padding:8px 12px;border-bottom:1px solid #dde1e7;vertical-align:top}
+  table.spec th{font-weight:600;background:#f5f7fa}
+  .row{display:flex;gap:24px;flex-wrap:wrap}
+  .swatch{width:200px;background:#fff;border:1px solid #dde1e7;border-radius:12px;overflow:hidden}
+  .swatch b{display:block;height:88px}
+  .swatch div{padding:12px;font-size:14px;line-height:1.45}
+  .opt{flex:1;min-width:300px;background:#fff;border:1px solid #dde1e7;border-radius:12px;padding:24px}
+  .opt.rec{outline:2px solid #112A46}
+
+  /* ---------- wireframe frame + notes ---------- */
+  .screen{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;margin-top:24px;align-items:start}
+  .frame{background:#fff;border:1px solid #c5cbd3;border-radius:12px;overflow:hidden;position:relative;min-height:560px;font-size:14px}
+  .frame.mobile{width:375px;min-height:720px;justify-self:center}
+  .notes{background:#fff;border:1px solid #dde1e7;border-radius:12px;padding:16px 16px 8px;font-size:14px;line-height:1.5}
+  .notes ol{margin:0;padding-left:0;list-style:none;counter-reset:n}
+  .notes li{counter-increment:n;position:relative;padding-left:32px;margin-bottom:12px}
+  .notes li::before{content:counter(n);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#1c2430;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+  .notes strong{display:block}
+  .pin{position:absolute;width:22px;height:22px;border-radius:50%;background:#1c2430;color:#fff;font:700 12px/22px system-ui;text-align:center;z-index:2;box-shadow:0 0 0 3px #fff}
+
+  /* low-fi primitives (grayscale: màu thật ở phần UI) */
+  .bar{height:56px;background:#3a4350;color:#fff;display:flex;align-items:center;gap:16px;padding:0 24px}
+  .bar .logo{font-weight:700}
+  .bar .sp{flex:1}
+  .ic{width:28px;height:28px;border-radius:50%;border:2px solid #c8ced6;display:inline-block}
+  .shell{display:grid;grid-template-columns:224px 1fr;min-height:504px}
+  .side{border-right:1px solid #dde1e7;padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+  .side .it{height:40px;border-radius:8px;display:flex;align-items:center;padding:0 12px;gap:10px;color:#3a4350}
+  .side .it i{width:16px;height:16px;border-radius:4px;background:#c8ced6;display:inline-block}
+  .side .it.on{background:#e3e6eb;font-weight:600;box-shadow:inset 3px 0 0 #3a4350}
+  .side .badge{margin-left:auto;background:#3a4350;color:#fff;border-radius:10px;font-size:12px;padding:0 7px}
+  .main{padding:24px 32px}
+  .crumb{font-size:13px;color:#7a8595}
+  .ttl{font-size:22px;font-weight:700;margin:4px 0 4px}
+  .sub{color:#7a8595;margin-bottom:24px}
+  .box{border:1px solid #dde1e7;border-radius:12px;padding:16px}
+  .ph{background:repeating-linear-gradient(45deg,#f0f2f5 0 8px,#e7eaee 8px 16px);border-radius:8px}
+  .ln{height:10px;background:#d7dce2;border-radius:5px;margin:6px 0}
+  .in{height:44px;border:1px solid #b8c0ca;border-radius:8px;display:flex;align-items:center;padding:0 12px;color:#9aa4b1;background:#fff}
+  .in.big{height:56px;font-size:16px}
+  .lbl{font-size:13px;font-weight:600;margin-bottom:6px;color:#3a4350}
+  .btn{height:44px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;padding:0 20px;font-weight:600;white-space:nowrap;border:1px solid #3a4350;color:#3a4350;background:#fff}
+  .btn.p{background:#1c2430;color:#fff;border-color:#1c2430}
+  .btn.d{color:#8a1f17;border-color:#c9a29e}
+  .btn.t{border-color:transparent;padding:0 8px;text-decoration:underline}
+  .btn.sm{height:36px;padding:0 14px}
+  .tag{display:inline-block;border:1px solid #b8c0ca;border-radius:999px;padding:0 10px;font-size:12px;line-height:22px;font-weight:600;color:#3a4350;white-space:nowrap}
+  .tag.f{background:#3a4350;color:#fff;border-color:#3a4350}
+  .tbl{width:100%;border-collapse:collapse}
+  .tbl th{text-align:left;font-size:12px;color:#7a8595;font-weight:600;padding:8px 12px;border-bottom:1px solid #dde1e7}
+  .tbl td{padding:12px;border-bottom:1px solid #eef0f3;vertical-align:middle}
+  .tbl td.r,.tbl th.r{text-align:right}
+  .flex{display:flex;gap:12px;align-items:center}
+  .grow{flex:1}
+  .stack{display:flex;flex-direction:column;gap:16px}
+  .banner{border-left:4px solid #3a4350;background:#f2f4f7;border-radius:8px;padding:12px 16px}
+  .tabs{display:flex;gap:24px;border-bottom:1px solid #dde1e7;margin-bottom:16px}
+  .tabs span{padding:8px 0;color:#7a8595}
+  .tabs span.on{color:#1c2430;font-weight:600;box-shadow:inset 0 -2px 0 #1c2430}
+  .seg{display:inline-flex;border:1px solid #b8c0ca;border-radius:8px;overflow:hidden}
+  .seg span{padding:8px 16px;border-right:1px solid #b8c0ca}
+  .seg span:last-child{border-right:0}
+  .seg span.on{background:#3a4350;color:#fff}
+  .modal-wrap{position:absolute;inset:0;background:rgba(28,36,48,.45);display:grid;place-items:center;z-index:1}
+  .modal{width:440px;background:#fff;border-radius:12px;padding:24px}
+  .kv{display:grid;grid-template-columns:140px 1fr;gap:8px 16px}
+  .kv dt{color:#7a8595}
+  .kv dd{margin:0;font-weight:600}
+  .tl{border-left:2px solid #c8ced6;margin-left:8px;padding-left:20px}
+  .tl div{position:relative;margin-bottom:16px}
+  .tl div::before{content:"";position:absolute;left:-27px;top:6px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #3a4350}
+  .count{font-variant-numeric:tabular-nums;font-weight:700}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .toc{columns:2;gap:32px;background:#fff;border:1px solid #dde1e7;border-radius:12px;padding:16px 24px;margin:0}
+  .toc li{margin:4px 0}
+  a{color:#112A46}
+</style>
+</head>
+<body>
+<div class="doc">
+
+<h1>Wireframe giao diện – ĐT06 Mượn &amp; xếp hàng chờ học liệu</h1>
+<p class="lead">Bản phác thảo cấu trúc (low‑fi, thang xám) cho mọi màn hình MVP, kèm hệ thống thiết kế đề xuất. Màu thật chỉ dùng ở phần “Nền tảng”; khung xám để bàn bố cục, thứ tự thông tin và luồng thao tác trước khi làm UI.</p>
+
+<ol class="toc">
+  <li><a href="#nen-tang">Nền tảng: màu, chữ, khoảng cách, nguyên tắc</a></li>
+  <li><a href="#s-login">Đăng nhập</a></li>
+  <li><a href="#s-sv01">SV‑01 Tìm học liệu</a></li>
+  <li><a href="#s-sv02">SV‑02 Gửi yêu cầu (hộp xác nhận)</a></li>
+  <li><a href="#s-sv03">SV‑03/05 Yêu cầu của tôi &amp; hủy</a></li>
+  <li><a href="#s-sv04">SV‑04 Thông báo</a></li>
+  <li><a href="#s-nv01">NV‑01 Cần giữ bản</a></li>
+  <li><a href="#s-nv02">NV‑02 Bàn giao</a></li>
+  <li><a href="#s-nv03">NV‑03 Ghi nhận trả</a></li>
+  <li><a href="#s-nv04">NV‑04 Đối chiếu</a></li>
+  <li><a href="#s-nv05">NV‑05 Tra lịch sử</a></li>
+  <li><a href="#s-nv06">NV‑06 Danh mục</a></li>
+  <li><a href="#s-state">Trạng thái rỗng, lỗi, 403</a></li>
+  <li><a href="#s-mobile">SV trên điện thoại</a></li>
+</ol>
+
+<!-- ======================================================= -->
+<h2 id="nen-tang">1. Nền tảng thiết kế</h2>
+<p class="lead">Nền trắng, chữ và khung xanh navy <code>#112A46</code>; một màu nhấn duy nhất cho nút chính. Giao diện giữ 90–95% trung tính, màu nhấn chỉ ở nút chính, vòng focus và trạng thái cần chú ý.</p>
+
+<h3>Màu nhấn cho nút – chọn một</h3>
+<div class="row">
+  <div class="opt rec">
+    <div class="flex" style="margin-bottom:12px"><strong>A. Vàng hổ phách</strong> <span class="tag f" style="background:#112A46">Đề xuất</span></div>
+    <div class="flex" style="margin-bottom:16px">
+      <span class="btn" style="background:#F5A524;border-color:#B7791F;color:#112A46">Gửi yêu cầu</span>
+      <span class="btn" style="color:#112A46;border-color:#112A46">Xem hàng chờ</span>
+    </div>
+    <div style="background:#112A46;border-radius:8px;padding:12px;margin-bottom:12px"><span class="btn" style="background:#F5A524;border-color:#F5A524;color:#112A46">Đăng nhập</span></div>
+    <div class="muted" style="font-size:14px"><code>#F5A524</code>, chữ navy trên nút <b>7,13 : 1</b> (AAA). Viền <code>#B7791F</code> 3,64 : 1 với nền trắng để nút đạt WCAG 1.4.11. Trên nền navy nổi rõ (7,13 : 1). Cặp xanh navy – vàng cam là cặp bổ túc trên vòng màu, gợi “sách, thư viện, ánh đèn đọc”.</div>
+  </div>
+  <div class="opt">
+    <div class="flex" style="margin-bottom:12px"><strong>B. Cam đất</strong></div>
+    <div class="flex" style="margin-bottom:16px">
+      <span class="btn" style="background:#C2410C;border-color:#C2410C;color:#fff">Gửi yêu cầu</span>
+      <span class="btn" style="color:#112A46;border-color:#112A46">Xem hàng chờ</span>
+    </div>
+    <div style="background:#112A46;border-radius:8px;padding:12px;margin-bottom:12px"><span class="btn" style="background:#C2410C;border-color:#C2410C;color:#fff">Đăng nhập</span></div>
+    <div class="muted" style="font-size:14px"><code>#C2410C</code>, chữ trắng 5,18 : 1 (AA). Trên nền navy chỉ 2,81 : 1, nút trên thanh đầu trang kém nổi. Dễ nhầm với màu báo lỗi.</div>
+  </div>
+  <div class="opt">
+    <div class="flex" style="margin-bottom:12px"><strong>C. Xanh ngọc</strong></div>
+    <div class="flex" style="margin-bottom:16px">
+      <span class="btn" style="background:#0F766E;border-color:#0F766E;color:#fff">Gửi yêu cầu</span>
+      <span class="btn" style="color:#112A46;border-color:#112A46">Xem hàng chờ</span>
+    </div>
+    <div style="background:#112A46;border-radius:8px;padding:12px;margin-bottom:12px"><span class="btn" style="background:#0F766E;border-color:#0F766E;color:#fff">Đăng nhập</span></div>
+    <div class="muted" style="font-size:14px"><code>#0F766E</code>, chữ trắng 5,47 : 1 (AA). Trên nền navy 2,66 : 1. Cùng tông lạnh với navy nên ít tương phản cảm xúc; dễ nhầm với “thành công”.</div>
+  </div>
+</div>
+
+<h3>Bảng màu (phương án A)</h3>
+<div class="row">
+  <div class="swatch"><b style="background:#FFFFFF;border-bottom:1px solid #dde1e7"></b><div><strong>Nền chính</strong><br><code>#FFFFFF</code></div></div>
+  <div class="swatch"><b style="background:#F5F7FA"></b><div><strong>Nền phụ</strong> (bảng, vùng nhóm)<br><code>#F5F7FA</code></div></div>
+  <div class="swatch"><b style="background:#112A46"></b><div><strong>Navy</strong>: chữ, thanh đầu trang, nút phụ<br><code>#112A46</code> · 14,55 : 1 trên trắng</div></div>
+  <div class="swatch"><b style="background:#5B6B7F"></b><div><strong>Chữ phụ</strong>: nhãn, ngày giờ<br><code>#5B6B7F</code> · 5,45 : 1</div></div>
+  <div class="swatch"><b style="background:#DDE3EA"></b><div><strong>Đường kẻ</strong> 1px<br><code>#DDE3EA</code></div></div>
+  <div class="swatch"><b style="background:#F5A524"></b><div><strong>Nhấn</strong>: nút chính, focus trên nền navy<br><code>#F5A524</code> / hover <code>#E0901A</code></div></div>
+</div>
+<h3>Màu trạng thái (chỉ dùng cho nhãn trạng thái, luôn kèm chữ – không dựa vào màu)</h3>
+<table class="spec">
+  <tr><th>Ý nghĩa</th><th>Màu chữ / viền</th><th>Nền nhạt</th><th>Dùng cho</th></tr>
+  <tr><td>Sẵn sàng, đã trả, đã nhận</td><td><code>#15803D</code> 5,02 : 1</td><td><code>#ECFDF3</code></td><td>Bản <i>Sẵn sàng</i>, yêu cầu <i>Đã nhận</i>, lượt <i>Đã trả</i></td></tr>
+  <tr><td>Đang giữ, đến lượt</td><td><code>#175CD3</code> 5,99 : 1</td><td><code>#EFF4FF</code></td><td><i>Được giữ</i>, <i>Đang giữ</i></td></tr>
+  <tr><td>Đang chờ, sắp hết hạn</td><td><code>#B54708</code> 5,43 : 1</td><td><code>#FFFAEB</code></td><td><i>Đang chờ</i>, <i>Chờ về kệ</i>, đếm ngược dưới 4 giờ</td></tr>
+  <tr><td>Quá hạn, lỗi</td><td><code>#B42318</code> 6,57 : 1</td><td><code>#FEF3F2</code></td><td><i>Quá hạn nhận</i>, quá hạn trả, lỗi biểu mẫu</td></tr>
+  <tr><td>Kết thúc</td><td><code>#5B6B7F</code></td><td><code>#F5F7FA</code></td><td><i>Đã hủy</i>, <i>Đang mượn</i></td></tr>
+</table>
+
+<h3>Chữ, khoảng cách, hình khối</h3>
+<table class="spec">
+  <tr><th>Hạng mục</th><th>Giá trị</th><th>Lý do</th></tr>
+  <tr><td>Phông</td><td><b>Be Vietnam Pro</b> (tự host qua <code>@fontsource</code>, không gọi Google Fonts lúc chạy); số dùng <code>tabular-nums</code></td><td>Thiết kế riêng cho dấu tiếng Việt, dấu không chạm dòng trên; số thẳng cột cho mã, giờ, vị trí.</td></tr>
+  <tr><td>Cỡ chữ</td><td>28 tiêu đề trang · 20 tiêu đề khối · 16 nội dung · 14 bảng · 13 nhãn (không nhỏ hơn 13)</td><td>Thang tỉ lệ ~1,25 (major third). Đọc lâu ≥ 16px, cao dòng 1,5.</td></tr>
+  <tr><td>Khoảng cách</td><td>Lưới 8pt: 4, 8, 12, 16, 24, 32, 48, 64</td><td>Mọi lề, khoảng hở chia hết cho 4; nhóm gần (Gestalt – gần nhau) 8–12, tách khối 24–32.</td></tr>
+  <tr><td>Bo góc</td><td>8 nút &amp; ô nhập · 12 thẻ &amp; hộp thoại · 999 nhãn trạng thái</td><td>Một họ bo góc cho cả ứng dụng.</td></tr>
+  <tr><td>Nút</td><td>Cao 44px (40 trong bảng dày đặc vẫn có vùng bấm 44), chữ 16/600, động từ + đối tượng</td><td>WCAG 2.2 – 2.5.8 vùng bấm; luật Fitts. <b>Một</b> nút chính có màu mỗi màn.</td></tr>
+  <tr><td>Focus</td><td>Vòng 2px navy cách 2px trên nền trắng; vàng trên nền navy</td><td>WCAG 2.4.7/2.4.11 – luôn thấy, không bị thanh đầu che.</td></tr>
+  <tr><td>Chuyển động</td><td>Hover 120ms, nhấn co 0,98; không hiệu ứng trang trí; tôn trọng <code>prefers-reduced-motion</code></td><td>Phản hồi tức thì (Nielsen #1), không làm chậm thao tác quầy.</td></tr>
+  <tr><td>Bố cục</td><td>Thanh đầu navy 64px · thanh bên trắng 240px · nội dung tối đa 1200px, lề 32px</td><td>Định luật Jakob: bố cục quản trị quen thuộc. Mắt đọc theo hình F: thứ quan trọng ở góc trên trái.</td></tr>
+</table>
+
+<h3>Nguyên tắc áp dụng (đánh số trên từng màn)</h3>
+<table class="spec">
+  <tr><th>Nguồn</th><th>Cách áp dụng ở ĐT06</th></tr>
+  <tr><td>Nielsen #1 Hiển thị trạng thái hệ thống</td><td>Nhãn trạng thái ở mọi dòng; đếm ngược hạn giữ; vị trí hàng chờ cập nhật.</td></tr>
+  <tr><td>Nielsen #2 Khớp ngôn ngữ thực tế</td><td>Dùng đúng từ của SRS: “Được giữ”, “Quá hạn nhận”, “Chờ về kệ”; giờ Việt Nam DD/MM/YYYY HH:mm.</td></tr>
+  <tr><td>Nielsen #3 Quyền kiểm soát</td><td>Hủy luôn có lối thoát “Giữ yêu cầu”; Esc đóng hộp thoại.</td></tr>
+  <tr><td>Nielsen #5 Phòng lỗi</td><td>Ẩn nút khi thao tác không hợp lệ (đã có yêu cầu cùng sách); hộp xác nhận cho thao tác không hoàn tác.</td></tr>
+  <tr><td>Nielsen #6 Nhận biết hơn nhớ</td><td>Ô quét mã tự focus; gợi ý mã bản sao hợp lệ ngay trong dòng.</td></tr>
+  <tr><td>Nielsen #9 Lỗi dễ hiểu</td><td>Thông báo nêu lý do theo BR: “Bạn đã có 3 bản đang giữ/đang mượn (tối đa 3)”.</td></tr>
+  <tr><td>Hick</td><td>Thanh bên ≤ 6 mục; mỗi dòng một hành động chính.</td></tr>
+  <tr><td>Fitts</td><td>Nút chính cao 44px, đặt cuối luồng mắt (phải của dòng, cuối biểu mẫu).</td></tr>
+  <tr><td>Gestalt</td><td>Gần nhau, tương đồng: thông tin một yêu cầu nằm trong một thẻ; nhãn trạng thái cùng hình dạng.</td></tr>
+  <tr><td>WCAG 2.2 AA</td><td>Tương phản ≥ 4,5 : 1 chữ, ≥ 3 : 1 viền điều khiển; không truyền tải nghĩa chỉ bằng màu; điều khiển bằng bàn phím.</td></tr>
+</table>
+
+<!-- ======================================================= -->
+<h2 id="s-login">2. Đăng nhập</h2>
+<div class="screen">
+  <div class="frame">
+    <div style="display:grid;grid-template-columns:1fr 1fr;min-height:560px">
+      <div style="background:#3a4350;color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between">
+        <div class="logo" style="font-weight:700">▣ Thư viện ĐT06</div>
+        <div>
+          <div style="font-size:28px;font-weight:700;line-height:1.25;margin-bottom:12px">Mượn học liệu, xếp hàng chờ, nhận báo khi đến lượt.</div>
+          <div style="opacity:.75">Sinh viên và nhân viên thư viện dùng chung một cổng.</div>
+        </div>
+        <div style="opacity:.6;font-size:13px">Giờ Việt Nam · 02/12/2026 09:41</div>
+      </div>
+      <div style="padding:64px 56px;display:flex;flex-direction:column;justify-content:center;position:relative">
+        <span class="pin" style="left:24px;top:110px">1</span>
+        <div class="ttl" style="font-size:24px">Đăng nhập</div>
+        <div class="sub">Dùng email trường cấp cho bạn.</div>
+        <div class="stack">
+          <div><div class="lbl">Email</div><div class="in">sv.a@dt06.test</div></div>
+          <div><div class="lbl">Mật khẩu</div><div class="in">••••••••</div></div>
+          <div class="banner" style="border-color:#8a1f17;position:relative"><span class="pin" style="left:-36px;top:8px">2</span>Email hoặc mật khẩu không đúng</div>
+          <span class="btn p" style="width:100%;position:relative"><span class="pin" style="left:-36px;top:10px">3</span>Đăng nhập</span>
+          <a class="muted" style="font-size:14px">Kiểm tra tình trạng hệ thống</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Nhãn luôn hiện trên ô</strong>Không dùng placeholder làm nhãn (WCAG 3.3.2). Ô cao 44px.</li>
+    <li><strong>Lỗi tại chỗ, nói rõ</strong>Nielsen #9. Giữ nguyên email đã nhập.</li>
+    <li><strong>Một nút chính, rộng hết khối</strong>Màu nhấn, Fitts. Enter cũng gửi. Khi đang gửi: “Đang đăng nhập…” và khóa nút.</li>
+    <li><strong>Cột navy bên trái</strong>Nhận diện + câu giải thích ứng dụng làm gì. Dưới 768px ẩn cột này.</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-sv01">3. SV‑01 · Tìm học liệu (trang chủ sinh viên)</h2>
+<div class="screen">
+  <div class="frame">
+    <div class="bar"><span class="logo">▣ Thư viện ĐT06</span><span class="sp"></span><span class="ic" title="thông báo"></span><span>Nguyễn Văn A · SV001 ▾</span></div>
+    <div class="shell">
+      <div class="side">
+        <span class="it on"><i></i>Tìm học liệu</span>
+        <span class="it"><i></i>Yêu cầu của tôi <span class="badge">2</span></span>
+        <span class="it"><i></i>Thông báo <span class="badge">1</span></span>
+      </div>
+      <div class="main" style="position:relative">
+        <div class="ttl">Tìm học liệu</div>
+        <div class="sub">Gõ một phần tên sách, có dấu hay không dấu đều được.</div>
+        <span class="pin" style="left:8px;top:96px">1</span>
+        <div class="in big" style="margin-bottom:12px">🔍 giai tich</div>
+        <div class="flex muted" style="margin-bottom:16px;font-size:13px"><span class="grow">3 kết quả</span><span>Hạn mức: 1/3 đang giữ hoặc mượn · 1/5 đang chờ</span><span class="pin" style="position:static">2</span></div>
+        <table class="tbl">
+          <tr><th>Đầu sách</th><th>Tác giả</th><th class="r">Sẵn sàng / Tổng</th><th class="r">Người chờ</th><th class="r"></th></tr>
+          <tr><td><b>Giải tích 1</b><br><span class="muted" style="font-size:13px">GT1</span></td><td>Nguyễn Đình Trí</td><td class="r count">2 / 5</td><td class="r count">0</td><td class="r"><span class="btn p sm">Gửi yêu cầu</span></td></tr>
+          <tr><td><b>Giải tích 2</b><br><span class="muted" style="font-size:13px">GT2</span></td><td>Nguyễn Đình Trí</td><td class="r count">0 / 3</td><td class="r count">4</td><td class="r"><span class="btn sm">Xếp hàng chờ</span></td></tr>
+          <tr style="position:relative"><td><b>Bài tập Giải tích</b><br><span class="muted" style="font-size:13px">BTGT</span></td><td>Lê Văn B</td><td class="r count">1 / 2</td><td class="r count">0</td><td class="r"><span class="tag">Bạn đang chờ · vị trí 1</span> <span class="pin" style="position:static">3</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Ô tìm to, tự focus</strong>Gõ là lọc (chờ 300ms). Đây là việc chính của SV nên đặt ở góc trên trái (mắt đọc hình F).</li>
+    <li><strong>Hạn mức BR‑08 hiển thị trước</strong>SV biết còn được gửi bao nhiêu trước khi bị từ chối (phòng lỗi, Nielsen #5).</li>
+    <li><strong>Một hành động mỗi dòng, đổi theo tình huống</strong>Còn bản: nút chính “Gửi yêu cầu”. Hết bản: nút phụ “Xếp hàng chờ”. Đã có yêu cầu (BR‑09): thay nút bằng nhãn trạng thái – không bấm nhầm được.</li>
+    <li><strong>Số căn phải, chữ số đều</strong>“2 / 5” dễ so giữa các dòng. Không kết quả → trạng thái rỗng “Không tìm thấy” (mục 13).</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-sv02">4. SV‑02 · Gửi yêu cầu – hộp xác nhận và kết quả</h2>
+<div class="screen">
+  <div class="frame">
+    <div class="bar"><span class="logo">▣ Thư viện ĐT06</span><span class="sp"></span><span class="ic"></span><span>Nguyễn Văn A · SV001 ▾</span></div>
+    <div class="shell"><div class="side"></div><div class="main"><div class="ph" style="height:400px"></div></div></div>
+    <div class="modal-wrap">
+      <div class="modal" style="position:relative">
+        <span class="pin" style="left:-34px;top:20px">1</span>
+        <div class="ttl" style="font-size:20px;margin-top:0">Xếp hàng chờ “Giải tích 2”?</div>
+        <div class="sub" style="margin-bottom:16px">Hết bản. Bạn sẽ đứng ở <b>vị trí 5</b>. Khi có bản, thư viện giữ cho bạn 2 ngày và báo qua ứng dụng và email.</div>
+        <dl class="kv" style="margin:0 0 24px"><dt>Nơi nhận</dt><dd>Quầy mượn trả, tầng 1</dd><dt>Hạn mức sau khi gửi</dt><dd>2/5 đang chờ</dd></dl>
+        <div class="flex" style="justify-content:flex-end;position:relative"><span class="btn">Để sau</span><span class="btn p">Xếp hàng chờ</span><span class="pin" style="right:-34px;top:10px">2</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Nói trước điều sẽ xảy ra</strong>Vị trí dự kiến, thời gian giữ, nơi nhận. Còn bản thì câu là “Thư viện sẽ giữ một bản cho bạn và báo khi xong.”</li>
+    <li><strong>Nút chính lặp đúng động từ ở tiêu đề</strong>Nút phụ bên trái, nút chính bên phải (thứ tự đọc). Esc = “Để sau”.</li>
+    <li><strong>Sau khi gửi</strong>Thông báo nổi góc phải trên 4 giây: “Đã vào hàng chờ · vị trí 5 · Xem yêu cầu”. Dòng trong bảng đổi ngay sang nhãn trạng thái.</li>
+    <li><strong>Bị từ chối (BR‑08/09)</strong>Hộp báo lỗi nêu lý do và lối ra: “Bạn đã có 5 yêu cầu đang chờ (tối đa 5). Hủy bớt ở Yêu cầu của tôi.”</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-sv03">5. SV‑03 / SV‑05 · Yêu cầu của tôi và hủy</h2>
+<div class="screen">
+  <div class="frame">
+    <div class="bar"><span class="logo">▣ Thư viện ĐT06</span><span class="sp"></span><span class="ic"></span><span>Nguyễn Văn A · SV001 ▾</span></div>
+    <div class="shell">
+      <div class="side"><span class="it"><i></i>Tìm học liệu</span><span class="it on"><i></i>Yêu cầu của tôi <span class="badge">2</span></span><span class="it"><i></i>Thông báo</span></div>
+      <div class="main" style="position:relative">
+        <div class="ttl">Yêu cầu của tôi</div>
+        <div class="tabs"><span class="on">Đang hoạt động (3)</span><span>Đang mượn (1)</span><span>Đã kết thúc</span></div>
+        <div class="stack">
+          <div class="box" style="border-width:2px;position:relative">
+            <span class="pin" style="left:-34px;top:16px">1</span>
+            <div class="flex"><span class="tag f">Được giữ</span><b class="grow">Giải tích 1</b><span class="muted">Bản GT1‑003</span></div>
+            <div class="flex" style="margin-top:12px"><div class="grow">Đến lấy tại <b>Quầy mượn trả, tầng 1</b> trước <b>04/12/2026 09:30</b><br><span class="muted">Còn <span class="count">1 ngày 23 giờ</span></span></div><span class="btn d sm">Hủy yêu cầu</span></div>
+          </div>
+          <div class="box" style="position:relative">
+            <span class="pin" style="left:-34px;top:16px">2</span>
+            <div class="flex"><span class="tag">Đang chờ</span><b class="grow">Giải tích 2</b><span class="count" style="font-size:20px">#5</span></div>
+            <div class="flex" style="margin-top:12px"><div class="grow muted">Gửi lúc 02/12/2026 09:41 · 4 người đứng trước bạn</div><span class="btn d sm">Hủy yêu cầu</span></div>
+          </div>
+          <div class="box">
+            <div class="flex"><span class="tag">Đang chờ</span><b class="grow">Bài tập Giải tích</b></div>
+            <div class="flex" style="margin-top:12px"><div class="grow muted">Đang chờ thư viện giữ bản · gửi lúc 02/12/2026 08:10</div><span class="btn d sm">Hủy yêu cầu</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Thẻ “Được giữ” lên đầu, viền đậm</strong>Việc cần làm ngay: ở đâu, trước khi nào, còn bao lâu. Dưới 4 giờ đổi màu “sắp hết hạn”.</li>
+    <li><strong>Vị trí là con số lớn</strong>Đúng BR‑02 tại thời điểm xem; tự làm mới khi có thông báo realtime.</li>
+    <li><strong>Hủy là nút phụ màu đỏ nhạt, cuối dòng</strong>Không phải hành động chính nên không dùng màu nhấn.</li>
+    <li><strong>Tab “Đang mượn”</strong>Mỗi lượt: đầu sách, mã bản sao, hạn trả, cờ “Quá hạn trả” nếu có.</li>
+  </ol></div>
+</div>
+<div class="screen">
+  <div class="frame" style="min-height:360px">
+    <div class="modal-wrap" style="background:rgba(28,36,48,.25)">
+      <div class="modal" style="position:relative">
+        <span class="pin" style="left:-34px;top:20px">5</span>
+        <div class="ttl" style="font-size:20px;margin-top:0">Hủy giữ bản “Giải tích 1”?</div>
+        <div class="sub" style="margin-bottom:24px">Bản GT1‑003 sẽ được chuyển ngay cho người kế tiếp trong hàng chờ. Không hoàn tác được.</div>
+        <div class="flex" style="justify-content:flex-end"><span class="btn">Giữ yêu cầu</span><span class="btn" style="background:#8a1f17;color:#fff;border-color:#8a1f17">Hủy yêu cầu</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol start="5" style="counter-reset:n 4">
+    <li><strong>Xác nhận nói rõ hậu quả</strong>SV‑05, BR‑07. Thao tác phá hủy dùng màu đỏ thay màu nhấn; nút an toàn được focus sẵn.</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-sv04">6. SV‑04 · Thông báo</h2>
+<div class="screen">
+  <div class="frame">
+    <div class="bar"><span class="logo">▣ Thư viện ĐT06</span><span class="sp"></span><span class="ic" style="background:#fff"></span><span>Nguyễn Văn A · SV001 ▾</span></div>
+    <div class="shell">
+      <div class="side"><span class="it"><i></i>Tìm học liệu</span><span class="it"><i></i>Yêu cầu của tôi</span><span class="it on"><i></i>Thông báo <span class="badge">1</span></span></div>
+      <div class="main" style="position:relative">
+        <div class="flex"><div class="ttl grow">Thông báo</div><span class="btn t">Đánh dấu đã đọc tất cả</span></div>
+        <div class="stack" style="margin-top:16px;gap:0">
+          <div style="padding:16px;border-bottom:1px solid #eef0f3;background:#f5f7fa;border-radius:8px;position:relative">
+            <span class="pin" style="left:-34px;top:16px">1</span>
+            <div class="flex"><span style="width:8px;height:8px;border-radius:50%;background:#1c2430"></span><b class="grow">Đã có bản giữ cho bạn: Giải tích 1</b><span class="muted" style="font-size:13px">09:30</span></div>
+            <div style="margin:4px 0 0 20px">Mã bản GT1‑003 · nhận tại Quầy mượn trả, tầng 1 · hạn 04/12/2026 09:30</div>
+            <div style="margin:8px 0 0 20px"><span class="btn sm">Xem yêu cầu</span></div>
+          </div>
+          <div style="padding:16px;border-bottom:1px solid #eef0f3">
+            <div class="flex"><b class="grow" style="font-weight:500">Yêu cầu “Vật lý đại cương” đã quá hạn nhận</b><span class="muted" style="font-size:13px">Hôm qua</span></div>
+            <div class="muted" style="margin-left:0">Bản đã chuyển cho người kế tiếp. Bạn có thể gửi lại yêu cầu.</div>
+          </div>
+          <div style="padding:16px;border-bottom:1px solid #eef0f3">
+            <div class="flex"><b class="grow" style="font-weight:500">Nhắc hạn trả: Cấu trúc dữ liệu</b><span class="muted" style="font-size:13px">30/11</span></div>
+            <div class="muted">Hạn trả 01/12/2026 17:00.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Chưa đọc: chấm + chữ đậm + nền nhạt</strong>Ba tín hiệu, không chỉ màu (WCAG 1.4.1). Đủ 4 thông tin SV‑04: đầu sách, mã bản, hạn giữ, nơi nhận.</li>
+    <li><strong>Chuông trên thanh đầu</strong>Có số đếm; bấm mở danh sách 5 thông báo mới nhất, cuối có “Xem tất cả”. Realtime qua Supabase, không cần tải lại.</li>
+    <li><strong>Mỗi thông báo dẫn tới nơi xử lý</strong>Nút “Xem yêu cầu” thay vì để SV tự tìm (Nielsen #6).</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-nv01">7. NV‑01 · Cần giữ bản (trang chủ nhân viên)</h2>
+<div class="screen">
+  <div class="frame">
+    <div class="bar"><span class="logo">▣ Thư viện ĐT06 · Nhân viên</span><span class="sp"></span><span class="ic"></span><span>Trần Thị NV · NV ▾</span></div>
+    <div class="shell">
+      <div class="side">
+        <span class="it on"><i></i>Cần giữ bản <span class="badge">3</span></span>
+        <span class="it"><i></i>Bàn giao</span>
+        <span class="it"><i></i>Ghi nhận trả</span>
+        <span class="it"><i></i>Đối chiếu <span class="badge">2</span></span>
+        <span class="it"><i></i>Tra lịch sử</span>
+        <span class="it"><i></i>Danh mục</span>
+      </div>
+      <div class="main" style="position:relative">
+        <div class="ttl">Cần giữ bản</div>
+        <div class="sub">Xếp theo thứ tự hàng chờ. Quét hoặc gõ mã bản sao rồi bấm Giữ bản.</div>
+        <span class="pin" style="left:8px;top:128px">1</span>
+        <table class="tbl">
+          <tr><th>#</th><th>Đầu sách</th><th>Sinh viên</th><th>Gửi lúc</th><th>Bản sao để giữ</th><th></th></tr>
+          <tr style="background:#f5f7fa"><td class="count">1</td><td><b>Giải tích 1</b><br><span class="muted" style="font-size:13px">Sẵn sàng: GT1‑001, GT1‑004</span></td><td>Nguyễn Văn A<br><span class="muted" style="font-size:13px">SV001</span></td><td>09:41</td><td style="position:relative"><span class="pin" style="left:-26px;top:22px">2</span><div class="in" style="width:150px;height:40px;color:#1c2430">GT1‑001 ▾</div></td><td class="r"><span class="btn p sm">Giữ bản</span></td></tr>
+          <tr><td class="count">2</td><td><b>Bài tập Giải tích</b><br><span class="muted" style="font-size:13px">Chờ về kệ: BTGT‑002</span></td><td>Lê Thị C<br><span class="muted" style="font-size:13px">SV003</span></td><td>08:10</td><td><div class="in" style="width:150px;height:40px">Mã bản sao</div></td><td class="r"><span class="btn sm">Giữ bản</span></td></tr>
+          <tr><td class="count">3</td><td><b>Toán rời rạc</b><br><span class="muted" style="font-size:13px">Sẵn sàng: TRR‑002</span></td><td>Phạm Văn B<br><span class="muted" style="font-size:13px">SV002</span></td><td>Hôm qua</td><td><div class="in" style="width:150px;height:40px">Mã bản sao</div></td><td class="r"><span class="btn sm">Giữ bản</span></td></tr>
+        </table>
+        <div class="banner" style="margin-top:16px;position:relative"><span class="pin" style="left:-34px;top:10px">3</span>Bản GT1‑002 vừa được người khác giữ. Chọn bản khác.</div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Hàng đầu nổi bật, nút chính chỉ ở hàng đang làm</strong>Các hàng khác dùng nút phụ – một nút có màu mỗi màn (Hick). Xong hàng nào, hàng đó biến mất, hàng kế tiếp lên làm hàng chính.</li>
+    <li><strong>Ô mã vừa gõ vừa gợi ý</strong>Chỉ gợi ý bản <i>Sẵn sàng/Chờ về kệ</i> đúng đầu sách (nhận biết hơn nhớ). Máy quét gõ + Enter = Giữ bản.</li>
+    <li><strong>Xung đột BR‑01</strong>Báo tại chỗ, không ghi gì, làm mới danh sách bản.</li>
+    <li><strong>Số đếm trên thanh bên</strong>NV thấy việc tồn ở mọi màn (Nielsen #1).</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-nv02">8. NV‑02 · Bàn giao</h2>
+<div class="screen">
+  <div class="frame">
+    <div class="bar"><span class="logo">▣ Thư viện ĐT06 · Nhân viên</span><span class="sp"></span><span class="ic"></span><span>Trần Thị NV · NV ▾</span></div>
+    <div class="shell">
+      <div class="side"><span class="it"><i></i>Cần giữ bản</span><span class="it on"><i></i>Bàn giao</span><span class="it"><i></i>Ghi nhận trả</span><span class="it"><i></i>Đối chiếu</span><span class="it"><i></i>Tra lịch sử</span><span class="it"><i></i>Danh mục</span></div>
+      <div class="main" style="position:relative">
+        <div class="ttl">Bàn giao</div>
+        <div class="sub">Quét thẻ sinh viên hoặc mã bản sao trên kệ giữ.</div>
+        <span class="pin" style="left:8px;top:96px">1</span>
+        <div class="in big" style="margin-bottom:24px;color:#1c2430">SV001</div>
+        <div class="box">
+          <div class="flex" style="margin-bottom:16px"><b class="grow" style="font-size:18px">Nguyễn Văn A · SV001</b><span class="muted">sv.a@dt06.test</span></div>
+          <table class="tbl">
+            <tr><th></th><th>Đầu sách</th><th>Bản sao</th><th>Hạn giữ</th><th></th></tr>
+            <tr><td>☑</td><td><b>Giải tích 1</b></td><td class="count">GT1‑003</td><td>04/12 09:30 <span class="tag">còn 1 ngày</span></td><td></td></tr>
+            <tr style="position:relative"><td>☐</td><td style="color:#7a8595">Vật lý đại cương</td><td class="count" style="color:#7a8595">VLDC‑001</td><td><span class="tag">Quá hạn nhận</span></td><td class="muted" style="font-size:13px">Không bàn giao được (BR‑10)</td></tr>
+          </table>
+          <div class="flex" style="margin-top:16px;position:relative"><span class="grow muted">Hạn trả sẽ là 16/12/2026 (14 ngày)</span><span class="btn p">Bàn giao 1 cuốn</span><span class="pin" style="right:-34px;top:10px">2</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Một ô nhận cả mã SV lẫn mã bản sao</strong>Tự nhận dạng; tự focus; quét xong là hiện kết quả.</li>
+    <li><strong>Nút nói rõ số lượng</strong>“Bàn giao 1 cuốn”; hạn trả hiện trước khi bấm. Dòng vi phạm BR‑10 bị khóa và ghi lý do – không để NV thử rồi mới lỗi.</li>
+    <li><strong>Sau khi bàn giao</strong>Thông báo xanh “Đã bàn giao GT1‑003 cho Nguyễn Văn A · hạn trả 16/12/2026”, ô quét trống và focus lại cho SV kế.</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-nv03">9. NV‑03 · Ghi nhận trả</h2>
+<div class="screen">
+  <div class="frame">
+    <div class="bar"><span class="logo">▣ Thư viện ĐT06 · Nhân viên</span><span class="sp"></span><span class="ic"></span><span>Trần Thị NV · NV ▾</span></div>
+    <div class="shell">
+      <div class="side"><span class="it"><i></i>Cần giữ bản</span><span class="it"><i></i>Bàn giao</span><span class="it on"><i></i>Ghi nhận trả</span><span class="it"><i></i>Đối chiếu</span><span class="it"><i></i>Tra lịch sử</span><span class="it"><i></i>Danh mục</span></div>
+      <div class="main" style="position:relative">
+        <div class="ttl">Ghi nhận trả</div>
+        <div class="sub">Quét mã bản sao.</div>
+        <div class="in big" style="margin-bottom:24px;color:#1c2430">GT2‑001</div>
+        <div class="grid2">
+          <div class="box" style="position:relative">
+            <span class="pin" style="left:-34px;top:16px">1</span>
+            <dl class="kv" style="margin:0"><dt>Đầu sách</dt><dd>Giải tích 2</dd><dt>Người mượn</dt><dd>Phạm Văn B · SV002</dd><dt>Mượn lúc</dt><dd>15/11/2026 10:00</dd><dt>Hạn trả</dt><dd>29/11/2026 10:00 <span class="tag">Quá hạn 3 ngày</span></dd></dl>
+            <div class="flex" style="margin-top:24px;justify-content:flex-end"><span class="btn p">Ghi nhận trả</span></div>
+          </div>
+          <div class="banner" style="align-self:start;border-left-width:6px;position:relative">
+            <span class="pin" style="left:-34px;top:12px">2</span>
+            <b>Đặt lên kệ giữ cho Nguyễn Văn A · SV001</b><br>
+            <span class="muted">GT2‑001 đã chuyển sang Đang giữ, hạn 04/12/2026 09:45. Sinh viên đã được báo.</span>
+            <div style="margin-top:12px"><span class="btn sm">Ghi nhận cuốn tiếp theo</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Xem trước khi ghi</strong>Người mượn, hạn trả, cờ quá hạn (BR‑11) hiện trước – NV kiểm bằng mắt rồi mới bấm.</li>
+    <li><strong>Kết quả là chỉ dẫn hành động</strong>Câu lệnh to “Đặt lên kệ giữ cho …” (BR‑03) hoặc “Đưa về kệ sách” khi không ai chờ. Đây là bước NV hay quên nhất nên hiện to nhất.</li>
+    <li><strong>Luồng quầy liên tục</strong>Sau ghi nhận, ô quét tự trống và focus; Enter trên máy quét = xem, Enter lần hai = Ghi nhận trả.</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-nv04">10. NV‑04 · Đối chiếu</h2>
+<div class="screen">
+  <div class="frame">
+    <div class="bar"><span class="logo">▣ Thư viện ĐT06 · Nhân viên</span><span class="sp"></span><span class="ic"></span><span>Trần Thị NV · NV ▾</span></div>
+    <div class="shell">
+      <div class="side"><span class="it"><i></i>Cần giữ bản</span><span class="it"><i></i>Bàn giao</span><span class="it"><i></i>Ghi nhận trả</span><span class="it on"><i></i>Đối chiếu <span class="badge">2</span></span><span class="it"><i></i>Tra lịch sử</span><span class="it"><i></i>Danh mục</span></div>
+      <div class="main" style="position:relative">
+        <div class="flex"><div class="ttl grow">Đối chiếu</div><div class="in" style="width:260px">01/12/2026 → 02/12/2026</div></div>
+        <span class="pin" style="left:8px;top:68px">1</span>
+        <div class="tabs" style="margin-top:16px"><span class="on">Chờ về kệ (2)</span><span>Giữ đã kết thúc (5)</span><span>Quá hạn trả (1)</span></div>
+        <table class="tbl">
+          <tr><th>Bản sao</th><th>Đầu sách</th><th>Lý do</th><th>Lúc</th><th></th></tr>
+          <tr><td class="count">BTGT‑002</td><td>Bài tập Giải tích</td><td>Quá hạn nhận · Lê Thị C</td><td>02/12 08:00</td><td class="r" style="position:relative"><span class="btn sm">Đã cất về kệ</span><span class="pin" style="right:-30px;top:8px">2</span></td></tr>
+          <tr><td class="count">TRR‑001</td><td>Toán rời rạc</td><td>Đã hủy · Phạm Văn B</td><td>01/12 15:20</td><td class="r"><span class="btn sm">Đã cất về kệ</span></td></tr>
+        </table>
+        <div class="muted" style="margin-top:24px;font-size:13px">Tab “Giữ đã kết thúc”: cột “Hệ thống đã làm” – <i>Đã chuyển cho SV003</i> hoặc <i>Chờ về kệ</i>.</div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Mặc định 24 giờ gần nhất</strong>Đổi khoảng thời gian bằng một ô. Ba tab đúng ba câu hỏi của NV‑04, tab có việc phải làm đứng đầu.</li>
+    <li><strong>Không có nút có màu</strong>Màn này là danh sách công việc ngang hàng nhau; mỗi dòng một nút phụ, bấm xong dòng mờ đi và có “Hoàn tác” 5 giây.</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-nv05">11. NV‑05 · Tra lịch sử</h2>
+<div class="screen">
+  <div class="frame">
+    <div class="bar"><span class="logo">▣ Thư viện ĐT06 · Nhân viên</span><span class="sp"></span><span class="ic"></span><span>Trần Thị NV · NV ▾</span></div>
+    <div class="shell">
+      <div class="side"><span class="it"><i></i>Cần giữ bản</span><span class="it"><i></i>Bàn giao</span><span class="it"><i></i>Ghi nhận trả</span><span class="it"><i></i>Đối chiếu</span><span class="it on"><i></i>Tra lịch sử</span><span class="it"><i></i>Danh mục</span></div>
+      <div class="main" style="position:relative">
+        <div class="ttl">Tra lịch sử</div>
+        <div class="flex" style="margin:12px 0 24px;position:relative"><span class="pin" style="left:-34px;top:10px">1</span><span class="seg"><span class="on">Đầu sách</span><span>Bản sao</span><span>Sinh viên</span></span><div class="in grow">Giải tích 2</div></div>
+        <div class="grid2">
+          <div>
+            <div class="lbl">Bản sao (3)</div>
+            <table class="tbl">
+              <tr><td class="count">GT2‑001</td><td><span class="tag">Đang giữ</span></td><td>SV001</td></tr>
+              <tr><td class="count">GT2‑002</td><td><span class="tag">Đang mượn</span></td><td>SV003</td></tr>
+              <tr><td class="count">GT2‑003</td><td><span class="tag">Đang mượn</span></td><td>SV002</td></tr>
+            </table>
+            <div class="lbl" style="margin-top:24px">Hàng chờ (3)</div>
+            <table class="tbl">
+              <tr><td class="count">1</td><td>Lê Thị C · SV003</td><td class="muted">02/12 09:50</td></tr>
+              <tr><td class="count">2</td><td>Phạm Văn B · SV002</td><td class="muted">02/12 10:02</td></tr>
+            </table>
+          </div>
+          <div style="position:relative">
+            <span class="pin" style="left:-30px;top:0">2</span>
+            <div class="lbl">Dòng thời gian · GT2‑001</div>
+            <div class="tl">
+              <div><b>Đang mượn → Sẵn sàng → Đang giữ</b><br><span class="muted" style="font-size:13px">02/12 09:45 · Trần Thị NV · giữ cho SV001</span></div>
+              <div><b>Đang giữ → Đang mượn</b><br><span class="muted" style="font-size:13px">15/11 10:00 · Trần Thị NV · bàn giao SV002</span></div>
+              <div><b>Đang giữ</b> (hệ thống)<br><span class="muted" style="font-size:13px">14/11 08:00 · Hệ thống · chuyển lượt (BR‑03)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Một ô tìm, ba chế độ</strong>Nút chuyển ngay trước ô, nhãn ô đổi theo (“Tên đầu sách”, “Mã bản sao”, “Mã SV”).</li>
+    <li><strong>Bấm một bản sao → dòng thời gian bên phải</strong>Từ nhật ký BR‑12: lúc, ai (NV hay Hệ thống), trạng thái trước → sau. Mới nhất ở trên.</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-nv06">12. NV‑06 · Danh mục</h2>
+<div class="screen">
+  <div class="frame">
+    <div class="bar"><span class="logo">▣ Thư viện ĐT06 · Nhân viên</span><span class="sp"></span><span class="ic"></span><span>Trần Thị NV · NV ▾</span></div>
+    <div class="shell">
+      <div class="side"><span class="it"><i></i>Cần giữ bản</span><span class="it"><i></i>Bàn giao</span><span class="it"><i></i>Ghi nhận trả</span><span class="it"><i></i>Đối chiếu</span><span class="it"><i></i>Tra lịch sử</span><span class="it on"><i></i>Danh mục</span></div>
+      <div class="main" style="position:relative">
+        <div class="flex"><div class="ttl grow">Danh mục</div><span class="btn p">Thêm đầu sách</span></div>
+        <div class="in" style="margin:16px 0">🔍 Lọc theo tên hoặc mã</div>
+        <table class="tbl">
+          <tr><th>Mã</th><th>Đầu sách</th><th>Tác giả</th><th class="r">Bản sao</th><th></th></tr>
+          <tr><td class="count">GT1</td><td><b>Giải tích 1</b></td><td>Nguyễn Đình Trí</td><td class="r count">5</td><td class="r" style="position:relative"><span class="btn sm">Thêm bản sao</span><span class="pin" style="right:-30px;top:8px">1</span></td></tr>
+          <tr><td class="count">GT2</td><td><b>Giải tích 2</b></td><td>Nguyễn Đình Trí</td><td class="r count">3</td><td class="r"><span class="btn sm">Thêm bản sao</span></td></tr>
+        </table>
+        <div class="box" style="position:absolute;right:32px;top:120px;width:340px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12)">
+          <span class="pin" style="left:-34px;top:16px">2</span>
+          <b>Thêm bản sao · Giải tích 1</b>
+          <div class="lbl" style="margin-top:16px">Số bản thêm</div><div class="in">1</div>
+          <div class="muted" style="font-size:13px;margin-top:8px">Mã sẽ tạo: GT1‑006</div>
+          <div class="flex" style="justify-content:flex-end;margin-top:16px"><span class="btn">Hủy</span><span class="btn p">Thêm 1 bản</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Không có sửa / xóa</strong>Đúng phạm vi MVP NV‑06.</li>
+    <li><strong>Mã bản sao tự sinh, xem trước</strong>Theo định dạng tạm <code>GT1‑001</code> (chờ chốt Q4). Bản mới vào <i>Sẵn sàng</i> và có thể làm xuất hiện việc mới ở “Cần giữ bản” (BR‑04) – thông báo sau khi thêm sẽ nói điều đó.</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-state">13. Trạng thái rỗng, lỗi, 403</h2>
+<div class="grid3" style="margin-top:24px">
+  <div class="frame" style="min-height:280px;padding:32px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px">
+    <div class="ph" style="width:64px;height:64px;border-radius:50%"></div>
+    <b>Không tìm thấy “giai tich 9”</b>
+    <span class="muted">Thử một phần tên ngắn hơn, ví dụ “giai tich”.</span>
+  </div>
+  <div class="frame" style="min-height:280px;padding:32px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px">
+    <div class="ph" style="width:64px;height:64px;border-radius:50%"></div>
+    <b>Chưa có việc cần giữ bản</b>
+    <span class="muted">Yêu cầu mới sẽ hiện ở đây ngay khi sinh viên gửi.</span>
+  </div>
+  <div class="frame" style="min-height:280px;padding:32px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px">
+    <div style="font-size:40px;font-weight:700">403</div>
+    <b>Trang này dành cho nhân viên thư viện</b>
+    <span class="muted">Bạn đang đăng nhập là sinh viên.</span>
+    <span class="btn p" style="margin-top:8px">Về trang của tôi</span>
+  </div>
+</div>
+<p class="muted" style="margin-top:16px">Lỗi mạng hoặc API: dải báo trên đầu nội dung “Không kết nối được máy chủ. Thử lại” – không mất dữ liệu đang nhập. Đang tải: khung xương (skeleton) đúng hình bảng thay cho vòng quay.</p>
+
+<!-- ======================================================= -->
+<h2 id="s-mobile">14. SV trên điện thoại (375px)</h2>
+<div class="screen">
+  <div class="frame mobile">
+    <div class="bar" style="height:56px;padding:0 16px"><span class="logo">▣ ĐT06</span><span class="sp"></span><span class="ic"></span></div>
+    <div style="padding:16px">
+      <div class="ttl" style="font-size:20px">Tìm học liệu</div>
+      <div class="in" style="margin:12px 0 16px">🔍 giai tich</div>
+      <div class="stack" style="gap:12px">
+        <div class="box"><b>Giải tích 1</b><div class="muted" style="font-size:13px">Nguyễn Đình Trí</div><div class="flex" style="margin-top:12px"><span class="grow">Sẵn sàng <b class="count">2/5</b> · Chờ <b class="count">0</b></span></div><span class="btn p" style="width:100%;margin-top:12px">Gửi yêu cầu</span></div>
+        <div class="box"><b>Giải tích 2</b><div class="muted" style="font-size:13px">Nguyễn Đình Trí</div><div class="flex" style="margin-top:12px"><span class="grow">Sẵn sàng <b class="count">0/3</b> · Chờ <b class="count">4</b></span></div><span class="btn" style="width:100%;margin-top:12px">Xếp hàng chờ</span></div>
+      </div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;height:64px;border-top:1px solid #dde1e7;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:12px;background:#fff;align-items:center">
+      <span style="font-weight:700">▢<br>Tìm</span><span>▢<br>Yêu cầu</span><span>▢<br>Thông báo</span>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Bảng thành thẻ, thanh bên thành thanh tab dưới</strong>Ngón cái với tới (vùng dễ chạm), ô tab 64px.</li>
+    <li><strong>Nút rộng hết thẻ</strong>Fitts; vẫn một nút có màu mỗi thẻ “còn bản”.</li>
+    <li><strong>Phạm vi</strong>Cổng NV tối ưu cho máy tính ở quầy (≥ 1024px); trên điện thoại vẫn dùng được nhưng không thiết kế riêng.</li>
+  </ol></div>
+</div>
+
+</div>
+</body>
+</html>
