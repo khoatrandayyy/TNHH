@@ -1,0 +1,151 @@
+/* ---------- Cổng sinh viên: thanh điều hướng ngang ---------- */
+.sv-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 64px;
+  background: #fff;
+  border-bottom: 1px solid #dde3ea;
+}
+.sv-header__inner {
+  max-width: 1200px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+.sv-nav {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  gap: 8px;
+  flex: 1;
+}
+.sv-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  color: #112a46;
+  font-weight: 500;
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: 12px;
+}
+.sv-nav__link:hover {
+  color: #112a46;
+  background: #f5f7fa;
+}
+.sv-nav__link.active {
+  font-weight: 700;
+}
+.sv-nav__link.active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  width: 24px;
+  height: 3px;
+  margin-left: -12px;
+  border-radius: 999px;
+  background: #f5a524;
+}
+.sv-header__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sv-main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 32px 64px;
+}
+.sv-tabbar {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .sv-header__inner {
+    padding: 0 16px;
+  }
+  .sv-nav,
+  .account-name {
+    display: none;
+  }
+  .sv-header__inner {
+    justify-content: space-between;
+  }
+  .sv-main {
+    padding: 24px 16px calc(96px + env(safe-area-inset-bottom));
+  }
+  .sv-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    height: calc(64px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #fff;
+    border-top: 1px solid #dde3ea;
+  }
+  .sv-tabbar a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 13px;
+    color: #5b6b7f;
+    text-decoration: none;
+  }
+  .sv-tabbar a .anticon {
+    font-size: 20px;
+  }
+  .sv-tabbar a.active {
+    color: #112a46;
+    font-weight: 700;
+  }
+}
+
+/* ---------- Cổng nhân viên: thanh đầu navy + thanh bên ---------- */
+.nv-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 64px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #112a46;
+  color: #fff;
+}
+.nv-header__spacer {
+  flex: 1;
+}
+.nv-sider {
+  border-right: 1px solid #dde3ea;
+}
+.nv-sider .ant-layout-sider-children {
+  position: sticky;
+  top: 64px;
+  height: auto;
+  padding: 16px 0;
+}
+.nv-main {
+  padding: 32px;
+  max-width: 1264px;
+  width: 100%;
+}
+@media (max-width: 991px) {
+  .nv-main {
+    padding: 24px 16px;
+  }
+}
