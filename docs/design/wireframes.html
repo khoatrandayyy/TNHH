@@ -109,6 +109,7 @@
   <li><a href="#s-sv02">SV‑02 Gửi yêu cầu (hộp xác nhận)</a></li>
   <li><a href="#s-sv03">SV‑03/05 Yêu cầu của tôi &amp; hủy</a></li>
   <li><a href="#s-sv04">SV‑04 Thông báo</a></li>
+  <li><a href="#s-popup">Popup thông báo: chuông và thông báo nổi</a></li>
   <li><a href="#s-nv01">NV‑01 Cần giữ bản</a></li>
   <li><a href="#s-nv02">NV‑02 Bàn giao</a></li>
   <li><a href="#s-nv03">NV‑03 Ghi nhận trả</a></li>
@@ -378,6 +379,60 @@
     <li><strong>Chưa đọc: chấm + chữ đậm + nền nhạt</strong>Ba tín hiệu, không chỉ màu (WCAG 1.4.1). Đủ 4 thông tin SV‑04: đầu sách, mã bản, hạn giữ, nơi nhận.</li>
     <li><strong>Chuông trên thanh đầu</strong>Có số đếm; bấm mở danh sách 5 thông báo mới nhất, cuối có “Xem tất cả”. Realtime qua Supabase, không cần tải lại.</li>
     <li><strong>Mỗi thông báo dẫn tới nơi xử lý</strong>Nút “Xem yêu cầu” thay vì để SV tự tìm (Nielsen #6).</li>
+  </ol></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="s-popup">6b. Popup thông báo: chuông và thông báo nổi</h2>
+<p class="lead">Hai loại popup, mỗi loại một việc. <b>Chuông</b> là hộp thư: xem lại điều đã xảy ra. <b>Thông báo nổi (toast)</b> là phản hồi tức thì: vừa bấm gì thì kết quả ra sao, hoặc có tin mới đến lúc đang dùng.</p>
+<div class="screen">
+  <div class="frame" style="min-height:600px">
+    <div class="bar"><span class="logo">▣ Thư viện ĐT06</span><span class="sp"></span><span style="position:relative"><span class="ic" style="background:#fff"></span><span style="position:absolute;right:-6px;top:-6px;background:#F5A524;color:#112A46;font-size:11px;font-weight:700;border-radius:999px;padding:0 6px;line-height:18px">2</span></span><span>Nguyễn Văn A · SV001 ▾</span></div>
+    <div class="shell"><div class="side"><span class="it"><i></i>Tìm học liệu</span><span class="it on"><i></i>Yêu cầu của tôi</span><span class="it"><i></i>Thông báo <span class="badge">2</span></span></div><div class="main"><div class="ph" style="height:440px"></div></div></div>
+
+    <!-- hộp chuông -->
+    <div style="position:absolute;right:150px;top:64px;width:380px;background:#fff;border:1px solid #dde1e7;border-radius:20px;box-shadow:0 12px 32px rgba(17,42,70,.18);z-index:3;overflow:hidden">
+      <span class="pin" style="left:-34px;top:14px">1</span>
+      <div class="flex" style="padding:16px 16px 8px"><b class="grow" style="font-size:16px">Thông báo</b><span class="btn t sm" style="height:32px">Đánh dấu đã đọc</span></div>
+      <div style="margin:0 8px;padding:12px;border-radius:12px;background:#f5f7fa">
+        <div class="flex" style="align-items:flex-start"><span style="width:8px;height:8px;margin-top:8px;border-radius:50%;background:#175CD3;flex:none"></span><div class="grow"><b>Đã có bản giữ cho bạn: Giải tích 1</b><div class="muted" style="font-size:13px">GT1‑003 · hạn 04/12 09:30 · 2 phút trước</div></div></div>
+      </div>
+      <div style="margin:4px 8px 0;padding:12px;border-radius:12px;background:#f5f7fa">
+        <div class="flex" style="align-items:flex-start"><span style="width:8px;height:8px;margin-top:8px;border-radius:50%;background:#B54708;flex:none"></span><div class="grow"><b>Còn 4 giờ để nhận Giải tích 1</b><div class="muted" style="font-size:13px">Nhắc hạn · 09:30</div></div></div>
+      </div>
+      <div style="margin:4px 8px 0;padding:12px;border-radius:12px">
+        <div class="flex" style="align-items:flex-start"><span style="width:8px;flex:none"></span><div class="grow"><span>“Vật lý đại cương” đã quá hạn nhận</span><div class="muted" style="font-size:13px">Hôm qua</div></div></div>
+      </div>
+      <div style="border-top:1px solid #eef0f3;margin-top:8px;padding:12px;text-align:center"><span class="btn t sm" style="height:32px">Xem tất cả thông báo</span></div>
+    </div>
+
+    <!-- toast đến lượt -->
+    <div style="position:absolute;right:24px;bottom:24px;width:360px;background:#112A46;color:#fff;border-radius:20px;padding:16px;box-shadow:0 12px 32px rgba(17,42,70,.28);z-index:3">
+      <span class="pin" style="left:-34px;top:14px">2</span>
+      <div class="flex" style="align-items:flex-start"><span style="width:32px;height:32px;border-radius:10px;background:#F5A524;flex:none"></span><div class="grow"><b>Đến lượt bạn: Giải tích 1</b><div style="opacity:.8;font-size:13px">Nhận tại Quầy mượn trả, tầng 1 trước 04/12 09:30</div></div><span style="opacity:.7">✕</span></div>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end"><span class="btn sm" style="background:#F5A524;border-color:#F5A524;color:#112A46">Xem yêu cầu</span></div>
+    </div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Hộp chuông (bấm chuông mở)</strong>Rộng 380px, bo 20, 5 tin mới nhất. Chưa đọc: nền nhạt + chấm màu theo loại + chữ đậm. Bấm một tin → đi tới yêu cầu đó và đánh dấu đã đọc. Đóng khi bấm ra ngoài hoặc Esc; focus quay về nút chuông.</li>
+    <li><strong>Tin quan trọng đến lúc đang dùng</strong>“Đến lượt bạn” hiện thành thông báo nổi nền navy ở góc dưới phải, có nút “Xem yêu cầu”. Giữ 10 giây, dừng đếm khi rê chuột hoặc focus vào. Số trên chuông tăng cùng lúc (realtime Supabase).</li>
+    <li><strong>Không che việc đang làm</strong>Không dùng hộp thoại chặn màn cho thông báo; tối đa 3 thông báo nổi xếp chồng, cái mới ở dưới cùng.</li>
+  </ol></div>
+</div>
+
+<h3>Thông báo nổi sau thao tác (4 loại)</h3>
+<div class="grid2" style="margin-top:8px">
+  <div class="stack">
+    <div style="border-radius:16px;border:1px solid #ABEFC6;background:#ECFDF3;padding:12px 16px" class="flex"><span style="width:24px;height:24px;border-radius:50%;background:#15803D;flex:none"></span><div class="grow"><b>Đã bàn giao GT1‑003</b><div class="muted" style="font-size:13px">Nguyễn Văn A · hạn trả 16/12/2026</div></div><span class="muted">✕</span></div>
+    <div style="border-radius:16px;border:1px solid #B2CCFF;background:#EFF4FF;padding:12px 16px" class="flex"><span style="width:24px;height:24px;border-radius:50%;background:#175CD3;flex:none"></span><div class="grow"><b>Đã vào hàng chờ · vị trí 5</b><div class="muted" style="font-size:13px">Giải tích 2</div></div><span class="btn t sm" style="height:32px">Xem yêu cầu</span></div>
+    <div style="border-radius:16px;border:1px solid #FEDF89;background:#FFFAEB;padding:12px 16px" class="flex"><span style="width:24px;height:24px;border-radius:50%;background:#B54708;flex:none"></span><div class="grow"><b>Đã ghi nhận trả, quá hạn 3 ngày</b><div class="muted" style="font-size:13px">GT2‑001 · Phạm Văn B</div></div><span class="muted">✕</span></div>
+    <div style="border-radius:16px;border:1px solid #FECDCA;background:#FEF3F2;padding:12px 16px" class="flex"><span style="width:24px;height:24px;border-radius:50%;background:#B42318;flex:none"></span><div class="grow"><b>Không gửi được yêu cầu</b><div class="muted" style="font-size:13px">Bạn đã có 3 bản đang giữ hoặc đang mượn (tối đa 3).</div></div><span class="muted">✕</span></div>
+  </div>
+  <div class="notes"><ol>
+    <li><strong>Vị trí và thời gian</strong>Cùng một chỗ với thông báo “Đến lượt bạn”: góc dưới phải, cách mép 24px, rộng 360px, bo 16 – mọi thông báo nổi xuất hiện ở một nơi duy nhất. Thành công và thông tin tự tắt sau 4 giây; cảnh báo 6 giây; <b>lỗi không tự tắt</b> – người dùng phải đọc và đóng.</li>
+    <li><strong>Nghĩa không chỉ nằm ở màu</strong>Mỗi loại có biểu tượng riêng (dấu tích, chữ i, tam giác, dấu X) và câu chữ nói rõ kết quả (WCAG 1.4.1).</li>
+    <li><strong>Câu chữ</strong>Dòng 1: việc gì đã xảy ra, bắt đầu bằng động từ quá khứ (“Đã…”, “Không … được”). Dòng 2: đối tượng cụ thể hoặc lý do theo BR. Tối đa một nút hành động.</li>
+    <li><strong>Trình đọc màn hình</strong><code>role="status"</code> cho thành công/thông tin, <code>role="alert"</code> cho lỗi. Hiện lên trượt 8px + mờ dần 200ms; tắt hiệu ứng khi người dùng bật giảm chuyển động.</li>
   </ol></div>
 </div>
 
