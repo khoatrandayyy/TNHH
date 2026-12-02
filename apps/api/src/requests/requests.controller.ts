@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpStatus, Post } from '@nestjs/common';
-import { ErrorCode, UserRole, type CreateRequestResult, type RequestQuota } from '@dt06/shared';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { ErrorCode, UserRole, type CreateRequestResult, type MyRequest, type MyRequestsOverview, type RequestQuota } from '@dt06/shared';
 import { CurrentUser, Roles } from '../auth/auth.decorators';
 import type { AuthUser } from '../auth/auth.types';
 import { AppException } from '../common/app.exception';
@@ -26,5 +26,19 @@ export class RequestsController {
   @Get('quota')
   quota(@CurrentUser() user: AuthUser): Promise<RequestQuota> {
     return this.requests.quota(user.id);
+  }
+
+  /** SV-03: yêu cầu & lượt mượn của tôi. */
+  @Get('me')
+  overview(@CurrentUser() user: AuthUser): Promise<MyRequestsOverview> {
+    return this.requests.overview(user.id);
+  }
+
+  /** SV-05: hủy yêu cầu Đang chờ / Được giữ. */
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  cancel(@CurrentUser() user: AuthUser, @Param('id') id: string): Promise<MyRequest> {
+    if (!UUID.test(id)) throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.REQUEST_NOT_FOUND, 'Không tìm thấy yêu cầu');
+    return this.requests.cancel(user, id);
   }
 }
