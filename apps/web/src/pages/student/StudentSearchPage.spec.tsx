@@ -1,0 +1,72 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { App as AntApp } from 'antd';
+import { MemoryRouter } from 'react-router-dom';
+import { StudentSearchPage } from './StudentSearchPage';
+
+const get = vi.fn();
+const post = vi.fn();
+vi.mock('../../lib/api', () => ({
+  api: { get: (...args: unknown[]) => get(...args), post: (...args: unknown[]) => post(...args) },
+  getErrorMessage: (err: { message?: string }) => err.message ?? 'lỗi',
+}));
+
+const quota = { activeHoldsAndLoans: 1, maxActiveHoldsAndLoans: 3, waiting: 2, maxWaitingRequests: 5 };
+const base = { author: null, totalCopies: 2 };
+const items = [
+  { ...base, id: 't1', code: 'GT1', name: 'Giải tích 1', availableCopies: 1, waitingCount: 0 },
+  { ...base, id: 't2', code: 'GT2', name: 'Giải tích 2', availableCopies: 0, waitingCount: 4 },
+  { ...base, id: 't3', code: 'DS', name: 'Đại số', availableCopies: 0, waitingCount: 2, mine: { request: { id: 'r', status: 'DangCho', position: 2 }, borrowing: false } },
+  { ...base, id: 't4', code: 'VL', name: 'Vật lý', availableCopies: 0, waitingCount: 0, mine: { request: { id: 'r2', status: 'DuocGiu', position: null }, borrowing: false } },
+  { ...base, id: 't5', code: 'HH', name: 'Hoá học', availableCopies: 1, waitingCount: 0, mine: { request: null, borrowing: true } },
+];
+
+function renderPage() {
+  get.mockImplementation(async (url: string) =>
+    url === '/requests/quota' ? { data: quota } : { data: { query: '', total: items.length, items } },
+  );
+  return render(
+    <AntApp>
+      <MemoryRouter initialEntries={['/student']}>
+        <StudentSearchPage />
+      </MemoryRouter>
+    </AntApp>,
+  );
+}
+
+describe('StudentSearchPage (SV-02)', () => {
+  beforeEach(() => {
+    get.mockReset();
+    post.mockReset();
+  });
+
+  it('shows the right action for each title and the quota line', async () => {
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Gửi yêu cầu' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Xếp hàng chờ' })).toBeInTheDocument();
+    expect(screen.getByText('Bạn đang chờ · vị trí 2')).toBeInTheDocument();
+    expect(screen.getByText('Đã có bản giữ cho bạn')).toBeInTheDocument();
+    expect(screen.getByText('Bạn đang mượn')).toBeInTheDocument();
+    expect(await screen.findByText('1/3')).toBeInTheDocument();
+  });
+
+  it('confirms, sends the request and reports the queue position', async () => {
+    post.mockResolvedValue({ data: { request: { position: 5, awaitingHold: false }, quota } });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Xếp hàng chờ' }));
+    expect(await screen.findByText(/Bạn sẽ đứng ở vị trí 5/)).toBeInTheDocument();
+    const dialogButtons = screen.getAllByRole('button', { name: 'Xếp hàng chờ' });
+    fireEvent.click(dialogButtons[dialogButtons.length - 1]);
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/requests', { titleId: 't2' }));
+    expect(await screen.findByText('Đã vào hàng chờ · vị trí 5')).toBeInTheDocument();
+  });
+
+  it('shows the server reason when the request is refused', async () => {
+    post.mockRejectedValue(new Error('Bạn đã có 5 yêu cầu đang chờ'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Gửi yêu cầu' }));
+    const dialogButtons = await screen.findAllByRole('button', { name: 'Gửi yêu cầu' });
+    fireEvent.click(dialogButtons[dialogButtons.length - 1]);
+    expect(await screen.findByText('Không gửi được yêu cầu')).toBeInTheDocument();
+    expect(screen.getByText('Bạn đã có 5 yêu cầu đang chờ')).toBeInTheDocument();
+  });
+});
