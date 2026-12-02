@@ -1,10 +1,10 @@
-import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from 'jose';
+import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type KeyLike } from 'jose';
 import { SupabaseJwtVerifier } from './supabase-jwt.verifier';
 
 const ISSUER = 'https://demo.supabase.co/auth/v1';
 
 describe('SupabaseJwtVerifier', () => {
-  let es256Private: CryptoKey;
+  let es256Private: KeyLike;
   let verifier: SupabaseJwtVerifier;
 
   beforeAll(async () => {
@@ -14,7 +14,7 @@ describe('SupabaseJwtVerifier', () => {
     verifier = new SupabaseJwtVerifier({ issuer: ISSUER, jwks: createLocalJWKSet({ keys: [jwk] }) });
   });
 
-  const sign = (alg: 'ES256' | 'HS256', key: CryptoKey | Uint8Array, claims: { iss?: string } = {}) =>
+  const sign = (alg: 'ES256' | 'HS256', key: KeyLike | Uint8Array, claims: { iss?: string } = {}) =>
     new SignJWT({ role: 'authenticated' })
       .setProtectedHeader({ alg, kid: 'k1' })
       .setSubject('user-1')
