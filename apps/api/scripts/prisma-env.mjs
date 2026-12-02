@@ -15,7 +15,8 @@ if (!existsSync(envPath)) {
   console.error(`[prisma-env] Không tìm thấy ${envPath}. Hãy sao chép từ ${envName}.example rồi điền thông tin Supabase.`);
   process.exit(1);
 }
-dotenv.config({ path: envPath, override: true, quiet: true });
+// Biến đặt sẵn trong shell (VD SEED_BENCHMARK=1 từ cross-env) được ưu tiên hơn file.
+dotenv.config({ path: envPath, quiet: true });
 console.log(`[prisma-env] Dùng ${envName}`);
 
 const result = spawnSync('prisma', process.argv.slice(2), { cwd: apiDir, stdio: 'inherit', shell: true, env: process.env });
