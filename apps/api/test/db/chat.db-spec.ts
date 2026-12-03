@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { seedAssistantDemo } from '../../prisma/seed-assistant-demo';
 import { ChatService, vnDay } from '../../src/chat/chat.service';
 import type { PrismaService } from '../../src/prisma/prisma.service';
 import { RecommendationsService } from '../../src/recommendations/recommendations.service';
@@ -146,6 +147,27 @@ describe('TM-04 – trợ lý học liệu (CSDL thật)', () => {
     const found = await service.search(sv.id, 'môn JPD113');
     expect(found.map((b) => b.code)).toEqual(['BJPD113']);
     expect(llm.classify).not.toHaveBeenCalled();
+  });
+
+  it('finds the demo Japanese and Chinese books by the Vietnamese language name', async () => {
+    // Môn nhập từ khung có tên tiếng Anh, nên tên đầu sách phải mang tên tiếng Việt của môn.
+    for (const [code, name] of [['JPD113', 'Elementary Japanese 1'], ['JPD123', 'Elementary Japanese 2'], ['CHN113', 'Elementary Chinese 1'], ['CHN123', 'Elementary Chinese 2']]) {
+      await prisma.course.create({ data: { code, name } });
+    }
+    await seedAssistantDemo(prisma);
+    const sv = await createStudent(prisma);
+    const codes = async (q: string) => (await service.search(sv.id, q)).map((b) => b.code).sort();
+    await expect(codes('tiếng Trung')).resolves.toEqual(['HANNGU1', 'HANNGU2']);
+    await expect(codes('tiếng Nhật')).resolves.toEqual(['MINNA1', 'MINNA2']);
+  });
+
+  it('prefers books matching every word and only then falls back to any word', async () => {
+    const sv = await createStudent(prisma);
+    await createTitle(prisma, 'CSDL', 'Cơ sở dữ liệu', 1);
+    await createTitle(prisma, 'CTDL', 'Cấu trúc dữ liệu và giải thuật', 1);
+    const codes = async (q: string) => (await service.search(sv.id, q)).map((b) => b.code).sort();
+    await expect(codes('cơ sở dữ liệu')).resolves.toEqual(['CSDL']);
+    await expect(codes('dữ liệu lượng tử')).resolves.toEqual(['CSDL', 'CTDL']);
   });
 
   it('does not count a course sharing a textbook already shown as lacking one', async () => {

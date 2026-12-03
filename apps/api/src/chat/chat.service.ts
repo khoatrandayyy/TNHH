@@ -87,7 +87,10 @@ export class ChatService {
     return { ...book, summary: title.summary, summaryAiDrafted: title.summary ? title.summaryAiDrafted : false };
   }
 
-  /** Tìm theo tên sách (không dấu), tác giả, tên / mã môn. Tối đa 3 cuốn, không gọi AI. */
+  /**
+   * Tìm theo tên sách (không dấu), tác giả, tên / mã môn. Tối đa 3 cuốn, không gọi AI.
+   * Có cuốn khớp đủ mọi từ thì chỉ trả các cuốn đó ("tiếng Trung" không kéo theo sách "tiếng Nhật"); không thì khớp từ nào cũng được.
+   */
   async search(userId: string, raw: unknown): Promise<AssistantBook[]> {
     const terms = questionTerms(typeof raw === 'string' ? raw.slice(0, CHAT_MAX_MESSAGE_LENGTH) : '');
     if (terms.length === 0) return [];
@@ -104,10 +107,17 @@ export class ChatService {
         LEFT JOIN course_materials cm ON cm.title_id = t.id
         LEFT JOIN courses c ON c.id = cm.course_id
         GROUP BY t.id
+      ),
+      hits AS (
+        SELECT id, course_code, course_name,
+          doc @@ to_tsquery('simple', ${terms.join(' & ')}) AS every_word,
+          ts_rank(doc, q) AS rank
+        FROM docs, to_tsquery('simple', ${terms.join(' | ')}) q
+        WHERE doc @@ q
       )
-      SELECT id, course_code, course_name FROM docs, to_tsquery('simple', ${terms.join(' | ')}) q
-      WHERE doc @@ q
-      ORDER BY ts_rank(doc, q) DESC
+      SELECT id, course_code, course_name FROM hits
+      WHERE every_word OR NOT EXISTS (SELECT 1 FROM hits WHERE every_word)
+      ORDER BY rank DESC, id
       LIMIT ${Prisma.raw(String(ASSISTANT_PAGE_SIZE))}`;
     return this.toBooks(userId, rows.map((r) => ({ titleId: r.id, course: r.course_code ? { code: r.course_code, name: r.course_name! } : null, isElective: false })));
   }

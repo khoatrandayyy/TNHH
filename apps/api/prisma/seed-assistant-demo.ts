@@ -7,15 +7,18 @@
 import type { PrismaClient } from '@prisma/client';
 import { formatCopyBarcode } from '@dt06/shared';
 
-/** [mã, tên, tác giả, số bản, tóm tắt mẫu] – đầu sách mới; CTDL, CSDL, OOP là đầu sách GĐ2 có sẵn. */
+/**
+ * [mã, tên, tác giả, số bản, tóm tắt mẫu] – đầu sách mới; CTDL, CSDL, OOP là đầu sách GĐ2 có sẵn.
+ * Môn nhập từ khung có tên tiếng Anh, nên sách ngoại ngữ ghi rõ "Tiếng Nhật" / "Tiếng Trung" trong tên để SV tìm được.
+ */
 const TITLES: [string, string, string, number, string][] = [
-  ['MINNA1', 'Minna no Nihongo Sơ cấp 1 – Bản tiếng Việt', '3A Corporation', 1,
+  ['MINNA1', 'Minna no Nihongo Sơ cấp 1 – Tiếng Nhật (bản tiếng Việt)', '3A Corporation', 1,
     'Giáo trình tiếng Nhật sơ cấp phổ biến cho người mới bắt đầu, gồm 25 bài đầu với hội thoại, từ vựng và ngữ pháp cơ bản.\n\nPhù hợp để học bảng chữ Hiragana, Katakana và giao tiếp hằng ngày ở trình độ A1.'],
-  ['MINNA2', 'Minna no Nihongo Sơ cấp 2 – Bản tiếng Việt', '3A Corporation', 2,
+  ['MINNA2', 'Minna no Nihongo Sơ cấp 2 – Tiếng Nhật (bản tiếng Việt)', '3A Corporation', 2,
     'Phần tiếp theo của Minna no Nihongo Sơ cấp 1, mở rộng ngữ pháp và từ vựng sơ cấp qua các bài hội thoại tình huống.\n\nDành cho người đã học xong phần 1, chuẩn bị lên trình độ A2.'],
-  ['HANNGU1', 'Giáo trình Hán ngữ – Quyển 1', 'Dương Ký Châu', 1,
+  ['HANNGU1', 'Giáo trình Hán ngữ – Tiếng Trung, quyển 1', 'Dương Ký Châu', 1,
     'Giáo trình tiếng Trung nhập môn: phát âm pinyin, thanh điệu, chữ Hán cơ bản và các mẫu câu giao tiếp đơn giản.\n\nPhù hợp người mới học, mỗi bài có hội thoại ngắn và bài tập luyện.'],
-  ['HANNGU2', 'Giáo trình Hán ngữ – Quyển 2', 'Dương Ký Châu', 2,
+  ['HANNGU2', 'Giáo trình Hán ngữ – Tiếng Trung, quyển 2', 'Dương Ký Châu', 2,
     'Tiếp nối Quyển 1, tăng dần lượng từ vựng và cấu trúc câu, luyện đọc hiểu và hội thoại theo chủ đề đời sống.'],
   ['TTDN', 'Truyền thông doanh nghiệp', 'Bộ môn Truyền thông', 2,
     'Giới thiệu vai trò của truyền thông trong doanh nghiệp: truyền thông nội bộ, quan hệ công chúng và xây dựng hình ảnh tổ chức.\n\nCó các tình huống thực tế để luyện lập kế hoạch truyền thông.'],
