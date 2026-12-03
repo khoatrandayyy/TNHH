@@ -7,6 +7,7 @@ import { StudentLayout } from './layouts/StudentLayout';
 import { HomeRedirect } from './pages/HomeRedirect';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { HandoverPage } from './pages/staff/HandoverPage';
 import { PendingHoldsPage } from './pages/staff/PendingHoldsPage';
 import { MyRequestsPage } from './pages/student/MyRequestsPage';
 import { StudentSearchPage } from './pages/student/StudentSearchPage';
@@ -16,6 +17,7 @@ import { SystemStatusPage } from './pages/SystemStatusPage';
 /** Trang thật của cổng nhân viên, theo đường dẫn con trong STAFF_NAV ('' = trang chủ). */
 const STAFF_PAGES: Record<string, ReactNode> = {
   '': <PendingHoldsPage />,
+  handover: <HandoverPage />,
 };
 
 export function App() {
