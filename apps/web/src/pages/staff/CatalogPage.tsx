@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Form, Input, InputNumber, Modal, Table, Typography } from 'antd';
-import { BookOutlined, PlusOutlined } from '@ant-design/icons';
-import type { AddCopiesResult, CreatedTitle, TitleSearchItem, TitleSearchResult } from '@dt06/shared';
+import { BookOutlined, LinkOutlined, PlusOutlined } from '@ant-design/icons';
+import type { AddCopiesResult, CreatedTitle, TitleSearchItem, TitleSearchResult, UpdateSoftCopyResult } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { ListSkeleton } from '../../components/ListSkeleton';
@@ -26,6 +26,7 @@ export function CatalogPage() {
   const [error, setError] = useState<string | null>(null);
   const [titleOpen, setTitleOpen] = useState(false);
   const [copyTarget, setCopyTarget] = useState<TitleSearchItem | null>(null);
+  const [softCopyTarget, setSoftCopyTarget] = useState<TitleSearchItem | null>(null);
 
   const load = useCallback(() => {
     api
@@ -80,11 +81,16 @@ export function CatalogPage() {
             { title: 'Bản sao', width: 90, align: 'right', render: (_v, t) => <span className="num">{t.totalCopies}</span> },
             {
               title: '',
-              width: 150,
+              width: 260,
               render: (_v, t) => (
-                <Button shape="round" onClick={() => setCopyTarget(t)}>
-                  Thêm bản sao
-                </Button>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                  <Button shape="round" icon={<LinkOutlined />} onClick={() => setSoftCopyTarget(t)}>
+                    Bản mềm
+                  </Button>
+                  <Button shape="round" onClick={() => setCopyTarget(t)}>
+                    Thêm bản sao
+                  </Button>
+                </div>
               ),
             },
           ]}
@@ -111,6 +117,18 @@ export function CatalogPage() {
               r.pendingHolds > 0
                 ? `${r.barcodes.join(', ')} · Sẵn sàng. Có ${r.pendingHolds} yêu cầu mới ở “Cần giữ bản”.`
                 : `${r.barcodes.join(', ')} · Sẵn sàng.`,
+          });
+          load();
+        }}
+      />
+      <SoftCopyModal
+        key={softCopyTarget?.id ?? 'none'}
+        title={softCopyTarget}
+        onClose={() => setSoftCopyTarget(null)}
+        onSaved={(r) => {
+          setSoftCopyTarget(null);
+          notify.success({
+            title: r.softCopyUrl ? `Đã gắn bản mềm · ${r.name}` : `Đã gỡ link bản mềm · ${r.name}`,
           });
           load();
         }}
@@ -236,6 +254,64 @@ function AddCopiesModal({ title, onClose, onAdded }: { title: TitleSearchItem | 
           <Typography.Text type="danger">{error}</Typography.Text>
         </div>
       )}
+    </Modal>
+  );
+}
+
+function SoftCopyModal({
+  title,
+  onClose,
+  onSaved,
+}: {
+  title: TitleSearchItem | null;
+  onClose: () => void;
+  onSaved: (r: UpdateSoftCopyResult) => void;
+}) {
+  const [url, setUrl] = useState(title?.softCopyUrl ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    if (!title) return;
+    setSaving(true);
+    try {
+      const trimmed = url.trim();
+      const { data } = await api.patch<UpdateSoftCopyResult>(`/catalog/titles/${title.id}/soft-copy`, {
+        softCopyUrl: trimmed === '' ? null : trimmed,
+      });
+      setError(null);
+      onSaved(data);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={title ? `Link bản mềm · ${title.name}` : ''}
+      open={title !== null}
+      okText="Lưu link bản mềm"
+      okButtonProps={{ type: 'default', className: 'btn-navy', shape: 'round' }}
+      cancelButtonProps={{ shape: 'round' }}
+      cancelText="Hủy"
+      confirmLoading={saving}
+      onOk={() => void submit()}
+      onCancel={onClose}
+    >
+      <Form layout="vertical">
+        <Form.Item label="URL bản mềm (để trống nếu muốn gỡ link)">
+          <Input
+            aria-label="URL bản mềm"
+            placeholder="https://thu-vien.dt06.test/soft-copy/GT1.pdf"
+            maxLength={500}
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+          />
+        </Form.Item>
+      </Form>
+      {error && <Typography.Text type="danger">{error}</Typography.Text>}
     </Modal>
   );
 }

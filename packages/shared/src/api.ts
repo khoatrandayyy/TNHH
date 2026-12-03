@@ -20,6 +20,8 @@ export interface TitleSearchItem {
   totalCopies: number;
   /** Số yêu cầu Đang chờ của đầu sách. */
   waitingCount: number;
+  /** Link bản mềm ngoài hệ thống (TM-01, BR-14). */
+  softCopyUrl?: string | null;
   /** Chỉ có khi người gọi là SV. */
   mine?: MyTitleState;
 }
@@ -234,6 +236,14 @@ export interface CreatedTitle {
   code: string;
   name: string;
   author: string | null;
+}
+
+/** PATCH /catalog/titles/:id/soft-copy – cập nhật link bản mềm (TM-01). */
+export interface UpdateSoftCopyResult {
+  id: string;
+  code: string;
+  name: string;
+  softCopyUrl: string | null;
 }
 
 /** POST /catalog/titles/:id/copies – kết quả thêm bản sao (NV-06). */

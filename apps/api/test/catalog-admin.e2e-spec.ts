@@ -56,4 +56,13 @@ describe('/catalog (NV-06) – kiểm tra đầu vào & quyền', () => {
     const res = await http().post('/catalog/titles/abc/copies').set(await authHeader(nv.id)).send({ count: 1 }).expect(404);
     expect(res.body.code).toBe('TITLE_NOT_FOUND');
   });
+
+  it('soft-copy endpoint enforces auth, staff role, valid http/https URL, and 404 for malformed id (TM-01)', async () => {
+    await http().patch(`/catalog/titles/${titleId}/soft-copy`).send({ softCopyUrl: 'https://example.com/a.pdf' }).expect(401);
+    await http().patch(`/catalog/titles/${titleId}/soft-copy`).set(await authHeader(sv.id)).send({ softCopyUrl: 'https://example.com/a.pdf' }).expect(403);
+    await http().patch(`/catalog/titles/${titleId}/soft-copy`).set(await authHeader(nv.id)).send({ softCopyUrl: 'javascript:alert(1)' }).expect(400);
+    await http().patch(`/catalog/titles/${titleId}/soft-copy`).set(await authHeader(nv.id)).send({ softCopyUrl: 'not-a-url' }).expect(400);
+    const badId = await http().patch('/catalog/titles/abc/soft-copy').set(await authHeader(nv.id)).send({ softCopyUrl: 'https://example.com/a.pdf' }).expect(404);
+    expect(badId.body.code).toBe('TITLE_NOT_FOUND');
+  });
 });

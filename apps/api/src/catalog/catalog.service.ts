@@ -8,6 +8,7 @@ import {
   type CreatedTitle,
   type TitleSearchItem,
   type TitleSearchResult,
+  type UpdateSoftCopyResult,
 } from '@dt06/shared';
 import type { AuthUser } from '../auth/auth.types';
 import { writeAudit } from '../audit/audit';
@@ -34,6 +35,7 @@ interface SearchRow {
   code: string;
   name: string;
   author: string | null;
+  soft_copy_url: string | null;
   available: bigint;
   total: bigint;
   waiting: bigint;
@@ -60,13 +62,13 @@ export class CatalogService {
 
     const rows = await this.prisma.$queryRaw<SearchRow[]>`
       WITH matched AS (
-        SELECT t.id, t.code, t.name, t.author, ${rank} AS score, count(*) OVER () AS match_count
+        SELECT t.id, t.code, t.name, t.author, t.soft_copy_url, ${rank} AS score, count(*) OVER () AS match_count
         FROM titles t
         ${filter}
         ORDER BY score DESC, t.name ASC
         LIMIT ${PAGE_SIZE}
       )
-      SELECT m.id, m.code, m.name, m.author, m.match_count,
+      SELECT m.id, m.code, m.name, m.author, m.soft_copy_url, m.match_count,
         (SELECT count(*) FROM copies c WHERE c.title_id = m.id AND c.status IN ('SanSang', 'ChoVeKe')) AS available,
         (SELECT count(*) FROM copies c WHERE c.title_id = m.id) AS total,
         (SELECT count(*) FROM borrow_requests r WHERE r.title_id = m.id AND r.status = 'DangCho') AS waiting
@@ -81,6 +83,7 @@ export class CatalogService {
       availableCopies: Number(r.available),
       totalCopies: Number(r.total),
       waitingCount: Number(r.waiting),
+      softCopyUrl: r.soft_copy_url,
     }));
     return { query, total: rows.length ? Number(rows[0].match_count) : 0, items };
   }
@@ -95,6 +98,22 @@ export class CatalogService {
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
         throw new AppException(HttpStatus.CONFLICT, ErrorCode.TITLE_CODE_DUPLICATE, `Mã đầu sách ${input.code} đã có`);
+      }
+      throw err;
+    }
+  }
+
+  /** TM-01 (BR-14): NV gắn hoặc xóa link bản mềm cho đầu sách. */
+  async updateSoftCopy(titleId: string, softCopyUrl: string | null): Promise<UpdateSoftCopyResult> {
+    try {
+      return await this.prisma.title.update({
+        where: { id: titleId },
+        data: { softCopyUrl },
+        select: { id: true, code: true, name: true, softCopyUrl: true },
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+        throw titleNotFound();
       }
       throw err;
     }

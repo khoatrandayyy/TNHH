@@ -125,4 +125,25 @@ describe('HistoryLookupPage (NV-05)', () => {
     expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(0);
     expect(document.querySelector('[style*="rgb(242, 165, 65)"]')).toBeNull();
   });
+
+  it('shows the reference tag for waiters studying a related course (TM-05, BR-19)', async () => {
+    get
+      .mockResolvedValueOnce({ data: { query: 'Giải tích 2', total: 1, items: [{ id: 't-1', code: 'GT2', name: 'Giải tích 2', author: null, availableCopies: 0, totalCopies: 1, waitingCount: 1 }] } })
+      .mockResolvedValueOnce({
+        data: {
+          ...titleDetail,
+          waitlist: [{ ...titleDetail.waitlist[0], isStudyingRelatedCourse: true }],
+        },
+      })
+      .mockResolvedValueOnce({ data: copyTimeline });
+
+    render(
+      <MemoryRouter>
+        <HistoryLookupPage />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText('Tên đầu sách (VD: Giải tích 1)'), { target: { value: 'Giải tích 2' } });
+    fireEvent.click(screen.getByRole('button', { name: /Tra cứu/ }));
+    expect(await screen.findByText('Đang học môn liên quan kỳ này')).toBeInTheDocument();
+  });
 });

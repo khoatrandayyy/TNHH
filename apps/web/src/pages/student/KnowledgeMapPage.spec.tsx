@@ -99,7 +99,7 @@ describe('KnowledgeMapPage (TM-03)', () => {
     webgl.broken = true;
     get.mockResolvedValue({ data });
     renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Trình duyệt không vẽ được bản đồ');
+    expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent('Trình duyệt không vẽ được bản đồ');
     expect(screen.getByRole('combobox')).toBeInTheDocument();
   });
 

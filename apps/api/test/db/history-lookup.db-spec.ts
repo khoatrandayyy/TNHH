@@ -102,4 +102,37 @@ describe('NV-05 – tra trạng thái đầu sách & dòng thời gian lịch s�
     expect(byStudent.mode).toBe('student');
     expect(byStudent.events.map((e) => e.action)).toEqual(expect.arrayContaining(['HOLD_EXPIRED', 'REQUEST_CREATED']));
   });
+
+  it('flags waiters currently studying a related course without changing FIFO order (TM-05, BR-19)', async () => {
+    const gt = await createTitle(prisma, 'GT2', 'Giải tích 2', 0);
+    const other = await createTitle(prisma, 'OT1', 'Môn khác', 0);
+
+    const cGt = await prisma.course.create({ data: { code: 'MI1121', name: 'Giải tích II' } });
+    const cOther = await prisma.course.create({ data: { code: 'IT3011', name: 'Cấu trúc dữ liệu' } });
+    await prisma.courseMaterial.createMany({
+      data: [
+        { courseId: cGt.id, titleId: gt.id, kind: 'GiaoTrinhChinh' },
+        { courseId: cOther.id, titleId: other.id, kind: 'GiaoTrinhChinh' },
+      ],
+    });
+
+    // A vào hàng trước (không học môn GT2); B vào hàng sau (đang học GT2); C vào cuối (đã học xong GT2)
+    await requests.create(a, gt.id);
+    await requests.create(b, gt.id);
+    await requests.create(c, gt.id);
+    await prisma.studentCourseProgress.createMany({
+      data: [
+        { userId: a.id, courseId: cOther.id, term: '2026-1', status: 'DangHoc' },
+        { userId: b.id, courseId: cGt.id, term: '2026-1', status: 'DangHoc' },
+        { userId: c.id, courseId: cGt.id, term: '2025-2', status: 'DaHoc', score: 8.5 },
+      ],
+    });
+
+    const detail = await lookup.getTitleDetail(gt.id);
+    expect(detail.waitlist.map((w) => [w.position, w.user.id, w.isStudyingRelatedCourse])).toEqual([
+      [1, a.id, false],
+      [2, b.id, true],
+      [3, c.id, false],
+    ]);
+  });
 });

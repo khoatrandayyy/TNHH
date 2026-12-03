@@ -16,6 +16,7 @@ const toSearchItem = (i: NextTermItem): TitleSearchItem => ({
   availableCopies: i.availableCopies,
   totalCopies: i.totalCopies,
   waitingCount: i.waitingCount,
+  softCopyUrl: i.softCopyUrl,
 });
 
 /** Tình trạng bản cứng / bản mềm của một học liệu (dùng chung với bản đồ kiến thức – TM-03). */

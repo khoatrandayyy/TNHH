@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HourglassOutlined } from '@ant-design/icons';
+import { HourglassOutlined, ReadOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import type { CreateRequestResult, RequestQuota, TitleSearchItem } from '@dt06/shared';
@@ -52,18 +52,41 @@ export function StudentSearchPage() {
 
   const renderAction = (item: TitleSearchItem) => {
     const mine = item.mine;
-    if (mine?.borrowing) return <StatusTag kind="neutral">Bạn đang mượn</StatusTag>;
-    if (mine?.request?.status === 'DuocGiu') return <StatusTag kind="info">Đã có bản giữ cho bạn</StatusTag>;
-    if (mine?.request) return <StatusTag kind="info">Bạn đang chờ · vị trí {mine.request.position}</StatusTag>;
-    return hasFreeCopy(item) ? (
-      <Button className="btn-navy" shape="round" onClick={() => setPending(item)}>
-        Gửi yêu cầu
-      </Button>
-    ) : (
-      <Button shape="round" onClick={() => setPending(item)}>
-        Xếp hàng chờ
-      </Button>
-    );
+    let primary;
+    if (mine?.borrowing) primary = <StatusTag kind="neutral">Bạn đang mượn</StatusTag>;
+    else if (mine?.request?.status === 'DuocGiu') primary = <StatusTag kind="info">Đã có bản giữ cho bạn</StatusTag>;
+    else if (mine?.request) primary = <StatusTag kind="info">Bạn đang chờ · vị trí {mine.request.position}</StatusTag>;
+    else if (hasFreeCopy(item)) {
+      primary = (
+        <Button className="btn-navy" shape="round" onClick={() => setPending(item)}>
+          Gửi yêu cầu
+        </Button>
+      );
+    } else {
+      primary = (
+        <Button shape="round" onClick={() => setPending(item)}>
+          Xếp hàng chờ
+        </Button>
+      );
+    }
+
+    if (item.availableCopies === 0 && item.softCopyUrl) {
+      return (
+        <Flex gap={8} wrap align="center">
+          {primary}
+          <Button
+            shape="round"
+            icon={<ReadOutlined />}
+            href={item.softCopyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Đọc bản mềm
+          </Button>
+        </Flex>
+      );
+    }
+    return primary;
   };
 
   const aside = quota && (

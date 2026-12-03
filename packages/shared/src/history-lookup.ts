@@ -25,6 +25,8 @@ export interface HistoryWaitlistItem {
   requestId: string;
   requestedAt: string;
   user: HistoryUserBrief;
+  /** TM-05 / BR-19: SV đang học môn liên quan tới đầu sách trong kỳ hiện tại (chỉ tham khảo). */
+  isStudyingRelatedCourse?: boolean;
 }
 
 /** GET /history-lookup/titles/:id (NV-05 theo đầu sách). */

@@ -279,8 +279,12 @@ export function HistoryLookupPage() {
                     { title: '#', dataIndex: 'position', width: 48, render: (p: number) => <span className="num">#{p}</span> },
                     {
                       title: 'Sinh viên',
-                      render: (_, w) =>
-                        w.user.studentCode ? `${w.user.fullName} · ${w.user.studentCode}` : w.user.fullName,
+                      render: (_, w) => (
+                        <Flex gap={8} align="center" wrap>
+                          <span>{w.user.studentCode ? `${w.user.fullName} · ${w.user.studentCode}` : w.user.fullName}</span>
+                          {w.isStudyingRelatedCourse && <StatusTag kind="info">Đang học môn liên quan kỳ này</StatusTag>}
+                        </Flex>
+                      ),
                     },
                     {
                       title: 'Thời điểm gửi',

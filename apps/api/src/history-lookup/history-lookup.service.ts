@@ -118,6 +118,19 @@ export class HistoryLookupService {
       });
     }
 
+    const studyingSet = new Set<string>();
+    if (waiting.length > 0) {
+      const studying = await this.prisma.studentCourseProgress.findMany({
+        where: {
+          userId: { in: waiting.map((w) => w.user.id) },
+          status: 'DangHoc',
+          course: { materials: { some: { titleId } } },
+        },
+        select: { userId: true },
+      });
+      for (const row of studying) studyingSet.add(row.userId);
+    }
+
     return {
       title,
       copies: copies.map((c) => ({
@@ -132,6 +145,7 @@ export class HistoryLookupService {
           requestId: w.id,
           requestedAt: w.requestedAt.toISOString(),
           user: w.user,
+          isStudyingRelatedCourse: studyingSet.has(w.user.id),
         }),
       ),
     };

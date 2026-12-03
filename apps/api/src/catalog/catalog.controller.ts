@@ -1,5 +1,13 @@
-import { Body, Controller, Get, HttpStatus, Param, Post, Query } from '@nestjs/common';
-import { ErrorCode, isValidTitleCode, UserRole, type AddCopiesResult, type CreatedTitle, type TitleSearchResult } from '@dt06/shared';
+import { Body, Controller, Get, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  ErrorCode,
+  isValidTitleCode,
+  UserRole,
+  type AddCopiesResult,
+  type CreatedTitle,
+  type TitleSearchResult,
+  type UpdateSoftCopyResult,
+} from '@dt06/shared';
 import { CurrentUser, Roles } from '../auth/auth.decorators';
 import type { AuthUser } from '../auth/auth.types';
 import { AppException } from '../common/app.exception';
@@ -80,5 +88,30 @@ export class CatalogController {
       input = { count: parseCount(count) };
     }
     return this.catalog.addCopies(user, id, input);
+  }
+
+  /** TM-01: gắn hoặc gỡ link bản mềm cho đầu sách. Body: { softCopyUrl: string | null }. */
+  @Patch('titles/:id/soft-copy')
+  @Roles(UserRole.NV)
+  updateSoftCopy(@Param('id') id: string, @Body() body: unknown): Promise<UpdateSoftCopyResult> {
+    if (!UUID.test(id)) throw notFound();
+    const { softCopyUrl } = (body ?? {}) as { softCopyUrl?: unknown };
+    if (softCopyUrl === null || softCopyUrl === undefined || (typeof softCopyUrl === 'string' && softCopyUrl.trim() === '')) {
+      return this.catalog.updateSoftCopy(id, null);
+    }
+    if (typeof softCopyUrl !== 'string' || softCopyUrl.trim().length > 500) {
+      throw bad('Link bản mềm không hợp lệ (tối đa 500 ký tự)');
+    }
+    const trimmed = softCopyUrl.trim();
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      throw bad('Link bản mềm phải là URL hợp lệ bắt đầu bằng http:// hoặc https://');
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw bad('Link bản mềm chỉ chấp nhận giao thức http:// hoặc https://');
+    }
+    return this.catalog.updateSoftCopy(id, trimmed);
   }
 }

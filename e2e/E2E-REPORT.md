@@ -63,3 +63,22 @@ Kiểm thử tự động hóa trong `apps/api/test/db/demo-flow.db-spec.ts` **v
 | **4** | SV B không đến; sau 2 phút (`demoMode`), `@nestjs/schedule` tự hết hạn giữ của B (`Quá hạn nhận`), gửi nhắc/báo và tự chuyển `GT1-001` sang SV C (`Được giữ` + In-app notification) | **PASS** | [08-sv-b-hold-expired.png](screenshots/08-sv-b-hold-expired.png), [09-sv-c-hold-ready.png](screenshots/09-sv-c-hold-ready.png), [10-sv-c-inapp-notification.png](screenshots/10-sv-c-inapp-notification.png) |
 | **5** | SV C hủy giữ → `GT1-001` sang `Chờ về kệ`; NV vào `/staff/reconcile` kiểm tra đối chiếu B (`Quá hạn nhận → Đã chuyển cho Lê Văn C`) & C (`Đã hủy → Chờ về kệ`) và bấm `Đã cất về kệ` | **PASS** | [11-nv-reconcile-reshelve.png](screenshots/11-nv-reconcile-reshelve.png), [12-nv-reconcile-ended-holds.png](screenshots/12-nv-reconcile-ended-holds.png) |
 | **6** | NV vào `/staff/history` tra đầu sách `Giải tích 1` (`Sẵn sàng`, hàng chờ `0`) và dòng thời gian `GT1-001` (`A → B → C → về kệ`); kiểm tra Mailpit đủ 6 email (`HOLD_READY`, `HOLD_EXPIRING_SOON`, `HOLD_EXPIRED`) | **PASS** | [13-nv-history-title-detail.png](screenshots/13-nv-history-title-detail.png), [14-nv-history-copy-timeline.png](screenshots/14-nv-history-copy-timeline.png), [15-mailpit-all-6-emails.png](screenshots/15-mailpit-all-6-emails.png) |
+
+---
+
+## 6. Kiểm chứng Giai đoạn 2 — Thư viện thông minh (`TM-01..TM-05`, 2026-12-03 21:12)
+
+- **Phạm vi kiểm chứng:**
+  - `TM-01` (`#25`): `CatalogService.search` trả `softCopyUrl`, `PATCH /catalog/titles/:id/soft-copy` (chặn `javascript:` / URL sai), UI nút **"Đọc bản mềm"** (`target="_blank"`, `rel="noopener noreferrer"`) chỉ hiện khi hết bản cứng (`availableCopies === 0`) và modal gắn/gỡ link ở `CatalogPage`.
+  - `TM-05` (`#29`): `HistoryLookupService.getTitleDetail` gắn `isStudyingRelatedCourse` cho SV có tiến độ `DangHoc` liên kết đầu sách, giữ nguyên thứ tự FIFO (`BR-02`, `BR-19`), UI hiện thẻ *"Đang học môn liên quan kỳ này"* ở `HistoryLookupPage`.
+  - Tích hợp cùng `TM-02` (`#26`), `TM-03` (`#27`), `TM-04` (`#28`) trên `dev`.
+- **Kết quả kiểm thử tự động sau chỉnh sửa cuối:**
+  - `pnpm lint`: **0 lỗi** cả 3 packages (`@dt06/shared`, `@dt06/api`, `@dt06/web`).
+  - `pnpm build`: **Pass** cả 3 packages.
+  - `pnpm test`: **Pass** — `@dt06/shared` `1/1` suite (`6/6` tests), `@dt06/api` unit + e2e `22/22` suites (`113/113` tests), `@dt06/web` `30/30` files (`118/118` tests).
+  - `test:db` (PostgreSQL 16 thật): **Pass** — **22/22 suites (120/120 tests)** (gồm cả GĐ1 và GĐ2: `catalog-soft-copy`, `history-lookup`, `recommendations`, `recommendations-map`, `chat`, `seed-gd2`, `smart-library-schema`, `pickup-code`).
+- **Kiểm chứng API thực tế trên Supabase Primary (`2.018` đầu sách, `10.031` bản sao):**
+  - `PATCH /catalog/titles/:id/soft-copy` (`nv.1@dt06.test`): cập nhật & khôi phục `softCopyUrl` thành công (`TM-01`).
+  - `GET /recommendations/next-term` (`sv.d@dt06.test`): `hasUpcoming = true`, `groups = 2` (`TM-02`).
+  - `GET /recommendations/knowledge-map` (`sv.d@dt06.test`): `hasProgress = true`, `nodes = 30`, `edges = 29` (`TM-03`).
+  - `GET /history-lookup/titles/:id` (`nv.1@dt06.test`): trả đủ trạng thái bản sao & hàng chờ (`TM-05`).

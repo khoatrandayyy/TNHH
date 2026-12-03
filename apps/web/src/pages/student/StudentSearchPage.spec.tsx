@@ -94,4 +94,33 @@ describe('StudentSearchPage (SV-02)', () => {
     const ok = within(dialog).getByRole('button', { name: 'Xếp hàng chờ' });
     expect(ok).toHaveClass('ant-btn-primary');
   });
+
+  it('shows "Đọc bản mềm" beside waitlist button only when no copy is available and softCopyUrl exists (TM-01, BR-14)', async () => {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/requests/quota') return { data: quota };
+      if (url === '/recommendations/next-term') return { data: { hasUpcoming: false, reviewThreshold: 6.5, groups: [] } };
+      return {
+        data: {
+          query: '',
+          total: 2,
+          items: [
+            { ...base, id: 't-soft-avail', code: 'S1', name: 'Còn bản cứng', availableCopies: 1, waitingCount: 0, softCopyUrl: 'https://dt06.test/s1.pdf' },
+            { ...base, id: 't-soft-out', code: 'S2', name: 'Hết bản cứng', availableCopies: 0, waitingCount: 1, softCopyUrl: 'https://dt06.test/s2.pdf' },
+          ],
+        },
+      };
+    });
+    render(
+      <AntApp>
+        <MemoryRouter initialEntries={['/student']}>
+          <StudentSearchPage />
+        </MemoryRouter>
+      </AntApp>,
+    );
+    const links = await screen.findAllByRole('link', { name: /Đọc bản mềm/ });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute('href', 'https://dt06.test/s2.pdf');
+    expect(links[0]).toHaveAttribute('target', '_blank');
+    expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer');
+  });
 });

@@ -4,8 +4,13 @@ import { CatalogPage } from './CatalogPage';
 
 const get = vi.fn();
 const post = vi.fn();
+const patch = vi.fn();
 vi.mock('../../lib/api', () => ({
-  api: { get: (...args: unknown[]) => get(...args), post: (...args: unknown[]) => post(...args) },
+  api: {
+    get: (...args: unknown[]) => get(...args),
+    post: (...args: unknown[]) => post(...args),
+    patch: (...args: unknown[]) => patch(...args),
+  },
   getErrorMessage: (err: { message?: string }) => err.message ?? 'lỗi',
 }));
 
@@ -24,6 +29,7 @@ describe('CatalogPage (NV-06)', () => {
   beforeEach(() => {
     get.mockReset();
     post.mockReset();
+    patch.mockReset();
     get.mockImplementation(async (url: string) => (url.endsWith('/next-barcodes') ? { data: ['GT1-006'] } : { data: list }));
   });
 
@@ -66,5 +72,15 @@ describe('CatalogPage (NV-06)', () => {
     expect(within(dialog).getByRole('button', { name: 'Thêm 1 bản' })).not.toHaveClass('ant-btn-primary');
     expect(within(dialog).getByRole('button', { name: 'Thêm 1 bản' })).toHaveClass('btn-navy');
     expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(1);
+  });
+
+  it('opens the soft-copy dialog and saves a valid URL via PATCH (TM-01)', async () => {
+    patch.mockResolvedValue({ data: { id: 't1', code: 'GT1', name: 'Giải tích 1', softCopyUrl: 'https://dt06.test/gt1.pdf' } });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Bản mềm/ }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('URL bản mềm'), { target: { value: 'https://dt06.test/gt1.pdf' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu link bản mềm' }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/catalog/titles/t1/soft-copy', { softCopyUrl: 'https://dt06.test/gt1.pdf' }));
   });
 });
