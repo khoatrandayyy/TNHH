@@ -1533,7 +1533,7 @@ pnpm lint && pnpm test && pnpm --filter @dt06/api test:db && pnpm build
 
 Có conflict thì tự xử lý (thường ở `schema.prisma`, `seed.ts`), chạy lại cho xanh.
 
-- [ ] **Step 2: Kiểm tác giả, push, merge**
+- [x] **Step 2: Kiểm tác giả, push, merge**
 
 ```bash
 git log -5 --format=full
@@ -1547,7 +1547,7 @@ git branch -d feature/gd2-data && git push origin --delete feature/gd2-data
 
 Expected: không dòng `Co-Authored-By`, tác giả là git user của máy.
 
-- [ ] **Step 3: Áp migration + seed lên Supabase chính** (chỉ người giữ vai trò migrator chạy, báo nhóm trước vì đồng nghiệp dùng chung DB)
+- [x] **Step 3: Áp migration + seed lên Supabase chính** (chỉ người giữ vai trò migrator chạy, báo nhóm trước vì đồng nghiệp dùng chung DB)
 
 ```bash
 pnpm db:migrate
@@ -1598,16 +1598,16 @@ export interface NextTermRecommendations {
 }
 ```
 
-- [ ] **Step 1: Tạo nhánh**
+- [x] **Step 1: Tạo nhánh**
 
 ```bash
 git checkout dev && git pull origin dev
 git checkout -b feature/tm-02-next-term
 ```
 
-- [ ] **Step 2: Thêm kiểu vào `packages/shared/src/smart-library.ts`** (khối `NextTermItem`, `NextTermGroup`, `NextTermRecommendations` ở mục Interfaces ngay trên, nối sau `MaterialKind`; thêm `import type` không cần vì `MaterialKind` cùng file). Rồi `pnpm --filter @dt06/shared build`.
+- [x] **Step 2: Thêm kiểu vào `packages/shared/src/smart-library.ts`** (khối `NextTermItem`, `NextTermGroup`, `NextTermRecommendations` ở mục Interfaces ngay trên, nối sau `MaterialKind`; thêm `import type` không cần vì `MaterialKind` cùng file). Rồi `pnpm --filter @dt06/shared build`.
 
-- [ ] **Step 3: Viết test DB (sẽ hỏng)** — `apps/api/test/db/recommendations.db-spec.ts`
+- [x] **Step 3: Viết test DB (sẽ hỏng)** — `apps/api/test/db/recommendations.db-spec.ts`
 
 ```ts
 import type { NextTermRecommendations } from '@dt06/shared';
@@ -1739,12 +1739,12 @@ describe('TM-02 / BR-15 – gợi ý học liệu trước kỳ (CSDL thật)', 
 });
 ```
 
-- [ ] **Step 4: Chạy test, xác nhận hỏng**
+- [x] **Step 4: Chạy test, xác nhận hỏng**
 
 Run: `pnpm --filter @dt06/api test:db -- recommendations`
 Expected: FAIL, `Cannot find module '../../src/recommendations/recommendations.service'`.
 
-- [ ] **Step 5: Viết `apps/api/src/recommendations/recommendations.service.ts`**
+- [x] **Step 5: Viết `apps/api/src/recommendations/recommendations.service.ts`**
 
 ```ts
 import { Injectable } from '@nestjs/common';
@@ -1860,12 +1860,12 @@ export class RecommendationsService {
 }
 ```
 
-- [ ] **Step 6: Chạy test**
+- [x] **Step 6: Chạy test**
 
 Run: `pnpm --filter @dt06/api test:db -- recommendations`
 Expected: 7 passed.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add packages/shared/src/smart-library.ts apps/api/src/recommendations/recommendations.service.ts apps/api/test/db/recommendations.db-spec.ts
@@ -1885,7 +1885,7 @@ git commit -m "feat(api): compute next-term material suggestions from roadmap an
 - Consumes: `RecommendationsService.nextTerm`.
 - Produces: `GET /recommendations/next-term` → `NextTermRecommendations` (chỉ SV; NV → 403 `AUTH_FORBIDDEN_ROLE`).
 
-- [ ] **Step 1: Viết test e2e (sẽ hỏng)** — `apps/api/test/recommendations.e2e-spec.ts`
+- [x] **Step 1: Viết test e2e (sẽ hỏng)** — `apps/api/test/recommendations.e2e-spec.ts`
 
 ```ts
 import { INestApplication } from '@nestjs/common';
@@ -1927,12 +1927,12 @@ describe('GET /recommendations/next-term (TM-02) – quyền', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận hỏng**
+- [x] **Step 2: Chạy test, xác nhận hỏng**
 
 Run: `pnpm --filter @dt06/api test:e2e -- recommendations`
 Expected: FAIL (`Nest could not find RecommendationsService element` hoặc 404).
 
-- [ ] **Step 3: Controller và module**
+- [x] **Step 3: Controller và module**
 
 `apps/api/src/recommendations/recommendations.controller.ts`:
 
@@ -1975,12 +1975,12 @@ export class RecommendationsModule {}
 
 `apps/api/src/app.module.ts`: import `RecommendationsModule` và thêm vào `imports` sau `HistoryLookupModule`.
 
-- [ ] **Step 4: Chạy test**
+- [x] **Step 4: Chạy test**
 
 Run: `pnpm --filter @dt06/api test:e2e -- recommendations`
 Expected: 3 passed.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/recommendations apps/api/src/app.module.ts apps/api/test/recommendations.e2e-spec.ts
@@ -2001,7 +2001,7 @@ git commit -m "feat(api): expose next-term suggestions to students"
 - Consumes: `GET /recommendations/next-term`; `renderAction(item: TitleSearchItem)` sẵn có trong `StudentSearchPage` (mở modal gửi yêu cầu / xếp hàng).
 - Produces: `NextTermBlock({ reloadKey, renderAction })`; `SearchPageProps.intro?: ReactNode` (chỉ hiện khi ô tìm kiếm trống).
 
-- [ ] **Step 1: Viết test component (sẽ hỏng)** — `apps/web/src/components/student/NextTermBlock.spec.tsx`
+- [x] **Step 1: Viết test component (sẽ hỏng)** — `apps/web/src/components/student/NextTermBlock.spec.tsx`
 
 ```tsx
 import { render, screen, within } from '@testing-library/react';
@@ -2087,12 +2087,12 @@ describe('NextTermBlock (TM-02)', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận hỏng**
+- [x] **Step 2: Chạy test, xác nhận hỏng**
 
 Run: `pnpm --filter @dt06/web test -- NextTermBlock`
 Expected: FAIL, `Failed to resolve import "./NextTermBlock"`.
 
-- [ ] **Step 3: Viết `apps/web/src/components/student/NextTermBlock.tsx`**
+- [x] **Step 3: Viết `apps/web/src/components/student/NextTermBlock.tsx`**
 
 ```tsx
 import { useEffect, useState, type ReactNode } from 'react';
@@ -2204,12 +2204,12 @@ export function NextTermBlock({ reloadKey, renderAction }: NextTermBlockProps) {
 }
 ```
 
-- [ ] **Step 4: Chạy test component**
+- [x] **Step 4: Chạy test component**
 
 Run: `pnpm --filter @dt06/web test -- NextTermBlock`
 Expected: 3 passed.
 
-- [ ] **Step 5: Slot `intro` trong `SearchPage.tsx`**
+- [x] **Step 5: Slot `intro` trong `SearchPage.tsx`**
 
 Thêm vào `SearchPageProps`:
 
@@ -2224,7 +2224,7 @@ Thêm vào `SearchPageProps`:
       {!query && intro}
 ```
 
-- [ ] **Step 6: Gắn vào `StudentSearchPage.tsx`**
+- [x] **Step 6: Gắn vào `StudentSearchPage.tsx`**
 
 ```tsx
 import { NextTermBlock } from '../../components/student/NextTermBlock';
@@ -2243,7 +2243,7 @@ import { NextTermBlock } from '../../components/student/NextTermBlock';
   );
 ```
 
-- [ ] **Step 7: Cập nhật mock trong `StudentSearchPage.spec.tsx`**
+- [x] **Step 7: Cập nhật mock trong `StudentSearchPage.spec.tsx`**
 
 Trong `renderPage()`, thay `get.mockImplementation` bằng:
 
@@ -2264,14 +2264,14 @@ Thêm test:
   });
 ```
 
-- [ ] **Step 8: Chạy toàn bộ**
+- [x] **Step 8: Chạy toàn bộ**
 
 Run: `pnpm lint && pnpm test && pnpm --filter @dt06/api test:db && pnpm build`
 Expected: xanh hết (các test StudentSearchPage cũ vẫn đúng).
 
 - [ ] **Step 9: Kiểm tra bằng mắt** — `pnpm dev`, nhờ chủ tài khoản đăng nhập `sv.d@dt06.test` ở `/student`: thấy 2 nhóm "Giải tích 2", "Nhập môn trí tuệ nhân tạo"; dòng Xác suất có "Nên ôn" và lý do "điểm 5,0"; "Bài tập Giải tích 2" ghi "Hết bản cứng · Có bản mềm"; bấm "Gửi yêu cầu" trên GT2 → toast, GT2 biến khỏi khối. Đăng nhập `sv.a@dt06.test` → "Chưa có lộ trình kỳ tới". Gõ "giai tich" → khối ẩn, chỉ còn kết quả.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add apps/web/src/components/student apps/web/src/pages/student/SearchPage.tsx apps/web/src/pages/student/StudentSearchPage.tsx apps/web/src/pages/student/StudentSearchPage.spec.tsx
@@ -2282,7 +2282,7 @@ git commit -m "feat(web): show next-term suggestions on the student home page (T
 
 ### Task 7: Hoàn tất #26 và bàn giao Luồng 2
 
-- [ ] **Step 1: Đồng bộ và chạy lại**
+- [x] **Step 1: Đồng bộ và chạy lại**
 
 ```bash
 git pull origin dev
