@@ -83,6 +83,8 @@ model User {
   missedCount Int       @default(0) @map("missed_count")
   /// Ngành đang học (khung chương trình); NULL = chưa gán ngành, bản đồ dùng các môn chung.
   majorId     String?   @map("major_id") @db.Uuid
+  /// Kỳ hiện tại trong khung ngành, 0–9.
+  currentSemester Int?  @map("current_semester")
   /// Thời điểm Admin khoá tài khoản; NULL = đang hoạt động.
   disabledAt  DateTime? @map("disabled_at") @db.Timestamptz(6)
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -107,6 +109,10 @@ model Title {
   author      String?
   /// GĐ2 – link bản mềm bên ngoài (BR-14); hệ thống không lưu nội dung.
   softCopyUrl String?  @map("soft_copy_url")
+  /// Tóm tắt; NULL = chưa có (AI viết khi có SV hỏi lần đầu).
+  summary          String?
+  summaryAiDrafted Boolean   @default(false) @map("summary_ai_drafted")
+  summaryUpdatedAt DateTime? @map("summary_updated_at") @db.Timestamptz(6)
   /// lower(unaccent(name)), do trigger titles_name_search điền – phục vụ tìm có/không dấu (SV-01).
   nameSearch  String   @default("") @map("name_search")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)

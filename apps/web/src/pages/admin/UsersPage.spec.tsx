@@ -10,8 +10,8 @@ vi.mock('../../lib/api', () => ({ api: { get, post, patch }, getErrorMessage: ()
 
 const list: AdminUserList = {
   items: [
-    { id: 'u1', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001', major: { code: 'SE', name: 'Kỹ thuật phần mềm' }, disabled: false, createdAt: '2026-12-01T00:00:00Z' },
-    { id: 'u2', email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null, major: null, disabled: true, createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'u1', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001', major: { code: 'SE', name: 'Kỹ thuật phần mềm' }, currentSemester: null, disabled: false, createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'u2', email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null, major: null, currentSemester: null, disabled: true, createdAt: '2026-12-01T00:00:00Z' },
   ],
   total: 2, page: 1, pageSize: 20,
 };

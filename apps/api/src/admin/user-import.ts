@@ -12,7 +12,7 @@ export function parseUserCsv(text: string): ImportRow[] {
     const cells = splitCsvLine(line);
     if (cells.length !== USER_CSV_HEADER.length) throw new Error(`Dòng ${i + 1}: cần ${USER_CSV_HEADER.length} cột, có ${cells.length}`);
     const [email, fullName, role, studentCode, majorCode] = cells;
-    rows.push({ line: i + 1, email: email.toLowerCase(), fullName, role: role.toUpperCase(), studentCode, majorCode, errors: [] });
+    rows.push({ line: i + 1, email: email.toLowerCase(), fullName, role: role.toUpperCase(), studentCode, majorCode, currentSemester: '', errors: [] });
   });
   if (rows.length === 0) throw new Error('File không có dòng dữ liệu nào');
   if (rows.length > USER_IMPORT_MAX_ROWS) throw new Error(`Mỗi lần nhập tối đa ${USER_IMPORT_MAX_ROWS} dòng`);

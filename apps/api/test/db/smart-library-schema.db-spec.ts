@@ -84,6 +84,11 @@ describe('GĐ2 – lược đồ dữ liệu nền (CSDL thật)', () => {
     expect(prerequisite).toMatchObject({ minScore: 4, alternativeGroup: null });
   });
 
+  it('rejects a current semester outside 0–9', async () => {
+    const sv = await createStudent(prisma);
+    await expect(prisma.user.update({ where: { id: sv.id }, data: { currentSemester: 10 } })).rejects.toThrow(/users_current_semester_range/);
+  });
+
   it('accepts the AD role and a disabled date on users', async () => {
     const admin = await prisma.user.create({
       data: { id: randomUUID(), email: `ad-${randomUUID().slice(0, 6)}@dt06.test`, fullName: 'Admin', role: 'AD', disabledAt: new Date('2026-12-05') },

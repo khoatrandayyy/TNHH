@@ -5,8 +5,8 @@ const H = 'email,ho_ten,vai_tro,ma_sv,nganh';
 it('reads rows with quotes, BOM, CRLF and blank lines; trims and lower-cases emails', () => {
   const rows = parseUserCsv(`\uFEFF${H}\r\n SV.A@dt06.test ,"Nguyễn, Văn A",sv,SE001,SE\r\n\r\nnv.b@dt06.test,Lê B,NV,,\r\n`);
   expect(rows).toEqual([
-    { line: 2, email: 'sv.a@dt06.test', fullName: 'Nguyễn, Văn A', role: 'SV', studentCode: 'SE001', majorCode: 'SE', errors: [] },
-    { line: 4, email: 'nv.b@dt06.test', fullName: 'Lê B', role: 'NV', studentCode: '', majorCode: '', errors: [] },
+    { line: 2, email: 'sv.a@dt06.test', fullName: 'Nguyễn, Văn A', role: 'SV', studentCode: 'SE001', majorCode: 'SE', currentSemester: '', errors: [] },
+    { line: 4, email: 'nv.b@dt06.test', fullName: 'Lê B', role: 'NV', studentCode: '', majorCode: '', currentSemester: '', errors: [] },
   ]);
 });
 

@@ -21,7 +21,7 @@ const codeTaken = () => new AppException(HttpStatus.CONFLICT, ErrorCode.USER_STU
 
 const SELECT = {
   id: true, email: true, fullName: true, role: true, studentCode: true, disabledAt: true, createdAt: true,
-  major: { select: { code: true, name: true } },
+  major: { select: { code: true, name: true } }, currentSemester: true,
 } satisfies Prisma.UserSelect;
 type Row = Prisma.UserGetPayload<{ select: typeof SELECT }>;
 const toRow = ({ disabledAt, createdAt, ...u }: Row): AdminUserRow => ({ ...u, disabled: disabledAt !== null, createdAt: createdAt.toISOString() });
