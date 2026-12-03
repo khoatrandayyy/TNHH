@@ -82,13 +82,14 @@ Copy-Item .env.backup.example .env.backup
 | `API_PORT` | Cổng API (mặc định `3000`) |
 | `WEB_ORIGIN` | Địa chỉ web được phép gọi API (CORS), mặc định `http://localhost:5173` |
 | `SUPABASE_URL` | Địa chỉ dự án Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | Khóa bí mật: dùng cho script seed tạo tài khoản |
+| `SUPABASE_SERVICE_ROLE_KEY` | Khóa bí mật: dùng cho script seed và cho API khi Quản trị viên tạo / khoá tài khoản |
 | `SUPABASE_JWT_SECRET` | Chỉ cho dự án còn dùng khóa HS256 kiểu cũ (xem bảng trên) |
 | `DATABASE_URL` | Kết nối Postgres qua *transaction pooler* (cổng **6543**) cho ứng dụng. **Bắt buộc** có `?pgbouncer=true&connection_limit=5` ở cuối |
 | `DIRECT_URL` | Kết nối qua *session pooler* (cổng **5432**) cho migrate |
 | `SMTP_HOST`, `SMTP_PORT` | Mailpit: `localhost`, `1025` |
 | `MAIL_FROM` | Tên/địa chỉ người gửi email |
-| `SEED_DEFAULT_PASSWORD` | Mật khẩu chung của 4 tài khoản mẫu (tối thiểu 6 ký tự, cả nhóm dùng chung một giá trị) |
+| `WEB_URL` | Địa chỉ web dùng trong link đặt mật khẩu, mặc định `http://localhost:5173` |
+| `SEED_DEFAULT_PASSWORD` | Mật khẩu chung của các tài khoản mẫu (tối thiểu 6 ký tự, cả nhóm dùng chung một giá trị) |
 | `SEED_BENCHMARK` | `1` = sinh thêm ~10.000 bản sao khi seed |
 | `VITE_API_URL` | Địa chỉ API cho web: `http://localhost:3000` |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Dùng ở trình duyệt để đăng nhập (công khai, được RLS bảo vệ) |
@@ -146,9 +147,25 @@ Dừng `pnpm dev` (Ctrl+C) → chạy `pnpm dev:backup` → đăng nhập lại.
 | Sinh viên A | `sv.a@dt06.test` | SV001 | giá trị `SEED_DEFAULT_PASSWORD` |
 | Sinh viên B | `sv.b@dt06.test` | SV002 | 〃 |
 | Sinh viên C | `sv.c@dt06.test` | SV003 | 〃 |
+| Sinh viên D | `sv.d@dt06.test` | SV004 | 〃 |
 | Nhân viên thư viện | `nv.1@dt06.test` | – | 〃 |
+| Quản trị viên | `admin@dt06.test` | – | 〃 |
 
-SV đăng nhập vào `/student`, NV vào `/staff`. Không có trang đăng ký. Vai trò lấy từ bảng `users` (không lấy từ token).
+SV đăng nhập vào `/student`, NV vào `/staff`, Quản trị viên vào `/admin`. Không có trang đăng ký. Vai trò lấy từ bảng `users` (không lấy từ token).
+
+### Tài khoản và link đặt mật khẩu
+
+Quản trị viên tạo tài khoản ở `/admin/users`; người dùng đặt mật khẩu qua link gửi email, quên thì chọn "Quên mật khẩu?" ở trang đăng nhập.
+
+- Mỗi dự án Supabase cần thêm `<WEB_URL>/set-password` vào **Authentication → URL Configuration → Redirect URLs**, nếu không link sẽ đưa về địa chỉ mặc định của dự án.
+- Thư đi vào Mailpit (http://localhost:8025) cho đến khi cấu hình SMTP thật qua `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`.
+- Nhập CSV (UTF-8, tối đa 500 dòng), `vai_tro` là `SV` hoặc `NV`, `nganh` là mã ngành hoặc để trống:
+  ```csv
+  email,ho_ten,vai_tro,ma_sv,nganh
+  sv.moi@dt06.test,Nguyễn Văn Mới,SV,SV101,SE
+  nv.moi@dt06.test,Trần Thị Thư,NV,,
+  ```
+- Nếu ghi hồ sơ lỗi giữa chừng, có thể còn lại tài khoản trong Supabase Auth mà không có dòng trong `users`; khi đó email bị báo đã tồn tại. Xoá tài khoản đó ở **Authentication → Users** rồi nhập lại.
 
 ## 7. Chế độ demo (NFR-06)
 
@@ -185,7 +202,7 @@ Các tham số khác (`demoHoldDurationMinutes`, `maxWaitingRequests`, …) sử
 - Cuối mỗi giai đoạn (#18) trưởng nhóm merge `dev` → `main` bằng `--no-ff`.
 - Đổi `schema.prisma` → tạo migration bằng `pnpm db:migrate:dev`, commit cả thư mục `migrations/`; người khác chỉ cần `pnpm db:migrate` (+ `:backup`).
 - Code nghiệp vụ gửi thông báo **qua `NOTIFICATIONS_PORT`** (`apps/api/src/notifications`), không gọi thẳng email/Realtime.
-- Endpoint chỉ cho NV: thêm `@Roles('NV')`. Dữ liệu của SV: gọi `assertSelfOrStaff(user, id)`. Route không cần đăng nhập: `@Public()`.
+- Endpoint chỉ cho NV: thêm `@Roles('NV')` (Quản trị viên: `@Roles('AD')`). Dữ liệu của SV: gọi `assertSelfOrStaff(user, id)`. Route không cần đăng nhập: `@Public()`.
 
 ## 9. Lỗi thường gặp
 

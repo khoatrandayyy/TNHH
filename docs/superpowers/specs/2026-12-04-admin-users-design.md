@@ -33,7 +33,7 @@ Hệ thống không cho tự đăng ký, nên cần một tác nhân **Quản tr
 ## Thay đổi dữ liệu (chỉ thêm)
 - Enum `UserRole` thêm `AD`. `@dt06/shared` thêm `UserRole.AD`, nhãn "Quản trị viên".
 - `users.disabled_at` (TIMESTAMPTZ, NULL = đang hoạt động).
-- Nhật ký: ghi `audit_logs` với `entityType = "User"`, `action` = `Create`, `Import`, `Update`, `Disable`, `Enable`, `SendPasswordLink`, `actorType = USER`, `actorId` = id của Admin (enum `ActorType` hiện có đủ, không cần sửa).
+- Nhật ký: ghi `audit_logs` với `entityType = "User"`, `action` = `USER_CREATED`, `USER_IMPORTED`, `USER_UPDATED`, `USER_DISABLED`, `USER_ENABLED`, `PASSWORD_LINK_SENT`, `actorType = USER`, `actorId` = id của Admin (enum `ActorType` hiện có đủ, không cần sửa).
 
 ## Luồng chính
 **Tạo tài khoản (AD-02, AD-03):** API kiểm tra dữ liệu → `auth.admin.createUser` (email đã xác nhận, không đặt mật khẩu) với cùng UUID cho bảng `users` → tạo hồ sơ `users` → `auth.admin.generateLink({ type: 'recovery', redirectTo: WEB_URL/set-password })` → gửi email bằng `MailService` qua SMTP. Gửi mail lỗi thì tài khoản vẫn giữ, Admin thấy cảnh báo và bấm gửi lại.

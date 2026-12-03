@@ -58,8 +58,9 @@ Hội đồng thấy được một luồng trọn vẹn, không lỗ hổng log
 | Sinh viên (SV) | Tìm học liệu, gửi/hủy yêu cầu, xem vị trí hàng chờ, nhận thông báo. |
 | Nhân viên thư viện (NV) | Giữ bản, bàn giao, nhận trả, đối chiếu, tra lịch sử, quản lý danh mục tối giản. |
 | Hệ thống (HT) | Tác nhân thời gian: tự hết hạn giữ, chuyển lượt, gửi thông báo và nhắc hạn. |
+| Quản trị viên (AD) | Tạo, nhập CSV, sửa, khoá / mở khoá tài khoản SV và NV; gửi link đặt mật khẩu. Không làm nghiệp vụ mượn trả. |
 
-Tài khoản SV và NV được nạp sẵn (dữ liệu mẫu); đăng nhập bằng tài khoản/mật khẩu nội bộ.
+Không có tự đăng ký. Quản trị viên tạo tài khoản (từng người hoặc nhập CSV); người dùng tự đặt mật khẩu qua link gửi email và dùng "Quên mật khẩu" khi cần. Đăng nhập bằng email và mật khẩu. Quản trị viên đầu tiên được tạo bằng dữ liệu mẫu; giao diện không tạo hay đổi vai trò thành Quản trị viên.
 
 ---
 
@@ -203,6 +204,45 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 
 **HT-03 · Nhắc hạn (S)** — Theo BR-13.
 
+### 6.4 Quản trị viên và tài khoản
+
+**AD-01 · Xem danh sách người dùng (M)**
+*Là AD, tôi muốn tìm và lọc tài khoản để biết ai đang dùng hệ thống.*
+- Tìm theo họ tên (có/không dấu), email hoặc mã SV; lọc theo vai trò, ngành, trạng thái; phân trang 20 dòng.
+- Chỉ AD gọi được; SV và NV bị từ chối (403).
+
+**AD-02 · Tạo một tài khoản (M)**
+*Là AD, tôi muốn tạo tài khoản SV hoặc NV để họ đăng nhập được.*
+- SV bắt buộc có mã SV; email và mã SV không trùng, trùng thì báo rõ và không ghi gì.
+- Tạo xong, hệ thống gửi link đặt mật khẩu; AD không đặt và không thấy mật khẩu.
+- Gửi thư lỗi thì tài khoản vẫn được giữ và AD thấy cảnh báo để gửi lại.
+
+**AD-03 · Nhập tài khoản từ CSV (M)**
+*Là AD, tôi muốn nhập danh sách từ file để không phải tạo từng người.*
+- Cột `email,ho_ten,vai_tro,ma_sv,nganh`, UTF-8, tối đa 500 dòng.
+- Xem trước báo lỗi từng dòng; còn lỗi thì không cho xác nhận.
+- Dòng có email đã tồn tại thì bỏ qua, nên tải lại cùng file không tạo trùng; kết quả được báo theo từng dòng.
+
+**AD-04 · Sửa thông tin (M)** — Sửa họ tên, mã SV, ngành. Không đổi email, vai trò.
+
+**AD-05 · Khoá / mở khoá (M)**
+*Là AD, tôi muốn khoá tài khoản để người đó không dùng được hệ thống.*
+- Tài khoản bị khoá không đăng nhập được; phiên đang mở bị từ chối với "Tài khoản đã bị khoá, vui lòng liên hệ thư viện".
+- AD không tự khoá chính mình. Không xoá tài khoản (giữ lịch sử mượn). Mở khoá thì dùng lại bình thường.
+
+**AD-06 · Gửi lại link đặt mật khẩu (M)** — Chỉ với tài khoản đang hoạt động.
+
+**TK-01 · Quên mật khẩu (M)**
+*Là người dùng, tôi muốn nhận link đặt lại mật khẩu khi quên.*
+- Trang đăng nhập có "Quên mật khẩu?"; nhập email thì luôn thấy cùng một câu trả lời, dù email có tài khoản hay không.
+- Tài khoản bị khoá không được gửi; mỗi email tối đa một thư mỗi phút.
+
+**TK-02 · Đặt mật khẩu từ link (M)**
+- Mật khẩu tối thiểu 8 ký tự, nhập hai lần phải khớp.
+- Link hết hạn hoặc đã dùng thì trang báo rõ và chỉ về "Quên mật khẩu?".
+
+Mọi thao tác tạo, nhập, sửa, khoá, mở khoá, gửi lại link của AD được ghi nhật ký.
+
 ---
 
 ## 7. Yêu cầu phi chức năng
@@ -210,7 +250,7 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 | Mã | Yêu cầu |
 |---|---|
 | NFR-01 | Ứng dụng web, chạy trên Chrome/Edge/Firefox bản hiện hành, màn hình máy tính. |
-| NFR-02 | Phân quyền theo vai trò SV / NV; SV chỉ xem dữ liệu của mình. Mật khẩu lưu dạng băm. |
+| NFR-02 | Phân quyền theo vai trò SV / NV / AD; SV chỉ xem dữ liệu của mình. Mật khẩu lưu dạng băm. |
 | NFR-03 | Tính toàn vẹn: BR-01 đúng cả khi hai NV thao tác đồng thời (dùng giao dịch/khóa ở tầng dữ liệu). |
 | NFR-04 | Tìm kiếm và các màn hình chính phản hồi dưới 2 giây với ~10.000 bản sao. |
 | NFR-05 | Giao diện tiếng Việt; thời gian hiển thị theo giờ Việt Nam. |
@@ -249,7 +289,7 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 
 ## 10. Phạm vi MVP
 
-- **Bắt buộc (M):** SV-01…05, NV-01…05, HT-01, HT-02, toàn bộ BR trừ BR-13, NFR-01…06.
+- **Bắt buộc (M):** SV-01…05, NV-01…05, HT-01, HT-02, AD-01…06, TK-01, TK-02, toàn bộ BR trừ BR-13, NFR-01…06.
 - **Nên có (S):** SV-06, HT-03, BR-13 (nhắc hạn); NV-06 (danh mục tối giản — nếu bỏ thì dùng dữ liệu nạp sẵn).
 - **Để sau:** gia hạn, phí phạt / khóa khi bỏ lỡ nhiều lần (đã có dữ liệu số lần bỏ lỡ), SMS/Zalo, SSO, ứng dụng di động.
 
