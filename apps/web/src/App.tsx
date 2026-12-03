@@ -11,6 +11,7 @@ import { HandoverPage } from './pages/staff/HandoverPage';
 import { PendingHoldsPage } from './pages/staff/PendingHoldsPage';
 import { ReturnsPage } from './pages/staff/ReturnsPage';
 import { MyRequestsPage } from './pages/student/MyRequestsPage';
+import { NotificationsPage } from './pages/student/NotificationsPage';
 import { StudentSearchPage } from './pages/student/StudentSearchPage';
 import { StudentProfilePage } from './pages/student/StudentProfilePage';
 import { SystemStatusPage } from './pages/SystemStatusPage';
@@ -37,7 +38,15 @@ export function App() {
               <Route
                 key={item.path}
                 path={item.path}
-                element={item.path === 'requests' ? <MyRequestsPage /> : <PlaceholderPage item={item} />}
+                element={
+                  item.path === 'requests' ? (
+                    <MyRequestsPage />
+                  ) : item.path === 'notifications' ? (
+                    <NotificationsPage />
+                  ) : (
+                    <PlaceholderPage item={item} />
+                  )
+                }
               />
             ) : (
               <Route key="index" index element={<StudentSearchPage />} />
