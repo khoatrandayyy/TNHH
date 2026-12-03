@@ -46,6 +46,21 @@ export class SystemConfigService {
     return num(c.demoMode === true ? c.demoLoanReminderBeforeMinutes : c.loanReminderBeforeMinutes);
   }
 
+  /** Chu kỳ nhắc lại sau hạn trả (phút): theo chế độ demo nếu bật (BR-20). */
+  async overdueReminderIntervalMinutes(config?: SystemConfig): Promise<number> {
+    const c = config ?? (await this.getAll());
+    return num(c.demoMode === true ? c.demoOverdueReminderIntervalMinutes : c.overdueReminderIntervalMinutes);
+  }
+
+  /** Ngưỡng số lần trả trễ và thời gian khóa gửi yêu cầu (BR-21). */
+  async lateReturnBlock(config?: SystemConfig): Promise<{ threshold: number; blockMinutes: number }> {
+    const c = config ?? (await this.getAll());
+    return {
+      threshold: num(c.lateReturnBlockThreshold),
+      blockMinutes: num(c.demoMode === true ? c.demoLateReturnBlockMinutes : c.lateReturnBlockMinutes),
+    };
+  }
+
   /** Hạn mức BR-08. */
   async requestLimits(config?: SystemConfig): Promise<{ maxActiveHoldsAndLoans: number; maxWaitingRequests: number }> {
     const c = config ?? (await this.getAll());

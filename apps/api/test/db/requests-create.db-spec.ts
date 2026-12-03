@@ -99,6 +99,61 @@ describe('SV-02 – gửi yêu cầu & hàng chờ FIFO (CSDL thật)', () => {
     expect(await errorCode(service.create(a, (await createTitle(prisma, 'X2', 'X 2', 0)).id))).toBe('REQUEST_LIMIT_WAITING');
   });
 
+  /** Tạo một lượt mượn cho SV: đang mượn (hạn `dueAt`) hoặc đã trả lúc `returnedAt` (trễ hay không theo `late`). */
+  async function makeLoan(
+    user: AuthUser,
+    code: string,
+    opts: { dueAt: Date; returnedAt?: Date; late?: boolean },
+  ): Promise<void> {
+    const t = await createTitle(prisma, code, `Sách ${code}`, 1);
+    const copy = await prisma.copy.findFirstOrThrow({ where: { titleId: t.id } });
+    if (!opts.returnedAt) await prisma.copy.update({ where: { id: copy.id }, data: { status: 'DangMuon' } });
+    const req = await prisma.borrowRequest.create({ data: { userId: user.id, titleId: t.id, status: 'DaNhan', copyId: copy.id } });
+    await prisma.loan.create({
+      data: {
+        requestId: req.id,
+        copyId: copy.id,
+        userId: user.id,
+        dueAt: opts.dueAt,
+        ...(opts.returnedAt ? { status: 'DaTra', returnedAt: opts.returnedAt, isOverdue: opts.late ?? false } : {}),
+      },
+    });
+  }
+
+  it('blocks new requests while a loan is past its due date (BR-21)', async () => {
+    await makeLoan(a, 'OD', { dueAt: new Date(Date.now() - 60_000) });
+    const gt = await createTitle(prisma, 'GT', 'Giải tích', 1);
+    expect(await errorCode(service.create(a, gt.id))).toBe('REQUEST_BLOCKED_OVERDUE');
+    // SV khác không bị ảnh hưởng.
+    await expect(service.create(b, gt.id)).resolves.toBeDefined();
+  });
+
+  it('blocks for 7 days after the 3rd late return, then lets the student request again (BR-21)', async () => {
+    const day = 864e5;
+    const now = Date.now();
+    await makeLoan(a, 'L1', { dueAt: new Date(now - 30 * day), returnedAt: new Date(now - 29 * day), late: true });
+    await makeLoan(a, 'L2', { dueAt: new Date(now - 20 * day), returnedAt: new Date(now - 19 * day), late: true });
+    await makeLoan(a, 'OK', { dueAt: new Date(now - 10 * day), returnedAt: new Date(now - 11 * day), late: false });
+    const gt = await createTitle(prisma, 'GT', 'Giải tích', 3);
+    // Mới 2 lần trễ → chưa chặn.
+    await expect(service.create(a, gt.id)).resolves.toBeDefined();
+
+    await makeLoan(a, 'L3', { dueAt: new Date(now - 3 * day), returnedAt: new Date(now - 2 * day), late: true });
+    const gt2 = await createTitle(prisma, 'GT2', 'Giải tích 2', 1);
+    expect(await errorCode(service.create(a, gt2.id))).toBe('REQUEST_BLOCKED_LATE_RETURNS');
+
+    // Lần trễ gần nhất đã qua hơn 7 ngày → hết khóa.
+    await prisma.loan.updateMany({ where: { userId: a.id, isOverdue: true }, data: { returnedAt: new Date(now - 8 * day) } });
+    await expect(service.create(a, gt2.id)).resolves.toBeDefined();
+  });
+
+  it('late-return threshold and block time come from system_configs (BR-21)', async () => {
+    await prisma.systemConfig.create({ data: { key: 'lateReturnBlockThreshold', value: 1 } });
+    await makeLoan(a, 'L1', { dueAt: new Date(Date.now() - 2 * 864e5), returnedAt: new Date(Date.now() - 864e5), late: true });
+    const gt = await createTitle(prisma, 'GT', 'Giải tích', 1);
+    expect(await errorCode(service.create(a, gt.id))).toBe('REQUEST_BLOCKED_LATE_RETURNS');
+  });
+
   it('404 for an unknown title', async () => {
     expect(await errorCode(service.create(a, '00000000-0000-4000-8000-000000000000'))).toBe('TITLE_NOT_FOUND');
   });

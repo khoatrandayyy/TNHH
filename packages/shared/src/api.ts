@@ -209,6 +209,14 @@ export interface OverdueLoanItem {
   student: StaffStudentRef;
   dueAt: string;
   overdueDays: number;
+  /** Lần nhắc trả gần nhất sau hạn (tự động hoặc NV bấm), null nếu chưa nhắc (BR-20). */
+  lastRemindedAt: string | null;
+}
+
+/** POST /history/loans/:id/remind – NV nhắc SV trả sách quá hạn (BR-20). */
+export interface RemindOverdueResult {
+  loanId: string;
+  remindedAt: string;
 }
 
 /** GET /history/reconciliation?from=&to= (NV-04). */
