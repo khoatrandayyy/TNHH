@@ -1,3 +1,4 @@
+import './recovery-link'; // phải nạp trước khi tạo client
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;

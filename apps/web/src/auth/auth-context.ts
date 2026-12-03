@@ -17,6 +17,10 @@ export interface AuthContextValue {
   profile: AuthProfile | null;
   signIn: (email: string, password: string) => Promise<AuthProfile>;
   signOut: () => Promise<void>;
+  /** TK-02: đang vào bằng link đặt mật khẩu. */
+  recovering?: boolean;
+  /** Đã đặt xong mật khẩu. */
+  finishRecovery?: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

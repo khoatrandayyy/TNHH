@@ -9,6 +9,7 @@ import { UsersPage } from './pages/admin/UsersPage';
 import { HomeRedirect } from './pages/HomeRedirect';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { SetPasswordPage } from './pages/SetPasswordPage';
 import { CatalogPage } from './pages/staff/CatalogPage';
 import { HandoverPage } from './pages/staff/HandoverPage';
 import { HistoryLookupPage } from './pages/staff/HistoryLookupPage';
@@ -38,6 +39,7 @@ export function App() {
     <Routes>
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/set-password" element={<SetPasswordPage />} />
       <Route path="/status" element={<SystemStatusPage />} />
 
       <Route element={<ProtectedRoute role="SV" />}>
