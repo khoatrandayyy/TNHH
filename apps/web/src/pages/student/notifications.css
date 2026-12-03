@@ -1,0 +1,57 @@
+/* SV-04 Thông báo – Stitch 06-sv04 / m4-sv04. */
+.notice-list {
+  max-width: 760px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #acbcbf;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.notice-list > li + li {
+  border-top: 1px solid #acbcbf;
+}
+.notice-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 20px;
+}
+.notice-item[data-unread='true'] {
+  background: #dcebf5;
+}
+.notice-item__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 9px;
+  border-radius: 50%;
+}
+.notice-item[data-unread='true'] .notice-item__dot {
+  background: #f2a541;
+}
+.notice-item__icon {
+  flex: none;
+  margin-top: 2px;
+  font-size: 18px;
+}
+.notice-item__body {
+  flex: 1;
+  min-width: 0;
+}
+.notice-item__title.ant-typography {
+  font-size: 16px;
+  color: #243c4c;
+  overflow-wrap: anywhere;
+}
+.notice-item__time {
+  flex: none;
+  color: #2e6f96;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.notice-item__text {
+  margin: 4px 0 10px;
+  color: #2e6f96;
+}

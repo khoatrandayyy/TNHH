@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './auth/ProtectedRoute';
-import { STAFF_NAV, STUDENT_NAV } from './layouts/nav';
+import { STAFF_NAV, STUDENT_NOTIFICATIONS_PATH } from './layouts/nav';
 import { StaffLayout } from './layouts/StaffLayout';
 import { StudentLayout } from './layouts/StudentLayout';
 import { HomeRedirect } from './pages/HomeRedirect';
@@ -38,26 +38,9 @@ export function App() {
 
       <Route element={<ProtectedRoute role="SV" />}>
         <Route path="/student" element={<StudentLayout />}>
-          {/* Trang thật của từng user story thay PlaceholderPage tại đây. */}
-          {STUDENT_NAV.map((item) =>
-            item.path ? (
-              <Route
-                key={item.path}
-                path={item.path}
-                element={
-                  item.path === 'requests' ? (
-                    <MyRequestsPage />
-                  ) : item.path === 'notifications' ? (
-                    <NotificationsPage />
-                  ) : (
-                    <PlaceholderPage item={item} />
-                  )
-                }
-              />
-            ) : (
-              <Route key="index" index element={<StudentSearchPage />} />
-            ),
-          )}
+          <Route index element={<StudentSearchPage />} />
+          <Route path="requests" element={<MyRequestsPage />} />
+          <Route path={STUDENT_NOTIFICATIONS_PATH} element={<NotificationsPage />} />
           <Route path="profile" element={<StudentProfilePage />} />
         </Route>
       </Route>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, DatePicker, Skeleton, Table, Tabs, Tag, Typography } from 'antd';
-import { AuditOutlined } from '@ant-design/icons';
+import { Button, DatePicker, Table, Tabs, Typography } from 'antd';
+import { AuditOutlined, WarningOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
 import {
   BORROW_REQUEST_STATUS_LABEL,
@@ -12,16 +12,24 @@ import {
   type StaffStudentRef,
 } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorBanner } from '../../components/ErrorBanner';
+import { ListSkeleton } from '../../components/ListSkeleton';
+import { animatedTableComponents } from '../../components/MotionList';
+import { StatusTag } from '../../components/StatusTag';
+import { useStaffCounts } from '../../layouts/staff-counts';
 import { PageHeader } from '../../components/PageHeader';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
 import { dayjs, formatDateTime } from '../../lib/time';
+import { status } from '../../theme/tokens';
+import './staff-pages.css';
 
 const studentText = (s: StaffStudentRef) => `${s.fullName} · ${s.studentCode ?? '—'}`;
 
 /** NV-04: đối chiếu lượt giữ kết thúc, bản chờ về kệ và lượt mượn quá hạn trả. Mặc định 24 giờ gần nhất. */
 export function ReconcilePage() {
   const notify = useNotify();
+  const { refresh } = useStaffCounts();
   const [range, setRange] = useState<[Dayjs, Dayjs]>(() => [dayjs().subtract(24, 'hour'), dayjs()]);
   const [report, setReport] = useState<ReconciliationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +51,7 @@ export function ReconcilePage() {
     try {
       const { data } = await api.post<ShelveResult>(`/history/copies/${item.copyId}/shelve`);
       notify.success({ title: `Đã cất ${data.barcode} về kệ`, description: `${item.title.name} · Sẵn sàng` });
+      refresh();
     } catch (err) {
       notify.error({ title: `Không cất được ${item.barcode} về kệ`, description: getErrorMessage(err) });
     } finally {
@@ -74,7 +83,7 @@ export function ReconcilePage() {
     return (
       <>
         {header}
-        <EmptyState icon={<AuditOutlined />} title="Không tải được dữ liệu đối chiếu" hint={error} action={<Button onClick={load}>Thử lại</Button>} />
+        <ErrorBanner message={`Không tải được dữ liệu đối chiếu. ${error}`} onRetry={load} />
       </>
     );
   }
@@ -82,7 +91,7 @@ export function ReconcilePage() {
     return (
       <>
         {header}
-        <Skeleton active paragraph={{ rows: 5 }} />
+        <ListSkeleton variant="row" rows={4} />
       </>
     );
   }
@@ -91,12 +100,15 @@ export function ReconcilePage() {
     <>
       {header}
       <Tabs
+        className="seg-tabs"
         items={[
           {
             key: 'reshelve',
             label: `Chờ về kệ (${report.reshelve.length})`,
             children: report.reshelve.length ? (
               <Table<ReshelveItem>
+                className="staff-table"
+                components={animatedTableComponents}
                 rowKey="copyId"
                 dataSource={report.reshelve}
                 pagination={false}
@@ -106,14 +118,21 @@ export function ReconcilePage() {
                   {
                     title: 'Lý do',
                     render: (_v, r) =>
-                      r.lastEnded ? `${BORROW_REQUEST_STATUS_LABEL[r.lastEnded.status]} · ${r.lastEnded.student.fullName}` : '—',
+                      r.lastEnded ? (
+                        <span className="reason">
+                          <WarningOutlined aria-hidden style={{ color: r.lastEnded.status === 'QuaHanNhan' ? status.warning.fg : status.neutral.fg }} />
+                          <span>{`${BORROW_REQUEST_STATUS_LABEL[r.lastEnded.status]} · ${r.lastEnded.student.fullName}`}</span>
+                        </span>
+                      ) : (
+                        '—'
+                      ),
                   },
-                  { title: 'Lúc', render: (_v, r) => (r.lastEnded ? formatDateTime(r.lastEnded.closedAt) : '—') },
+                  { title: 'Lúc', render: (_v, r) => <span className="num">{r.lastEnded ? formatDateTime(r.lastEnded.closedAt) : '—'}</span> },
                   {
                     title: '',
                     width: 160,
                     render: (_v, r) => (
-                      <Button loading={busy === r.copyId} disabled={busy !== null && busy !== r.copyId} onClick={() => void shelve(r)}>
+                      <Button shape="round" loading={busy === r.copyId} disabled={busy !== null && busy !== r.copyId} onClick={() => void shelve(r)}>
                         Đã cất về kệ
                       </Button>
                     ),
@@ -129,6 +148,7 @@ export function ReconcilePage() {
             label: `Giữ đã kết thúc (${report.endedHolds.length})`,
             children: report.endedHolds.length ? (
               <Table<EndedHoldItem>
+                className="staff-table"
                 rowKey="requestId"
                 dataSource={report.endedHolds}
                 pagination={false}
@@ -138,7 +158,9 @@ export function ReconcilePage() {
                   { title: 'Sinh viên', render: (_v, r) => studentText(r.student) },
                   {
                     title: 'Kết thúc',
-                    render: (_v, r) => <Tag color={r.status === 'QuaHanNhan' ? 'error' : undefined}>{BORROW_REQUEST_STATUS_LABEL[r.status]}</Tag>,
+                    render: (_v, r) => (
+                      <StatusTag kind={r.status === 'QuaHanNhan' ? 'warning' : 'neutral'}>{BORROW_REQUEST_STATUS_LABEL[r.status]}</StatusTag>
+                    ),
                   },
                   { title: 'Lúc', render: (_v, r) => formatDateTime(r.closedAt) },
                   { title: 'Hệ thống đã làm', render: (_v, r) => outcomeText(r.outcome) },
@@ -153,6 +175,7 @@ export function ReconcilePage() {
             label: `Quá hạn trả (${report.overdueLoans.length})`,
             children: report.overdueLoans.length ? (
               <Table<OverdueLoanItem>
+                className="staff-table"
                 rowKey="loanId"
                 dataSource={report.overdueLoans}
                 pagination={false}
@@ -161,7 +184,7 @@ export function ReconcilePage() {
                   { title: 'Đầu sách', render: (_v, r) => r.title.name },
                   { title: 'Người mượn', render: (_v, r) => studentText(r.student) },
                   { title: 'Hạn trả', render: (_v, r) => formatDateTime(r.dueAt) },
-                  { title: 'Trễ', render: (_v, r) => <Tag color="error">{r.overdueDays} ngày</Tag> },
+                  { title: 'Trễ', render: (_v, r) => <StatusTag kind="error">{r.overdueDays} ngày</StatusTag> },
                 ]}
               />
             ) : (

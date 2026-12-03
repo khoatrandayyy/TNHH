@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { m } from 'motion/react';
 import { Alert, Button, Form, Input, Typography } from 'antd';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/auth-context';
 import { FullPageSpin } from '../auth/FullPageSpin';
 import { homePathFor } from '../auth/roles';
 import { BrandMark } from '../components/BrandMark';
 import { SUPABASE_NOT_CONFIGURED, supabase } from '../lib/supabase';
-import { formatDateTime } from '../lib/time';
+import { color, motion } from '../theme/tokens';
 import './login.css';
 
 interface LoginForm {
@@ -21,12 +22,6 @@ export function LoginPage() {
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
 
   if (status === 'loading') return <FullPageSpin />;
   if (status === 'authenticated' && profile) return <Navigate to={homePathFor(profile.role)} replace />;
@@ -48,17 +43,21 @@ export function LoginPage() {
 
   return (
     <div className="login">
-      <aside className="login__brand on-navy">
+      <div className="login__glow login__glow--sky" aria-hidden="true" />
+      <div className="login__glow login__glow--warm" aria-hidden="true" />
+      <main className="login__col">
         <BrandMark inverse />
         <div>
-          <h2 className="login__tagline">Mượn học liệu, xếp hàng chờ, nhận báo khi đến lượt.</h2>
-          <p className="login__lede">Sinh viên và nhân viên thư viện dùng chung một cổng.</p>
+          <h2 className="login__tagline">Mượn sách, xếp hàng chờ dễ dàng.</h2>
+          <div className="login__rule" aria-hidden="true" />
         </div>
-        <span className="login__clock num">Giờ Việt Nam · {formatDateTime(now)}</span>
-      </aside>
 
-      <main className="login__panel">
-        <div className="login__form">
+        <m.div
+          className="login__card"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: motion.base, ease: motion.ease }}
+        >
           <Typography.Title level={1} style={{ fontSize: 28, margin: 0 }}>
             Đăng nhập
           </Typography.Title>
@@ -83,17 +82,15 @@ export function LoginPage() {
               <Input.Password autoComplete="current-password" />
             </Form.Item>
             {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} role="alert" />}
-            <Button type="primary" htmlType="submit" block loading={submitting}>
+            <Button type="primary" htmlType="submit" block loading={submitting} style={{ height: 48 }}>
               {submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
             </Button>
           </Form>
 
-          <Typography.Paragraph type="secondary" style={{ marginTop: 24, marginBottom: 0, fontSize: 14 }}>
+          <p className="login__help" style={{ color: color.textMuted }}>
             Tài khoản do thư viện cấp. Quên mật khẩu? Liên hệ quầy thư viện.
-            <br />
-            <Link to="/status">Kiểm tra tình trạng hệ thống</Link>
-          </Typography.Paragraph>
-        </div>
+          </p>
+        </m.div>
       </main>
     </div>
   );

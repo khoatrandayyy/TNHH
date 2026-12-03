@@ -1,17 +1,12 @@
 import { useState } from 'react';
 import { BellOutlined } from '@ant-design/icons';
-import { Badge, Button, Divider, Flex, Popover, Tooltip, Typography } from 'antd';
+import { Button, Divider, Flex, Popover, Tooltip, Typography } from 'antd';
+import { m } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { formatDateTime } from '../lib/time';
 import { useNotifications } from '../notifications/notifications-context';
-import { color, radius } from '../theme/tokens';
+import { color, motion, radius } from '../theme/tokens';
 
-const DOT_COLOR: Record<string, string> = {
-  HOLD_READY: color.info,
-  HOLD_REMINDER: color.warning,
-  LOAN_DUE_REMINDER: color.warning,
-  HOLD_EXPIRED: color.error,
-};
 
 /** Chuông thông báo ở thanh đầu cổng SV: badge số chưa đọc + popover 5 tin mới nhất (wireframe 6b). */
 export function NotificationBell() {
@@ -57,7 +52,7 @@ export function NotificationBell() {
                   cursor: 'pointer',
                   padding: '10px 12px',
                   borderRadius: radius.control,
-                  background: unread ? color.bgAlt : 'transparent',
+                  background: unread ? color.surfaceSky : 'transparent',
                 }}
               >
                 <Flex align="flex-start" gap={8}>
@@ -68,7 +63,7 @@ export function NotificationBell() {
                       marginTop: 6,
                       borderRadius: '50%',
                       flex: 'none',
-                      background: unread ? DOT_COLOR[n.type] ?? color.navy : 'transparent',
+                      background: unread ? color.cta : 'transparent',
                     }}
                   />
                   <div style={{ minWidth: 0, flex: 1 }}>
@@ -110,9 +105,43 @@ export function NotificationBell() {
       content={content}
     >
       <Tooltip title="Thông báo">
-        <Badge count={unreadCount} size="small" offset={[-4, 4]}>
-          <Button type="text" shape="circle" size="large" aria-label="Thông báo" icon={<BellOutlined style={{ fontSize: 20 }} />} />
-        </Badge>
+        <span className="on-navy" style={{ position: 'relative', display: 'inline-flex' }}>
+          <Button
+            type="text"
+            shape="circle"
+            size="large"
+            aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}
+            icon={<BellOutlined style={{ fontSize: 20, color: color.textInverse }} />}
+          />
+          {unreadCount > 0 && (
+            <m.span
+              key={unreadCount}
+              className="num"
+              aria-hidden="true"
+              initial={{ scale: 1 }}
+              animate={{ scale: [1, 1.2, 1] }}
+              transition={{ duration: motion.fast }}
+              style={{
+                position: 'absolute',
+                top: 2,
+                right: 0,
+                minWidth: 18,
+                height: 18,
+                padding: '0 5px',
+                borderRadius: 999,
+                background: color.cta,
+                color: color.text,
+                fontSize: 11,
+                fontWeight: 700,
+                lineHeight: '18px',
+                textAlign: 'center',
+                pointerEvents: 'none',
+              }}
+            >
+              {unreadCount}
+            </m.span>
+          )}
+        </span>
       </Tooltip>
     </Popover>
   );

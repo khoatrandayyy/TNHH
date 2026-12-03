@@ -1,19 +1,24 @@
 import { useEffect, useState } from 'react';
-import { App, Button, Descriptions, Tag, Typography } from 'antd';
+import { HourglassOutlined } from '@ant-design/icons';
+import { Button, Flex, Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import type { CreateRequestResult, RequestQuota, TitleSearchItem } from '@dt06/shared';
+import { ConfirmSheet } from '../../components/ConfirmSheet';
+import { StatusTag } from '../../components/StatusTag';
 import { NextTermBlock } from '../../components/student/NextTermBlock';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
 import { SearchPage } from './SearchPage';
 
+const hasFreeCopy = (item: TitleSearchItem) => item.availableCopies > item.waitingCount;
+
 /** SV-01 + SV-02: tìm học liệu và gửi yêu cầu / xếp hàng chờ ngay trên kết quả. */
 export function StudentSearchPage() {
-  const { modal } = App.useApp();
   const notify = useNotify();
   const navigate = useNavigate();
   const [reloadKey, setReloadKey] = useState(0);
   const [quota, setQuota] = useState<RequestQuota | null>(null);
+  const [pending, setPending] = useState<TitleSearchItem | null>(null);
 
   useEffect(() => {
     api
@@ -40,55 +45,29 @@ export function StudentSearchPage() {
     } catch (err) {
       notify.error({ title: 'Không gửi được yêu cầu', description: getErrorMessage(err) });
     } finally {
+      setPending(null);
       setReloadKey((k) => k + 1);
     }
   };
 
-  const confirm = (item: TitleSearchItem) => {
-    const hasCopy = item.availableCopies > item.waitingCount;
-    modal.confirm({
-      icon: null,
-      width: 460,
-      title: hasCopy ? `Gửi yêu cầu “${item.name}”?` : `Xếp hàng chờ “${item.name}”?`,
-      content: (
-        <>
-          <Typography.Paragraph type="secondary" style={{ marginTop: 8 }}>
-            {hasCopy
-              ? 'Thư viện sẽ chọn một bản để giữ cho bạn và báo qua ứng dụng và email khi xong.'
-              : `Hiện chưa có bản rảnh. Bạn sẽ đứng ở vị trí ${item.waitingCount + 1}. Khi có bản, thư viện giữ cho bạn và báo qua ứng dụng và email.`}
-          </Typography.Paragraph>
-          {quota && (
-            <Descriptions column={1} size="small" styles={{ label: { width: 170 } }}>
-              <Descriptions.Item label="Đang chờ sau khi gửi">
-                <span className="num">
-                  {quota.waiting + 1}/{quota.maxWaitingRequests}
-                </span>
-              </Descriptions.Item>
-            </Descriptions>
-          )}
-        </>
-      ),
-      okText: hasCopy ? 'Gửi yêu cầu' : 'Xếp hàng chờ',
-      cancelText: 'Để sau',
-      onOk: () => submit(item),
-    });
-  };
-
   const renderAction = (item: TitleSearchItem) => {
     const mine = item.mine;
-    if (mine?.borrowing) return <Tag>Bạn đang mượn</Tag>;
-    if (mine?.request?.status === 'DuocGiu') return <Tag color="processing">Đã có bản giữ cho bạn</Tag>;
-    if (mine?.request) return <Tag color="warning">Bạn đang chờ · vị trí {mine.request.position}</Tag>;
-    const hasCopy = item.availableCopies > item.waitingCount;
-    return (
-      <Button type={hasCopy ? 'primary' : 'default'} size="small" onClick={() => confirm(item)}>
-        {hasCopy ? 'Gửi yêu cầu' : 'Xếp hàng chờ'}
+    if (mine?.borrowing) return <StatusTag kind="neutral">Bạn đang mượn</StatusTag>;
+    if (mine?.request?.status === 'DuocGiu') return <StatusTag kind="info">Đã có bản giữ cho bạn</StatusTag>;
+    if (mine?.request) return <StatusTag kind="info">Bạn đang chờ · vị trí {mine.request.position}</StatusTag>;
+    return hasFreeCopy(item) ? (
+      <Button className="btn-navy" shape="round" onClick={() => setPending(item)}>
+        Gửi yêu cầu
+      </Button>
+    ) : (
+      <Button shape="round" onClick={() => setPending(item)}>
+        Xếp hàng chờ
       </Button>
     );
   };
 
   const aside = quota && (
-    <Typography.Text type="secondary">
+    <span className="quota-pill">
       Hạn mức:{' '}
       <span className="num">
         {quota.activeHoldsAndLoans}/{quota.maxActiveHoldsAndLoans}
@@ -98,15 +77,58 @@ export function StudentSearchPage() {
         {quota.waiting}/{quota.maxWaitingRequests}
       </span>{' '}
       đang chờ
-    </Typography.Text>
+    </span>
   );
 
+  const free = pending ? hasFreeCopy(pending) : false;
+  const position = pending ? pending.waitingCount + 1 : 0;
+
   return (
-    <SearchPage
-      renderAction={renderAction}
-      aside={aside}
-      reloadKey={reloadKey}
-      intro={<NextTermBlock reloadKey={reloadKey} renderAction={renderAction} />}
-    />
+    <>
+      <SearchPage
+        renderAction={renderAction}
+        aside={aside}
+        reloadKey={reloadKey}
+        intro={<NextTermBlock reloadKey={reloadKey} renderAction={renderAction} />}
+      />
+      <ConfirmSheet
+        open={pending !== null}
+        tone="primary"
+        title={pending ? (free ? `Gửi yêu cầu “${pending.name}”?` : `Xếp hàng chờ “${pending.name}”?`) : ''}
+        okText={free ? 'Gửi yêu cầu' : 'Xếp hàng chờ'}
+        cancelText="Để sau"
+        onCancel={() => setPending(null)}
+        onOk={() => (pending ? submit(pending) : undefined)}
+      >
+        {pending && (
+          <Flex vertical gap={16} style={{ marginTop: 8 }}>
+            <Flex gap={16} align="flex-start">
+              {!free && (
+                <span className="queue-chip num" aria-hidden="true">
+                  #{position}
+                </span>
+              )}
+              <Typography.Paragraph style={{ margin: 0 }}>
+                {free
+                  ? 'Thư viện sẽ chọn một bản để giữ cho bạn và báo qua ứng dụng và email khi xong.'
+                  : `Hiện chưa có bản rảnh. Bạn sẽ đứng ở vị trí ${position}. Khi có bản, thư viện giữ cho bạn và báo qua ứng dụng và email.`}
+              </Typography.Paragraph>
+            </Flex>
+            {quota && (
+              <dl className="confirm-facts">
+                <div>
+                  <dt>
+                    <HourglassOutlined aria-hidden /> Đang chờ sau khi gửi
+                  </dt>
+                  <dd className="num">
+                    {quota.waiting + 1}/{quota.maxWaitingRequests}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </Flex>
+        )}
+      </ConfirmSheet>
+    </>
   );
 }

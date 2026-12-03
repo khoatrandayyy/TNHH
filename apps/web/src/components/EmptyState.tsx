@@ -9,16 +9,16 @@ export function EmptyState({ icon, title, hint, action }: { icon: ReactNode; tit
       <Flex
         align="center"
         justify="center"
-        style={{ width: 64, height: 64, borderRadius: 999, background: color.bgAlt, color: color.navy, fontSize: 26, marginBottom: 8 }}
+        style={{ width: 64, height: 64, borderRadius: 999, background: color.surfaceSky, color: color.accentBlue, fontSize: 26, marginBottom: 8 }}
         aria-hidden="true"
       >
         {icon}
       </Flex>
-      <Typography.Text strong style={{ fontSize: 16 }}>
+      <Typography.Text strong style={{ fontSize: 20, fontWeight: 600 }}>
         {title}
       </Typography.Text>
       {hint && (
-        <Typography.Text type="secondary" style={{ maxWidth: 420 }}>
+        <Typography.Text style={{ maxWidth: 420, color: color.textMuted }}>
           {hint}
         </Typography.Text>
       )}

@@ -1,0 +1,143 @@
+/* SV-01 Tìm học liệu – theo docs/design/ui-ux-constraints.md và Stitch 03-sv01 / m1-sv01. */
+.search-band {
+  margin: 0 -32px 16px;
+  padding: 20px 32px 24px;
+  background: #dcebf5;
+  border-radius: 0 0 24px 24px;
+}
+.search-band__input.ant-input-affix-wrapper {
+  height: 56px;
+  border-radius: 12px;
+  background: #fff;
+  border-color: #698696;
+  box-shadow: 0 4px 16px rgba(36, 60, 76, 0.08);
+}
+.search-band__icon {
+  color: #5289ad;
+  font-size: 18px;
+}
+.search-summary {
+  margin-bottom: 16px;
+}
+.search-summary__count.ant-typography {
+  color: #2e6f96;
+  font-weight: 600;
+}
+
+.title-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.title-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  background: #fff;
+  border: 1px solid #acbcbf;
+  border-top-width: 1px;
+  border-radius: 12px;
+  transition:
+    box-shadow 0.15s ease-out,
+    transform 0.15s ease-out,
+    border-top-color 0.15s ease-out;
+}
+.title-card:hover,
+.title-card:focus-within {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(36, 60, 76, 0.1);
+  border-top: 3px solid #e8833a;
+  padding-top: 14px;
+}
+.title-card__main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.title-card__name {
+  color: #243c4c;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.title-card__meta {
+  color: #2e6f96;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.title-card__tags {
+  margin-top: 4px;
+}
+.title-card__action {
+  flex: none;
+}
+.title-card__action .ant-btn {
+  min-height: 44px;
+  padding-inline: 20px;
+}
+
+.quota-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #dcebf5;
+  color: #243c4c;
+  font-size: 13px;
+}
+.queue-chip {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: #dcebf5;
+  color: #2e6f96;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.confirm-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid #acbcbf;
+}
+.confirm-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.confirm-facts dt {
+  color: #2e6f96;
+}
+.confirm-facts dt .anticon {
+  color: #5289ad;
+}
+.confirm-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+@media (max-width: 639px) {
+  .search-band {
+    margin: 0 -16px 16px;
+    padding: 16px;
+  }
+  .title-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .title-card__name {
+    font-size: 17px;
+  }
+  .title-card__action .ant-btn {
+    width: 100%;
+    min-height: 48px;
+  }
+}

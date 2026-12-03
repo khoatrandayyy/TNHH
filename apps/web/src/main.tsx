@@ -9,17 +9,20 @@ import './theme/global.css';
 import { App } from './App';
 import { AuthProvider } from './auth/AuthProvider';
 import { antdTheme } from './theme/antd-theme';
+import { MotionProvider } from './theme/MotionProvider';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ConfigProvider locale={viVN} theme={antdTheme}>
-      <AntApp notification={{ placement: 'bottomRight', stack: { threshold: 3 } }}>
-        <BrowserRouter>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </BrowserRouter>
-      </AntApp>
+      <MotionProvider>
+        <AntApp notification={{ placement: 'bottomRight', stack: { threshold: 3 } }}>
+          <BrowserRouter>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </BrowserRouter>
+        </AntApp>
+      </MotionProvider>
     </ConfigProvider>
   </StrictMode>,
 );

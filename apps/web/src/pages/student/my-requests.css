@@ -1,0 +1,62 @@
+/* SV-03/05 Yêu cầu của tôi – Stitch 05-sv03 / m3-sv03. */
+.request-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  background: #fff;
+  border: 1px solid #acbcbf;
+  border-radius: 12px;
+}
+.request-card--held {
+  border: 2px solid #2e6f96;
+  box-shadow: inset 6px 0 0 #f2a541;
+  padding-left: 24px;
+}
+.request-card--soon {
+  border-color: #a15c07;
+}
+.request-card--overdue {
+  border: 2px solid #b42318;
+}
+.request-card__body {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.request-card__tags {
+  margin-bottom: 4px;
+}
+.request-card__title {
+  color: #243c4c;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.request-card__meta.ant-typography,
+.request-card__meta {
+  color: #2e6f96;
+}
+.request-card__side .ant-btn {
+  min-height: 44px;
+}
+
+@media (max-width: 639px) {
+  .request-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .request-card__title {
+    font-size: 17px;
+  }
+  .request-card__side {
+    justify-content: space-between;
+  }
+  .request-card__side .ant-btn {
+    flex: 1;
+  }
+}

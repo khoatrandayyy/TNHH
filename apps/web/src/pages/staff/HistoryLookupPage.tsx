@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { HistoryOutlined, SearchOutlined } from '@ant-design/icons';
+import { HistoryOutlined, SearchOutlined, SettingOutlined } from '@ant-design/icons';
 import {
-  Alert,
   Button,
   Card,
   Col,
@@ -9,9 +8,7 @@ import {
   Input,
   Row,
   Segmented,
-  Skeleton,
   Table,
-  Tag,
   Timeline,
   Typography,
 } from 'antd';
@@ -25,10 +22,14 @@ import {
   type TitleSearchResult,
 } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorBanner } from '../../components/ErrorBanner';
+import { ListSkeleton } from '../../components/ListSkeleton';
+import { StatusTag, type StatusKind } from '../../components/StatusTag';
 import { PageHeader } from '../../components/PageHeader';
 import { api, getErrorMessage } from '../../lib/api';
 import { formatDateTime } from '../../lib/time';
 import { color, radius } from '../../theme/tokens';
+import './staff-pages.css';
 
 type LookupMode = 'title' | 'copy' | 'student';
 
@@ -44,10 +45,10 @@ const PLACEHOLDER: Record<LookupMode, string> = {
   student: 'Mã SV hoặc email (VD: SV001)',
 };
 
-const COPY_TAG_COLOR: Record<CopyStatus, string> = {
+const COPY_TAG_KIND: Record<CopyStatus, StatusKind> = {
   SanSang: 'success',
-  DangGiu: 'processing',
-  DangMuon: 'blue',
+  DangGiu: 'info',
+  DangMuon: 'neutral',
   ChoVeKe: 'warning',
 };
 
@@ -174,7 +175,7 @@ export function HistoryLookupPage() {
             onChange={(e) => setQuery(e.target.value)}
             onSearch={(val) => void runSearch(val)}
             enterButton={
-              <Button type="primary" icon={<SearchOutlined />}>
+              <Button className="btn-navy" icon={<SearchOutlined />}>
                 Tra cứu
               </Button>
             }
@@ -190,7 +191,9 @@ export function HistoryLookupPage() {
               <Button
                 key={t.id}
                 size="small"
-                type={titleDetail?.title.id === t.id ? 'primary' : 'default'}
+                shape="round"
+                className={titleDetail?.title.id === t.id ? 'btn-navy' : undefined}
+                aria-pressed={titleDetail?.title.id === t.id}
                 onClick={() => void loadTitleDetail(t.id)}
               >
                 {t.name} ({t.code})
@@ -200,13 +203,13 @@ export function HistoryLookupPage() {
         )}
       </Card>
 
-      {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
+      {error && <ErrorBanner message={error} />}
 
-      {loading && <Skeleton active paragraph={{ rows: 6 }} />}
+      {loading && <ListSkeleton variant="row" rows={4} />}
 
       {!loading && mode === 'title' && titleDetail && (
         <Row gutter={[16, 16]}>
-          <Col xs={24} lg={12}>
+          <Col xs={24} lg={14}>
             <Card
               title={`${titleDetail.title.name} · Bản sao (${titleDetail.copies.length})`}
               size="small"
@@ -217,12 +220,12 @@ export function HistoryLookupPage() {
                 size="small"
                 pagination={false}
                 dataSource={titleDetail.copies}
+                className="staff-table--select"
+                rowClassName={(record) => (selectedBarcode === record.barcode ? 'row-selected' : '')}
                 onRow={(record) => ({
                   onClick: () => void loadCopyTimeline(record.barcode),
-                  style: {
-                    cursor: 'pointer',
-                    background: selectedBarcode === record.barcode ? color.bgAlt : undefined,
-                  },
+                  'aria-selected': selectedBarcode === record.barcode,
+                  style: { cursor: 'pointer' },
                 })}
                 columns={[
                   {
@@ -234,7 +237,7 @@ export function HistoryLookupPage() {
                     title: 'Trạng thái',
                     dataIndex: 'status',
                     render: (s: CopyStatus) => (
-                      <Tag color={COPY_TAG_COLOR[s]}>{COPY_STATUS_LABEL[s]}</Tag>
+                      <StatusTag kind={COPY_TAG_KIND[s]}>{COPY_STATUS_LABEL[s]}</StatusTag>
                     ),
                   },
                   {
@@ -290,7 +293,7 @@ export function HistoryLookupPage() {
             </Card>
           </Col>
 
-          <Col xs={24} lg={12}>
+          <Col xs={24} lg={10}>
             <TimelineCard timeline={timeline} loading={timelineLoading} />
           </Col>
         </Row>
@@ -320,13 +323,14 @@ function TimelineCard({ timeline, loading }: { timeline: HistoryTimelineResult |
       style={{ borderRadius: radius.card }}
     >
       {loading ? (
-        <Skeleton active paragraph={{ rows: 4 }} />
+        <ListSkeleton variant="row" rows={3} />
       ) : !timeline || timeline.events.length === 0 ? (
         <Typography.Text type="secondary">Chưa có nhật ký thay đổi trạng thái nào.</Typography.Text>
       ) : (
         <Timeline
           items={timeline.events.map((ev) => ({
-            color: ev.actorType === 'SYSTEM' ? 'gray' : 'blue',
+            color: ev.actorType === 'SYSTEM' ? color.border : color.link,
+            dot: ev.actorType === 'SYSTEM' ? <SettingOutlined style={{ color: color.accentBlue }} aria-label="Hệ thống" /> : undefined,
             children: (
               <div>
                 <Typography.Text strong>

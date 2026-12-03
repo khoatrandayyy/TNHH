@@ -10,7 +10,7 @@ export function PickupCode({ code, expired = false }: { code: string; expired?: 
   useEffect(() => {
     if (expired || !svgRef.current) return;
     try {
-      JsBarcode(svgRef.current, code, { format: 'CODE128', displayValue: false, height: 48, width: 2, margin: 0, lineColor: color.navy });
+      JsBarcode(svgRef.current, code, { format: 'CODE128', displayValue: false, height: 48, width: 2, margin: 0, lineColor: color.text });
     } catch {
       // Không vẽ được mã vạch thì số mã bên dưới vẫn đủ để NV gõ tay.
     }
@@ -22,7 +22,7 @@ export function PickupCode({ code, expired = false }: { code: string; expired?: 
   return (
     <div role="group" aria-label={`Mã nhận sách ${code}`} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
       <svg ref={svgRef} aria-hidden="true" />
-      <span className="num" style={{ fontSize: 22, fontWeight: 700, letterSpacing: 6, color: color.navy }}>
+      <span className="num" style={{ fontSize: 22, fontWeight: 700, letterSpacing: 6, color: color.text }}>
         {code}
       </span>
       <Typography.Text type="secondary" style={{ fontSize: 13 }}>

@@ -41,7 +41,8 @@ describe('NotificationBell', () => {
     );
 
     expect(screen.getByText('2')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Thông báo' }));
+    expect(screen.getByRole('button', { name: 'Thông báo, 2 chưa đọc' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Thông báo, 2 chưa đọc' }));
 
     expect(await screen.findByText('Thông báo số 1')).toBeInTheDocument();
     expect(screen.getByText('Thông báo số 5')).toBeInTheDocument();

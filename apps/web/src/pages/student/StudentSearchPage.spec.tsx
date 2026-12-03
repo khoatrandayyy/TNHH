@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App as AntApp } from 'antd';
 import { MemoryRouter } from 'react-router-dom';
 import { StudentSearchPage } from './StudentSearchPage';
@@ -75,5 +75,23 @@ describe('StudentSearchPage (SV-02)', () => {
     fireEvent.click(dialogButtons[dialogButtons.length - 1]);
     expect(await screen.findByText('Không gửi được yêu cầu')).toBeInTheDocument();
     expect(screen.getByText('Bạn đã có 5 yêu cầu đang chờ')).toBeInTheDocument();
+  });
+
+  it('has no orange button on the results and uses navy for "Gửi yêu cầu"', async () => {
+    renderPage();
+    const send = await screen.findByRole('button', { name: 'Gửi yêu cầu' });
+    expect(send).toHaveClass('btn-navy');
+    expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(0);
+  });
+
+  it('confirm sheet shows the big queue position and one orange "Xếp hàng chờ"', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Xếp hàng chờ' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Xếp hàng chờ “Giải tích 2”?')).toBeInTheDocument();
+    expect(within(dialog).getByText('#5')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Để sau' })).toBeInTheDocument();
+    const ok = within(dialog).getByRole('button', { name: 'Xếp hàng chờ' });
+    expect(ok).toHaveClass('ant-btn-primary');
   });
 });

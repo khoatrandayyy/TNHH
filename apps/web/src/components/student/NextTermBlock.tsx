@@ -47,7 +47,7 @@ export function NextTermBlock({ reloadKey, renderAction }: NextTermBlockProps) {
   }, [reloadKey, retry]);
 
   const card = (children: ReactNode) => (
-    <Card style={{ borderRadius: radius.card, borderColor: color.line, marginBottom: 24 }} styles={{ body: { padding: 20 } }}>
+    <Card style={{ borderRadius: radius.card, borderColor: color.border, marginBottom: 24 }} styles={{ body: { padding: 20 } }}>
       <Typography.Title level={2} style={{ fontSize: 18, marginTop: 0 }}>
         Chuẩn bị cho kỳ tới
       </Typography.Title>
@@ -80,7 +80,7 @@ export function NextTermBlock({ reloadKey, renderAction }: NextTermBlockProps) {
           </Typography.Text>
           <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0 }}>
             {g.items.map((i) => (
-              <li key={i.title.id} style={{ padding: '10px 0', borderTop: `1px solid ${color.line}` }}>
+              <li key={i.title.id} style={{ padding: '10px 0', borderTop: `1px solid ${color.border}` }}>
                 <Flex gap={12} align="center" justify="space-between" wrap>
                   <div style={{ flex: '1 1 260px', minWidth: 0 }}>
                     <Flex gap={8} align="center" wrap>

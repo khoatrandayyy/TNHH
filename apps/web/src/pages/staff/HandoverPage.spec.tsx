@@ -105,4 +105,13 @@ describe('HandoverPage (NV-02)', () => {
     await scan('X');
     expect(await screen.findByText(/Không tìm thấy sinh viên hoặc bản sao đang giữ/)).toBeInTheDocument();
   });
+
+  it('has exactly one orange button and marks the locked row with an error tag', async () => {
+    get.mockResolvedValue({ data: lookup });
+    renderPage();
+    await scan('SV001');
+    await screen.findByText('Nguyễn Văn A · SV001');
+    expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(1);
+    expect(screen.getByText('Quá hạn giữ').parentElement).toHaveStyle({ color: 'rgb(180, 35, 24)' });
+  });
 });

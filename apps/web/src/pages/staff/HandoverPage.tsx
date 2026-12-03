@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Flex, Input, Skeleton, Table, Tag, Typography, type InputRef } from 'antd';
-import { SwapOutlined } from '@ant-design/icons';
+import { Alert, Avatar, Button, Checkbox, Flex, Input, Table, Typography, type InputRef } from 'antd';
+import { CalendarOutlined, ScanOutlined, SwapOutlined } from '@ant-design/icons';
 import type { HandoverHold, HandoverLookup, HandoverResult } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
 import { PageHeader } from '../../components/PageHeader';
+import { ListSkeleton } from '../../components/ListSkeleton';
+import { StatusTag } from '../../components/StatusTag';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
 import { formatDateTime } from '../../lib/time';
-import { color, radius } from '../../theme/tokens';
+import './staff-pages.css';
 
 /** NV-02: bàn giao bản đang giữ khi SV đến nhận (BR-10). Một ô nhận cả mã SV lẫn mã bản sao. */
 export function HandoverPage() {
@@ -102,9 +104,11 @@ export function HandoverPage() {
         autoFocus
         aria-label="Mã nhận sách, mã sinh viên hoặc mã bản sao"
         placeholder="Mã nhận sách, mã sinh viên hoặc mã bản sao"
-        enterButton="Tìm"
+        enterButton={<Button>Tìm</Button>}
+        prefix={<ScanOutlined aria-hidden className="scan-field__icon" />}
         size="large"
-        style={{ maxWidth: 480 }}
+        className="scan-field"
+        style={{ maxWidth: 560 }}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onSearch={(v) => void search(v)}
@@ -112,24 +116,29 @@ export function HandoverPage() {
 
       <div style={{ marginTop: 24, maxWidth: 860 }}>
         {loading && (
-          <Card role="status" aria-label="Đang tìm lượt giữ" style={{ borderRadius: radius.card, borderColor: color.line }}>
-            <Skeleton active paragraph={{ rows: 4 }} />
-          </Card>
+          <div className="staff-card" role="status" aria-label="Đang tìm lượt giữ" style={{ padding: 16 }}>
+            <ListSkeleton variant="row" rows={3} />
+          </div>
         )}
         {!loading && lookupError && <EmptyState icon={<SwapOutlined />} title="Không tìm thấy" hint={lookupError} />}
         {!loading && lookup && (
-          <Card style={{ borderRadius: radius.card, borderColor: color.line }}>
-            <Typography.Text strong style={{ fontSize: 16 }}>
-              {lookup.student.fullName} · {lookup.student.studentCode ?? '—'}
-            </Typography.Text>
-            <div>
-              <Typography.Text type="secondary">{lookup.student.email}</Typography.Text>
-            </div>
+          <div className="staff-card handover-card">
+            <Flex align="center" gap={12} className="handover-card__student">
+              <Avatar size={44} className="handover-card__avatar" aria-hidden>
+                {lookup.student.fullName.split(' ').pop()?.charAt(0)}
+              </Avatar>
+              <div>
+                <Typography.Text strong style={{ fontSize: 18, display: 'block' }}>
+                  {lookup.student.fullName} · {lookup.student.studentCode ?? '—'}
+                </Typography.Text>
+                <span className="staff-muted">{lookup.student.email}</span>
+              </div>
+            </Flex>
             {lookup.matchedBy === 'pickupCode' && lookup.holds[0] && (
               <Alert
                 type="success"
                 showIcon
-                style={{ marginTop: 12 }}
+                style={{ margin: '0 20px 16px', borderRadius: 12 }}
                 message={`Mã ${searched} khớp – lấy bản ${lookup.holds[0].copyBarcode} trên kệ giữ rồi nhấn Enter`}
               />
             )}
@@ -139,8 +148,9 @@ export function HandoverPage() {
             ) : (
               <>
                 <Table<HandoverHold>
-                  style={{ marginTop: 16 }}
+                  className="staff-table staff-table--flat"
                   rowKey="requestId"
+                  rowClassName={(h) => (h.expired ? 'row-locked' : '')}
                   dataSource={lookup.holds}
                   pagination={false}
                   columns={[
@@ -159,32 +169,32 @@ export function HandoverPage() {
                       ),
                     },
                     { title: 'Đầu sách', render: (_v, h) => h.title.name },
-                    { title: 'Bản sao', render: (_v, h) => h.copyBarcode },
+                    { title: 'Bản sao', render: (_v, h) => <span className="num staff-code">{h.copyBarcode}</span> },
                     {
                       title: 'Hạn giữ',
                       render: (_v, h) =>
                         h.expired ? (
                           <Flex gap={8} align="center" wrap>
-                            <Tag color="error">Quá hạn giữ</Tag>
-                            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                              Không bàn giao được (BR-10)
-                            </Typography.Text>
+                            <StatusTag kind="error">Quá hạn giữ</StatusTag>
+                            <span className="row-locked__reason">Không bàn giao được (BR-10)</span>
                           </Flex>
                         ) : (
-                          formatDateTime(h.holdExpiresAt)
+                          <span className="num">{formatDateTime(h.holdExpiresAt)}</span>
                         ),
                     },
                   ]}
                 />
-                <Flex justify="flex-end" align="center" gap={16} wrap style={{ marginTop: 16 }}>
-                  <Typography.Text type="secondary">Hạn trả sẽ là {formatDateTime(lookup.dueAtIfNow)}</Typography.Text>
-                  <Button ref={confirmRef} type="primary" disabled={count === 0} loading={submitting} onClick={() => void handOver()}>
+                <Flex justify="space-between" align="center" gap={16} wrap className="handover-card__footer">
+                  <span className="staff-muted" style={{ fontSize: 15 }}>
+                    <CalendarOutlined aria-hidden /> Hạn trả sẽ là <strong className="num">{formatDateTime(lookup.dueAtIfNow)}</strong>
+                  </span>
+                  <Button ref={confirmRef} type="primary" shape="round" size="large" disabled={count === 0} loading={submitting} onClick={() => void handOver()}>
                     Bàn giao {count} cuốn
                   </Button>
                 </Flex>
               </>
             )}
-          </Card>
+          </div>
         )}
       </div>
     </>
