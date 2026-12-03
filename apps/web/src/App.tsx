@@ -8,6 +8,7 @@ import { HomeRedirect } from './pages/HomeRedirect';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { HandoverPage } from './pages/staff/HandoverPage';
+import { HistoryLookupPage } from './pages/staff/HistoryLookupPage';
 import { PendingHoldsPage } from './pages/staff/PendingHoldsPage';
 import { ReconcilePage } from './pages/staff/ReconcilePage';
 import { ReturnsPage } from './pages/staff/ReturnsPage';
@@ -23,6 +24,7 @@ const STAFF_PAGES: Record<string, ReactNode> = {
   handover: <HandoverPage />,
   returns: <ReturnsPage />,
   reconcile: <ReconcilePage />,
+  history: <HistoryLookupPage />,
 };
 
 export function App() {

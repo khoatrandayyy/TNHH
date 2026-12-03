@@ -4,6 +4,7 @@ import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { HealthController } from './health/health.controller';
 import { HistoryModule } from './history/history.module';
+import { HistoryLookupModule } from './history-lookup/history-lookup.module';
 import { HoldsModule } from './holds/holds.module';
 import { LoansModule } from './loans/loans.module';
 import { MailModule } from './mail/mail.module';
@@ -27,6 +28,7 @@ import { UsersModule } from './users/users.module';
     HoldsModule,
     LoansModule,
     HistoryModule,
+    HistoryLookupModule,
   ],
   controllers: [HealthController],
 })
