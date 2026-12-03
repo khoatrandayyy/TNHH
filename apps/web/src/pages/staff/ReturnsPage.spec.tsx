@@ -52,6 +52,7 @@ describe('ReturnsPage (NV-03)', () => {
     scan('GT2-001');
     expect(await screen.findByText('Nguyễn Văn A · SV001')).toBeInTheDocument();
     expect(screen.getByText('Quá hạn 3 ngày')).toBeInTheDocument();
+    expect(screen.getByText('Nhấn Enter lần nữa để ghi nhận trả')).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('/loans/return-lookup', { params: { barcode: 'GT2-001' } });
     expect(post).not.toHaveBeenCalled();
   });

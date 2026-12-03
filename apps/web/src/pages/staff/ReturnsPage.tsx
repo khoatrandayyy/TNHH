@@ -107,7 +107,8 @@ export function ReturnsPage() {
                 </Flex>
               </Descriptions.Item>
             </Descriptions>
-            <Flex justify="flex-end" style={{ marginTop: 16 }}>
+            <Flex justify="flex-end" align="center" gap={16} wrap style={{ marginTop: 16 }}>
+              <Typography.Text type="secondary">Nhấn Enter lần nữa để ghi nhận trả</Typography.Text>
               <Button type="primary" loading={busy} onClick={() => void record()}>
                 Ghi nhận trả
               </Button>

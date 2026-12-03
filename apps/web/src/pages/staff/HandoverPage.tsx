@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Button, Card, Checkbox, Flex, Input, Table, Tag, Typography, type InputRef } from 'antd';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Button, Card, Checkbox, Flex, Input, Table, Tag, Typography, type InputRef } from 'antd';
 import { SwapOutlined } from '@ant-design/icons';
 import type { HandoverHold, HandoverLookup, HandoverResult } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
@@ -13,12 +13,19 @@ import { color, radius } from '../../theme/tokens';
 export function HandoverPage() {
   const notify = useNotify();
   const inputRef = useRef<InputRef>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState('');
   const [lookup, setLookup] = useState<HandoverLookup | null>(null);
+  const [searched, setSearched] = useState('');
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  // Quét mã nhận → đưa focus sang nút Bàn giao để NV lấy sách rồi chỉ cần nhấn Enter.
+  useEffect(() => {
+    if (lookup?.matchedBy === 'pickupCode') confirmRef.current?.focus();
+  }, [lookup]);
 
   const search = async (value: string) => {
     const q = value.trim();
@@ -27,6 +34,7 @@ export function HandoverPage() {
     try {
       const { data } = await api.get<HandoverLookup>('/loans/holds-lookup', { params: { q } });
       setLookup(data);
+      setSearched(q);
       setLookupError(null);
       setSelected(data.holds.filter((h) => !h.expired).map((h) => h.requestId));
     } catch (err) {
@@ -55,6 +63,7 @@ export function HandoverPage() {
           requestId: h.requestId,
           studentId: lookup.student.id,
           barcode: h.copyBarcode,
+          ...(lookup.matchedBy === 'pickupCode' ? { via: 'pickupCode' } : {}),
         });
         done.push(data);
       } catch (err) {
@@ -76,12 +85,12 @@ export function HandoverPage() {
 
   return (
     <>
-      <PageHeader title="Bàn giao" description="Quét thẻ sinh viên hoặc mã bản sao trên kệ giữ." />
+      <PageHeader title="Bàn giao" description="Quét mã nhận sách trên điện thoại sinh viên, thẻ sinh viên hoặc mã bản sao." />
       <Input.Search
         ref={inputRef}
         autoFocus
-        aria-label="Mã sinh viên hoặc mã bản sao"
-        placeholder="Mã sinh viên hoặc mã bản sao"
+        aria-label="Mã nhận sách, mã sinh viên hoặc mã bản sao"
+        placeholder="Mã nhận sách, mã sinh viên hoặc mã bản sao"
         enterButton="Tìm"
         size="large"
         style={{ maxWidth: 480 }}
@@ -101,6 +110,14 @@ export function HandoverPage() {
             <div>
               <Typography.Text type="secondary">{lookup.student.email}</Typography.Text>
             </div>
+            {lookup.matchedBy === 'pickupCode' && lookup.holds[0] && (
+              <Alert
+                type="success"
+                showIcon
+                style={{ marginTop: 12 }}
+                message={`Mã ${searched} khớp – lấy bản ${lookup.holds[0].copyBarcode} trên kệ giữ rồi nhấn Enter`}
+              />
+            )}
 
             {lookup.holds.length === 0 ? (
               <EmptyState icon={<SwapOutlined />} title="Sinh viên này không có bản nào đang giữ" />
@@ -146,7 +163,7 @@ export function HandoverPage() {
                 />
                 <Flex justify="flex-end" align="center" gap={16} wrap style={{ marginTop: 16 }}>
                   <Typography.Text type="secondary">Hạn trả sẽ là {formatDateTime(lookup.dueAtIfNow)}</Typography.Text>
-                  <Button type="primary" disabled={count === 0} loading={submitting} onClick={() => void handOver()}>
+                  <Button ref={confirmRef} type="primary" disabled={count === 0} loading={submitting} onClick={() => void handOver()}>
                     Bàn giao {count} cuốn
                   </Button>
                 </Flex>
