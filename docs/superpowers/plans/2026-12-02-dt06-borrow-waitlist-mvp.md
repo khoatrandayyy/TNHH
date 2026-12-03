@@ -265,3 +265,30 @@ it('/health stays public', ...expect(200));
 
 ### Task 3+ (#3 → #15)
 Người phụ trách bổ sung theo mẫu trên trước khi làm. Ràng buộc chung: mọi chuyển trạng thái trong `prisma.$transaction` + `SELECT … FOR UPDATE` trên `copies`; mỗi chuyển trạng thái ghi `audit_logs`; gửi thông báo qua `NOTIFICATIONS_PORT`; cập nhật `activeKey` khi yêu cầu vào/ra trạng thái hoạt động.
+
+---
+
+### Task 7: NV-01 – Chọn bản sao để giữ (issue #7)
+
+Nhánh `feature/nv-01-assign-hold`, tạo từ `dev` sau #6.
+
+**Produces:**
+```ts
+// @dt06/shared
+export interface StaffStudentRef { id: string; fullName: string; studentCode: string | null }
+export interface HoldableCopy { id: string; barcode: string; status: CopyStatus }
+export interface PendingHoldItem { requestId; requestedAt; position; student: StaffStudentRef; title; copies: HoldableCopy[] }
+export interface AssignHoldResult { requestId; copyBarcode; holdExpiresAt; student; title }
+// ErrorCode: HOLD_COPY_NOT_FOUND, HOLD_COPY_WRONG_TITLE, HOLD_COPY_UNAVAILABLE (409), HOLD_REQUEST_NOT_WAITING (409), HOLD_NOT_IN_LINE (409)
+// apps/api/src/holds: HoldsService.pending(), HoldsService.assign(staff, requestId, barcode)
+// API (NV): GET /holds/pending → PendingHoldItem[] ; POST /holds/assign { requestId, barcode } → AssignHoldResult
+```
+
+- [x] **Step 1: Test CSDL hỏng** – `test/db/holds-assign.db-spec.ts`: danh sách chỉ gồm k yêu cầu đầu hàng (k = số bản `SanSang`/`ChoVeKe`), xếp theo thời điểm gửi; bản `ChoVeKe` giữ được; giữ bản → `DuocGiu` + `hold_expires_at` (2 ngày, demo 2 phút) + 2 dòng `audit_logs` + `HOLD_READY`; từ chối người đứng sau (`HOLD_NOT_IN_LINE`), bản khác đầu sách, mã không tồn tại, bản đã giữ (409), yêu cầu đã giữ (409); hai NV giữ cùng bản cùng lúc → đúng một thành công, còn lại 409.
+- [x] **Step 2:** chạy → FAIL (module chưa có).
+- [x] **Step 3:** `HoldsService` – `pending()` dùng `row_number()` theo đầu sách; `assign()` trong `prisma.$transaction`: khóa `copies` rồi `borrow_requests` (`SELECT … FOR UPDATE`, cùng thứ tự với `releaseCopy`), kiểm lại điều kiện sau khi khóa, ghi `audit_logs`, gửi `HOLD_READY` qua `RequestsService.notifyHeld` sau commit. `HoldsController` `@Roles(NV)`.
+- [x] **Step 4:** test e2e `test/holds.e2e-spec.ts` (401, SV → 403, body sai → 400).
+- [x] **Step 5: Web** – `pages/staff/PendingHoldsPage.tsx` làm trang chủ `/staff`: bảng theo thứ tự hàng chờ, ô mã bản sao gợi ý bản rảnh đúng đầu sách, Enter = Giữ bản, nút chính chỉ ở hàng đầu, lỗi 409 hiện tại chỗ rồi làm mới danh sách. `App.tsx` có `STAFF_PAGES` để các màn NV sau gắn vào.
+- [x] **Step 6:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
+
+**Ghi chú:** đường dẫn API theo quy ước hiện có của repo (không có tiền tố `/api`): `/holds/pending`, `/holds/assign`.

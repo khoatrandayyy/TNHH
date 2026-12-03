@@ -34,5 +34,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
+    // Render Ant Design trong jsdom chậm khi nhiều file test chạy song song; 5 giây mặc định không đủ.
+    testTimeout: 20_000,
   },
 });
