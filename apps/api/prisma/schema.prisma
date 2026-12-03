@@ -127,6 +127,8 @@ model BorrowRequest {
   closedAt      DateTime?           @map("closed_at") @db.Timestamptz(6)
   /// BR-09: "<userId>:<titleId>" khi DangCho/DuocGiu, NULL khi kết thúc → unique chặn trùng yêu cầu hoạt động.
   activeKey     String?             @unique @map("active_key")
+  /// Mã nhận sách 4 số (NV-02): có khi Được giữ, NULL khi lượt giữ kết thúc → unique chỉ chặn trùng giữa các lượt đang giữ.
+  pickupCode    String?             @unique @map("pickup_code")
   createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
 

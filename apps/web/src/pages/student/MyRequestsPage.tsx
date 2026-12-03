@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import type { MyLoan, MyRequest, MyRequestsOverview } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
 import { PageHeader } from '../../components/PageHeader';
+import { PickupCode } from '../../components/PickupCode';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
 import { color, radius } from '../../theme/tokens';
@@ -233,6 +234,11 @@ function HeldCard({ r, now, pickupLocation, onCancel }: { r: MyRequest; now: num
           {soon && left > 0 ? `Sắp hết hạn · ${formatRemaining(left).toLowerCase()}` : formatRemaining(left)}
         </Typography.Text>
       </div>
+      {r.pickupCode && (
+        <div style={{ marginTop: 12 }}>
+          <PickupCode code={r.pickupCode} />
+        </div>
+      )}
     </RowCard>
   );
 }

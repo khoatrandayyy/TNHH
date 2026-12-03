@@ -6,6 +6,7 @@ import { AppException } from '../common/app.exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { RequestsService, TX_OPTIONS } from '../requests/requests.service';
 import { SystemConfigService } from '../system-config/system-config.service';
+import { newPickupCode } from './pickup-code';
 
 /** Bản sao còn rảnh – có thể chọn để giữ (BR-04). */
 export const HOLDABLE_COPY_STATUSES: CopyStatus[] = ['SanSang', 'ChoVeKe'];
@@ -117,9 +118,10 @@ export class HoldsService {
 
       const now = new Date();
       const holdExpiresAt = new Date(now.getTime() + holdDurationMinutes * 60_000);
+      const pickupCode = await newPickupCode(tx);
       const updated = await tx.borrowRequest.update({
         where: { id: request.id },
-        data: { status: 'DuocGiu', copyId: lockedCopy.id, holdStartedAt: now, holdExpiresAt },
+        data: { status: 'DuocGiu', copyId: lockedCopy.id, holdStartedAt: now, holdExpiresAt, pickupCode },
         select: {
           user: { select: { id: true, fullName: true, studentCode: true } },
           title: { select: { id: true, code: true, name: true } },
@@ -147,7 +149,7 @@ export class HoldsService {
           metadata: { requestId: request.id },
         },
       );
-      return { request: updated, holdExpiresAt };
+      return { request: updated, holdExpiresAt, pickupCode };
     }, TX_OPTIONS);
 
     // SV-04: báo sau khi commit; lỗi gửi không làm hỏng thao tác đã xong.
@@ -157,6 +159,7 @@ export class HoldsService {
       userId: result.request.user.id,
       titleName: result.request.title.name,
       holdExpiresAt: result.holdExpiresAt,
+      pickupCode: result.pickupCode,
     });
 
     return {

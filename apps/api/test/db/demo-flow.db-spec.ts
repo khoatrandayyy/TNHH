@@ -91,10 +91,10 @@ describe('QA-01 – Kịch bản demo hội đồng 6 bước SRS §8 (CSDL th�
     const overviewC1 = await requests.overview(c.id);
     expect(overviewC1.requests[0]).toMatchObject({ id: reqC.id, status: 'DangCho', position: 1 });
 
-    // Bước 4: B không đến; sau hạn giữ 2 phút (demo mode), HT tự hết hạn B và chuyển giữ cho C
+    // Bước 4: B không đến; sau hạn giữ 5 phút (demo mode), HT tự hết hạn B và chuyển giữ cho C
     sent.length = 0;
     const heldB = await prisma.borrowRequest.findUniqueOrThrow({ where: { id: reqB.id } });
-    expect(heldB.holdExpiresAt!.getTime() - heldB.holdStartedAt!.getTime()).toBe(2 * 60e3);
+    expect(heldB.holdExpiresAt!.getTime() - heldB.holdStartedAt!.getTime()).toBe(5 * 60e3);
 
     await prisma.borrowRequest.update({
       where: { id: reqB.id },

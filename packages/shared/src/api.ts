@@ -55,6 +55,8 @@ export interface MyRequest {
   /** Khi Được giữ / Đã nhận. */
   copyBarcode: string | null;
   holdExpiresAt: string | null;
+  /** Mã nhận sách 4 số; chỉ khi Được giữ (NV-02). */
+  pickupCode: string | null;
   closedAt: string | null;
 }
 
@@ -131,6 +133,8 @@ export interface HandoverHold {
 
 /** GET /loans/holds-lookup?q= – tìm theo mã SV hoặc mã bản sao (NV-02). */
 export interface HandoverLookup {
+  /** Tra bằng gì. Mã nhận sách → `holds` chỉ gồm đúng lượt giữ của mã đó. */
+  matchedBy: 'studentCode' | 'copyBarcode' | 'pickupCode';
   student: StaffStudentRef & { email: string };
   holds: HandoverHold[];
   /** Hạn trả nếu bàn giao ngay bây giờ (BR-05). */
