@@ -8,6 +8,7 @@ import { HomeRedirect } from './pages/HomeRedirect';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { HandoverPage } from './pages/staff/HandoverPage';
+import { HistoryLookupPage } from './pages/staff/HistoryLookupPage';
 import { PendingHoldsPage } from './pages/staff/PendingHoldsPage';
 import { MyRequestsPage } from './pages/student/MyRequestsPage';
 import { NotificationsPage } from './pages/student/NotificationsPage';
@@ -19,6 +20,7 @@ import { SystemStatusPage } from './pages/SystemStatusPage';
 const STAFF_PAGES: Record<string, ReactNode> = {
   '': <PendingHoldsPage />,
   handover: <HandoverPage />,
+  history: <HistoryLookupPage />,
 };
 
 export function App() {
