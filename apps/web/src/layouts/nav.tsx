@@ -1,6 +1,5 @@
 import {
   AuditOutlined,
-  BellOutlined,
   BookOutlined,
   HistoryOutlined,
   InboxOutlined,
@@ -21,11 +20,13 @@ export interface NavItem {
   description: string;
 }
 
-/** Cổng sinh viên – thanh điều hướng ngang (3 mục). */
+/** Đường dẫn trang thông báo của SV – mở từ chuông ở thanh đầu, không còn là mục điều hướng. */
+export const STUDENT_NOTIFICATIONS_PATH = 'notifications';
+
+/** Cổng sinh viên – thanh điều hướng ngang (2 mục). */
 export const STUDENT_NAV: NavItem[] = [
   { path: '', label: 'Tìm học liệu', icon: <SearchOutlined />, story: 'SV-01, SV-02', description: 'Gõ một phần tên sách, có dấu hay không dấu đều được.' },
   { path: 'requests', label: 'Yêu cầu của tôi', icon: <UnorderedListOutlined />, story: 'SV-03, SV-05', description: 'Yêu cầu đang chờ, bản đang giữ cho bạn và sách đang mượn.' },
-  { path: 'notifications', label: 'Thông báo', icon: <BellOutlined />, story: 'SV-04, SV-06', description: 'Báo đến lượt, nhắc hạn nhận và hạn trả.' },
 ];
 
 /** Cổng nhân viên – thanh bên trái (6 mục). */

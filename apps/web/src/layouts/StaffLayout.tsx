@@ -1,23 +1,43 @@
 import { useState } from 'react';
 import { MenuOutlined } from '@ant-design/icons';
 import { Button, Grid, Layout, Menu } from 'antd';
+import { m } from 'motion/react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AccountMenu } from '../components/AccountMenu';
 import { BrandMark } from '../components/BrandMark';
+import { color, motion } from '../theme/tokens';
 import { STAFF_NAV } from './nav';
+import { StaffCountsProvider, useStaffCounts } from './staff-counts';
 import './layouts.css';
 
 const to = (path: string) => (path ? `/staff/${path}` : '/staff');
 
-/** Cổng nhân viên: thanh đầu navy + thanh bên trắng (mục đang chọn tô navy). */
-export function StaffLayout() {
+/** Số việc tồn cạnh nhãn mục; không hiện khi null hoặc 0; nhảy nhẹ khi đổi số. */
+function CountBadge({ value }: { value: number | null }) {
+  if (!value) return null;
+  return (
+    <m.span
+      key={value}
+      className="nv-count num"
+      initial={{ scale: 1 }}
+      animate={{ scale: [1, 1.2, 1] }}
+      transition={{ duration: motion.fast }}
+    >
+      {value}
+    </m.span>
+  );
+}
+
+function StaffShell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const screens = Grid.useBreakpoint();
+  const counts = useStaffCounts();
   const isWide = screens.lg !== false;
   const [open, setOpen] = useState(false);
 
   const selected = STAFF_NAV.find((item) => item.path && pathname.startsWith(to(item.path)))?.path ?? '';
+  const countOf = (path: string) => (path === '' ? counts.pending : path === 'reconcile' ? counts.reshelve : null);
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -30,7 +50,7 @@ export function StaffLayout() {
             type="text"
             aria-label="Mở menu"
             aria-expanded={open}
-            icon={<MenuOutlined style={{ color: '#fff', fontSize: 18 }} />}
+            icon={<MenuOutlined style={{ color: color.textInverse, fontSize: 18 }} />}
             onClick={() => setOpen((v) => !v)}
           />
         )}
@@ -43,7 +63,7 @@ export function StaffLayout() {
       <Layout>
         <Layout.Sider
           className="nv-sider"
-          width={240}
+          width={248}
           collapsedWidth={0}
           collapsed={!isWide && !open}
           trigger={null}
@@ -53,7 +73,16 @@ export function StaffLayout() {
             className="staff-menu"
             mode="inline"
             selectedKeys={[selected]}
-            items={STAFF_NAV.map((item) => ({ key: item.path, icon: item.icon, label: item.label }))}
+            items={STAFF_NAV.map((item) => ({
+              key: item.path,
+              icon: item.icon,
+              label: (
+                <span className="nv-item-label">
+                  <span>{item.label}</span>
+                  <CountBadge value={countOf(item.path)} />
+                </span>
+              ),
+            }))}
             onClick={({ key }) => {
               navigate(to(key));
               setOpen(false);
@@ -66,5 +95,14 @@ export function StaffLayout() {
         </Layout.Content>
       </Layout>
     </Layout>
+  );
+}
+
+/** Cổng nhân viên: thanh đầu navy + thanh bên trắng (mục đang chọn nền xanh nhạt + vạch trái) + đếm việc tồn. */
+export function StaffLayout() {
+  return (
+    <StaffCountsProvider>
+      <StaffShell />
+    </StaffCountsProvider>
   );
 }
