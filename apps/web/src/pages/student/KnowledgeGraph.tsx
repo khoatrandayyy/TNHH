@@ -77,14 +77,19 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.
 /** ≤ 300ms; tắt khi người dùng bật giảm chuyển động. */
 const duration = () => (reducedMotion() ? 0 : 250);
 
-/** Khung đủ rộng thì thấy toàn cảnh; khung hẹp thì phóng vào môn kỳ tới để chữ không đè nhau. */
+/**
+ * Khung đủ rộng thì thấy toàn cảnh; không đủ thì phóng vào môn kỳ tới để chữ không đè nhau,
+ * chưa có môn kỳ tới (xem khung chương trình) thì bắt đầu từ cột đầu bên trái.
+ */
 function initialView(s: Sigma<MapNodeAttributes>, graph: Graph<MapNodeAttributes>, width: number) {
   const columns = new Set(graph.mapNodes((_, a) => a.x)).size;
   const ratio = width > 0 && columns > 0 ? Math.min(1, width / (columns * COLUMN_PX)) : 1;
   if (ratio >= 1) return HOME_VIEW;
   const next = graph.findNode((_, a) => a.kind === 'course' && a.color === status.warning.fg);
   const pos = next ? s.getNodeDisplayData(next) : undefined;
-  return { ...HOME_VIEW, ratio, ...(pos ? { x: pos.x, y: pos.y } : {}) };
+  if (pos) return { ...HOME_VIEW, ratio, x: pos.x, y: pos.y };
+  const left = Math.min(...graph.mapNodes((key) => s.getNodeDisplayData(key)?.x ?? 0));
+  return { ...HOME_VIEW, ratio, x: left + ratio * 0.4 };
 }
 
 /** TM-03: vẽ đồ thị bằng Sigma.js (WebGL) – thu phóng bằng cuộn / chụm, kéo để di chuyển. */

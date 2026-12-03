@@ -105,13 +105,16 @@ export class RecommendationsService {
   }
 
   /**
-   * TM-03 / BR-16: mọi môn là một nút tô màu theo tình trạng của SV, cạnh là quan hệ tiên quyết,
+   * TM-03 / BR-16: mỗi môn là một nút tô màu theo tình trạng của SV, cạnh là quan hệ tiên quyết,
    * kèm học liệu từng môn và tình trạng bản cứng. SV chưa có lộ trình → mọi môn "Chưa học", hasProgress = false.
+   * SV có ngành: môn trong khung ngành và môn đã có tiến độ. SV chưa có ngành: bỏ các môn chỉ thuộc khung ngành.
    */
   async knowledgeMap(userId: string): Promise<KnowledgeMap> {
-    const [reviewThreshold, courses, edges, progress, materials] = await Promise.all([
+    const [reviewThreshold, user, allCourses, curricula, allEdges, progress, allMaterials] = await Promise.all([
       this.config.reviewScoreThreshold(),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { major: { select: { id: true, code: true, name: true } } } }),
       this.prisma.course.findMany({ select: { id: true, code: true, name: true }, orderBy: { code: 'asc' } }),
+      this.prisma.curriculumCourse.findMany({ select: { majorId: true, courseId: true, semester: true } }),
       this.prisma.coursePrerequisite.findMany({ select: { courseId: true, prerequisiteId: true } }),
       this.prisma.studentCourseProgress.findMany({ where: { userId }, select: { courseId: true, status: true, score: true, term: true } }),
       this.prisma.courseMaterial.findMany({
@@ -119,7 +122,14 @@ export class RecommendationsService {
       }) as Promise<Material[]>,
     ]);
 
+    const major = user?.major ?? null;
     const byCourse = new Map(progress.map((p) => [p.courseId, p]));
+    const semesters = new Map(curricula.filter((c) => c.majorId === major?.id).map((c) => [c.courseId, c.semester]));
+    const inAnyCurriculum = new Set(curricula.map((c) => c.courseId));
+    const courses = allCourses.filter((c) => byCourse.has(c.id) || (major ? semesters.has(c.id) : !inAnyCurriculum.has(c.id)));
+    const shown = new Set(courses.map((c) => c.id));
+    const edges = allEdges.filter((e) => shown.has(e.courseId) && shown.has(e.prerequisiteId));
+    const materials = allMaterials.filter((m) => shown.has(m.courseId));
     const upcoming = new Set(progress.filter((p) => p.status === 'KyToi').map((p) => p.courseId));
     const prereqOfUpcoming = new Set(edges.filter((e) => upcoming.has(e.courseId)).map((e) => e.prerequisiteId));
     const nodes: CourseNode[] = courses.map((c) => {
@@ -130,7 +140,14 @@ export class RecommendationsService {
       if (p?.status === 'DaHoc') state = weak ? 'ChuaDat' : 'Dat';
       else if (p?.status === 'DangHoc') state = 'DangHoc';
       else if (p?.status === 'KyToi') state = 'KyToi';
-      return { ...c, state, score, isReview: weak && prereqOfUpcoming.has(c.id), term: p?.term ?? null };
+      return {
+        ...c,
+        state,
+        score,
+        isReview: weak && prereqOfUpcoming.has(c.id),
+        term: p?.term ?? null,
+        semester: semesters.get(c.id) ?? null,
+      };
     });
 
     const counts = await this.copyCounts([...new Set(materials.map((m) => m.title.id))]);
@@ -150,6 +167,7 @@ export class RecommendationsService {
 
     return {
       hasProgress: progress.length > 0,
+      major: major && { code: major.code, name: major.name },
       reviewThreshold,
       nodes,
       edges: edges.map((e) => ({ from: e.prerequisiteId, to: e.courseId })),

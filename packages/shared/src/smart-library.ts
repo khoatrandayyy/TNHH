@@ -47,6 +47,8 @@ export interface CourseNode {
   isReview: boolean;
   /** Kỳ học của môn trong lộ trình của SV (VD "2026-2"); null nếu môn không có trong lộ trình. Dùng để xếp cột. */
   term: string | null;
+  /** Kỳ của môn trong khung chương trình ngành SV (0 = kỳ dự bị); null nếu SV chưa có ngành hoặc môn ngoài khung. */
+  semester: number | null;
 }
 
 /** Cạnh có hướng: phải học `from` trước khi học `to`. */
@@ -67,6 +69,8 @@ export interface MapMaterialItem {
 export interface KnowledgeMap {
   /** SV có ít nhất một dòng lộ trình / bảng điểm. */
   hasProgress: boolean;
+  /** Ngành của SV; null nếu chưa gán. */
+  major: { code: string; name: string } | null;
   reviewThreshold: number;
   nodes: CourseNode[];
   edges: PrerequisiteEdge[];

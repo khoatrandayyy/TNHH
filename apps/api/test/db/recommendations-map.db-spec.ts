@@ -117,6 +117,72 @@ describe('TM-03 / BR-16 – bản đồ kiến thức (CSDL thật)', () => {
     expect(map.nodes.every((n) => n.state === 'ChuaHoc' && n.score === null && !n.isReview && n.term === null)).toBe(true);
   });
 
+  /** Khung SE: VOV (kỳ dự bị) → PRF (kỳ 1) → PRO (kỳ 2); khung SS: MKT (kỳ 1). */
+  async function curricula() {
+    const base = await scenario();
+    const se = await prisma.major.create({ data: { code: 'SE', name: 'Kỹ thuật phần mềm' } });
+    const ss = await prisma.major.create({ data: { code: 'SS', name: 'Truyền thông' } });
+    const vov = await course('VOV114', 'Vovinam');
+    const prf = await course('PRF192', 'Programming Fundamentals');
+    const pro = await course('PRO192', 'Object-Oriented Programming');
+    const mkt = await course('MKT101', 'Marketing Principles');
+    await prisma.curriculumCourse.createMany({
+      data: [
+        { majorId: se.id, courseId: vov.id, semester: 0, position: 1 },
+        { majorId: se.id, courseId: prf.id, semester: 1, position: 2 },
+        { majorId: se.id, courseId: pro.id, semester: 2, position: 3 },
+        { majorId: ss.id, courseId: vov.id, semester: 0, position: 1 },
+        { majorId: ss.id, courseId: mkt.id, semester: 1, position: 2 },
+      ],
+    });
+    await prisma.coursePrerequisite.createMany({
+      data: [
+        { courseId: pro.id, prerequisiteId: prf.id, minScore: 4 },
+        { courseId: pro.id, prerequisiteId: base.ids.gt1.id },
+      ],
+    });
+    return { ...base, se, ss, extra: { vov, prf, pro, mkt } };
+  }
+
+  it('shows a student with a major its curriculum plus the courses they have progress in', async () => {
+    const { sv, se, ids, extra, titles } = await curricula();
+    await prisma.user.update({ where: { id: sv.id }, data: { majorId: se.id } });
+    const map = await service.knowledgeMap(sv.id);
+    const n = byCode(map);
+    expect(map.major).toEqual({ code: 'SE', name: 'Kỹ thuật phần mềm' });
+    expect(Object.keys(n).sort()).toEqual(['AI301', 'AI302', 'IT201', 'MA101', 'MA102', 'MA201', 'PH101', 'PRF192', 'PRO192', 'VOV114']);
+    expect(n.VOV114).toMatchObject({ semester: 0, term: null, state: 'ChuaHoc' });
+    expect(n.PRO192.semester).toBe(2);
+    expect(n.MA101).toMatchObject({ semester: null, term: '2025-1' });
+    expect(map.edges).toEqual(expect.arrayContaining([{ from: extra.prf.id, to: extra.pro.id }, { from: ids.gt1.id, to: extra.pro.id }]));
+    expect(map.materialsByCourse[ids.gt2.id].map((m) => m.title.id)).toContain(titles.tGt2.id);
+  });
+
+  it('shows a student without roadmap the whole curriculum of their major', async () => {
+    const { se } = await curricula();
+    const newcomer = await createStudent(prisma, 'Mới');
+    await prisma.user.update({ where: { id: newcomer.id }, data: { majorId: se.id } });
+    const map = await service.knowledgeMap(newcomer.id);
+    expect(map.hasProgress).toBe(false);
+    expect(map.nodes.map((n) => n.code)).toEqual(['PRF192', 'PRO192', 'VOV114']);
+    expect(map.edges).toHaveLength(1);
+    expect(map.materialsByCourse).toEqual({});
+  });
+
+  it('keeps curriculum-only courses off the map of a student without a major', async () => {
+    const { sv, extra } = await curricula();
+    const before = await service.knowledgeMap(sv.id);
+    expect(before.major).toBeNull();
+    expect(Object.keys(byCode(before)).sort()).toEqual(['AI301', 'AI302', 'IT201', 'MA101', 'MA102', 'MA201', 'PH101']);
+    expect(before.edges).toHaveLength(3);
+
+    await prisma.studentCourseProgress.create({ data: { userId: sv.id, courseId: extra.prf.id, term: '2026-2', status: 'KyToi' } });
+    const after = await service.knowledgeMap(sv.id);
+    expect(byCode(after).PRF192).toMatchObject({ state: 'KyToi', semester: null });
+    expect(byCode(after).PRO192).toBeUndefined();
+    expect(after.edges).toHaveLength(3);
+  });
+
   it('builds the map for ~60 courses and ~200 materials quickly', async () => {
     const sv = await createStudent(prisma, 'Perf');
     const courses = await Promise.all(Array.from({ length: 60 }, (_, i) => course(`C${i}`, `Môn ${i}`)));

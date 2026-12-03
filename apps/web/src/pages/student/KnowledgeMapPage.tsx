@@ -85,7 +85,13 @@ export function KnowledgeMapPage() {
     graphRef.current?.focus(courseId);
   };
 
-  const header = <PageHeader title="Bản đồ kiến thức" description="Mỗi cột là một học kỳ trong lộ trình của bạn, mũi tên chỉ từ môn cần học trước. Bấm vào môn để xem học liệu." />;
+  const major = data?.major;
+  const columnsText = major
+    ? data.hasProgress
+      ? `Khung chương trình ngành ${major.code} – ${major.name}. Mỗi cột là một học kỳ`
+      : `Khung chương trình ngành ${major.code} – ${major.name}: mỗi cột là một kỳ trong khung`
+    : 'Mỗi cột là một học kỳ trong lộ trình của bạn';
+  const header = <PageHeader title="Bản đồ kiến thức" description={`${columnsText}, mũi tên chỉ từ môn cần học trước. Bấm vào môn để xem học liệu.`} />;
 
   if (error && !data) {
     return (
@@ -107,7 +113,8 @@ export function KnowledgeMapPage() {
       </>
     );
   }
-  if (!data.hasProgress || data.nodes.length === 0) {
+  // Có ngành thì vẫn vẽ được khung chương trình dù chưa có lộ trình riêng.
+  if ((!data.hasProgress && !data.major) || data.nodes.length === 0) {
     return (
       <>
         {header}
@@ -150,7 +157,7 @@ export function KnowledgeMapPage() {
       {unplannedCount > 0 && !onlyUnplanned && (
         <label className="kmap-toggle">
           <Switch checked={showUnplanned} onChange={setShowUnplanned} />
-          <span>Hiện {unplannedCount} môn ngoài lộ trình</span>
+          <span>{data.major ? `Hiện thêm ${unplannedCount} môn trong khung ngành ${data.major.code}` : `Hiện ${unplannedCount} môn ngoài lộ trình`}</span>
         </label>
       )}
 
