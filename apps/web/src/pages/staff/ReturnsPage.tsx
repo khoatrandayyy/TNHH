@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Alert, Button, Card, Descriptions, Flex, Input, Tag, Typography, type InputRef } from 'antd';
+import { Alert, Button, Card, Descriptions, Flex, Input, Skeleton, Tag, Typography, type InputRef } from 'antd';
 import { RollbackOutlined } from '@ant-design/icons';
 import type { ReturnPreview, ReturnResult } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
@@ -23,6 +23,10 @@ export function ReturnsPage() {
   const [result, setResult] = useState<ReturnResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [looking, setLooking] = useState(false);
+  /** Mã đang tra và số thứ tự lượt tra mới nhất. */
+  const pendingRef = useRef<string | null>(null);
+  const latestRef = useRef(0);
 
   const look = async (value: string) => {
     const barcode = value.trim();
@@ -32,17 +36,29 @@ export function ReturnsPage() {
       await record();
       return;
     }
-    setBusy(true);
+    // Nhấn Enter hai lần khi chưa có kết quả: không tra lại.
+    const key = barcode.toUpperCase();
+    if (key === pendingRef.current) return;
+    pendingRef.current = key;
+    const seq = ++latestRef.current;
+    setLooking(true);
+    // Bỏ thẻ cũ để Enter trong lúc chờ không ghi nhận trả cuốn đang bị che.
+    setPreview(null);
+    setError(null);
     setResult(null);
     try {
       const { data } = await api.get<ReturnPreview>('/loans/return-lookup', { params: { barcode } });
+      if (seq !== latestRef.current) return;
       setPreview(data);
       setError(null);
     } catch (err) {
-      setPreview(null);
+      if (seq !== latestRef.current) return;
       setError(getErrorMessage(err));
     } finally {
-      setBusy(false);
+      if (seq === latestRef.current) {
+        pendingRef.current = null;
+        setLooking(false);
+      }
     }
   };
 
@@ -85,12 +101,17 @@ export function ReturnsPage() {
         size="large"
         style={{ maxWidth: 420 }}
         value={code}
-        loading={busy && !preview}
         onChange={(e) => setCode(e.target.value)}
         onSearch={(v) => void look(v)}
       />
 
       <div style={{ marginTop: 24, maxWidth: 720 }}>
+        {looking && (
+          <Card role="status" aria-label="Đang tìm lượt mượn" style={{ borderRadius: radius.card, borderColor: color.line }}>
+            <Skeleton active paragraph={{ rows: 4 }} />
+          </Card>
+        )}
+
         {error && <EmptyState icon={<RollbackOutlined />} title="Không ghi nhận trả được bản này" hint={error} />}
 
         {preview && (

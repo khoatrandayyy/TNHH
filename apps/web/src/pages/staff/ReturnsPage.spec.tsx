@@ -80,6 +80,23 @@ describe('ReturnsPage (NV-03)', () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 
+  it('shows loading below the search box, not on the Xem button, and ignores a repeated Enter', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    get.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderPage();
+    scan('GT2-001');
+    scan('GT2-001');
+
+    expect(screen.getByRole('status', { name: 'Đang tìm lượt mượn' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Xem' })).not.toHaveClass('ant-btn-loading');
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(post).not.toHaveBeenCalled();
+
+    finish({ data: preview });
+    expect(await screen.findByText('Nguyễn Văn A · SV001')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Đang tìm lượt mượn' })).not.toBeInTheDocument();
+  });
+
   it('explains why a copy cannot be returned', async () => {
     get.mockRejectedValue(new Error('Bản DS-001 không ở trạng thái Đang mượn (hiện: Sẵn sàng), không ghi nhận trả được'));
     renderPage();
