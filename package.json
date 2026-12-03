@@ -20,6 +20,7 @@
     "db:migrate:dev": "pnpm --filter @dt06/api db:migrate:dev",
     "db:seed": "pnpm --filter @dt06/api db:seed",
     "db:seed:backup": "cross-env DT06_ENV_FILE=.env.backup pnpm --filter @dt06/api db:seed",
+    "db:sync:backup": "node scripts/sync-supabase-backup.mjs",
     "db:seed:benchmark": "cross-env SEED_BENCHMARK=1 pnpm --filter @dt06/api db:seed",
     "db:studio": "pnpm --filter @dt06/api db:studio",
     "test:db": "docker compose --profile test up -d testdb && pnpm --filter @dt06/api test:db"

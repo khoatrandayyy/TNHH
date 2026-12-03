@@ -27,9 +27,13 @@ const ACTION_LABEL: Record<string, string> = {
   COPY_HOLD_ASSIGNED: 'Gán giữ bản sao',
   COPY_HOLD_REASSIGNED: 'Chuyển giữ cho người kế tiếp',
   COPY_TO_RESHELVE: 'Chuyển bản sang chờ về kệ',
+  COPY_SHELVED: 'Đã cất bản về kệ',
   COPY_RESHELVED: 'Đã cất bản về kệ',
   LOAN_CREATED: 'Bàn giao sách cho sinh viên',
+  REQUEST_PICKED_UP: 'Sinh viên đã nhận sách',
+  COPY_LOANED: 'Bàn giao bản sao (đang mượn)',
   LOAN_RETURNED: 'Ghi nhận trả sách',
+  COPY_CREATED: 'Thêm bản sao mới',
   COPY_ADDED: 'Thêm bản sao mới',
 };
 
