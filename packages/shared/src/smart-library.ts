@@ -45,6 +45,8 @@ export interface CourseNode {
   score: number | null;
   /** Môn tiên quyết điểm dưới ngưỡng của một môn kỳ tới ("Nên ôn", BR-15). */
   isReview: boolean;
+  /** Kỳ học của môn trong lộ trình của SV (VD "2026-2"); null nếu môn không có trong lộ trình. Dùng để xếp cột. */
+  term: string | null;
 }
 
 /** Cạnh có hướng: phải học `from` trước khi học `to`. */

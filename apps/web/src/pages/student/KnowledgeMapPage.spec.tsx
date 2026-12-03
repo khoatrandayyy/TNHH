@@ -11,12 +11,13 @@ vi.mock('../../lib/api', () => ({
 
 // jsdom không có WebGL: thay Sigma bằng bản giả ghi lại handler để giả lập bấm nút.
 type Handler = (payload: { node: string }) => void;
-const sigmas: { handlers: Record<string, Handler>; graph: { order: number } }[] = [];
+type MockGraph = { order: number; filterNodes(fn: (key: string, attrs: { kind: string }) => boolean): string[] };
+const sigmas: { handlers: Record<string, Handler>; graph: MockGraph }[] = [];
 const webgl = { broken: false };
 vi.mock('sigma', () => ({
   default: class FakeSigma {
     handlers: Record<string, Handler> = {};
-    constructor(public graph: { order: number }) {
+    constructor(public graph: MockGraph) {
       if (webgl.broken) throw new Error('WebGL2 không có');
       sigmas.push(this);
     }
@@ -38,9 +39,9 @@ const data: KnowledgeMap = {
   hasProgress: true,
   reviewThreshold: 6.5,
   nodes: [
-    { id: 'gt1', code: 'MA101', name: 'Giải tích 1', state: 'Dat', score: 7.5, isReview: false },
-    { id: 'gt2', code: 'MA102', name: 'Giải tích 2', state: 'KyToi', score: null, isReview: false },
-    { id: 'xs', code: 'MA201', name: 'Xác suất thống kê', state: 'ChuaDat', score: 5, isReview: true },
+    { id: 'gt1', code: 'MA101', name: 'Giải tích 1', state: 'Dat', score: 7.5, isReview: false, term: '2025-1' },
+    { id: 'gt2', code: 'MA102', name: 'Giải tích 2', state: 'KyToi', score: null, isReview: false, term: '2026-2' },
+    { id: 'xs', code: 'MA201', name: 'Xác suất thống kê', state: 'ChuaDat', score: 5, isReview: true, term: '2025-2' },
   ],
   edges: [{ from: 'gt1', to: 'gt2' }],
   materialsByCourse: {
@@ -113,7 +114,9 @@ describe('KnowledgeMapPage (TM-03)', () => {
     for (const text of ['Đạt (≥ 6,5)', 'Dưới 6,5 / trượt', 'Kỳ tới', 'Đang học', 'Chưa học']) {
       expect(within(legend).getByText(text)).toBeInTheDocument();
     }
-    expect(sigmas.at(-1)!.graph.order).toBe(3);
+    expect(sigmas.at(-1)!.graph.filterNodes((_, a) => a.kind !== 'header')).toHaveLength(3);
+    // Mỗi kỳ trong lộ trình có một tiêu đề cột.
+    expect(sigmas.at(-1)!.graph.filterNodes((_, a) => a.kind === 'header')).toHaveLength(3);
   });
 
   it('opens the materials of a course when its node is clicked, with copy status', async () => {
@@ -129,7 +132,7 @@ describe('KnowledgeMapPage (TM-03)', () => {
     expect(rows[0]).toHaveTextContent('Còn 2/3 bản');
     expect(rows[1]).toHaveTextContent('Hết bản cứng');
     // Đồ thị mở rộng 2 nút học liệu quanh môn.
-    expect(sigmas.at(-1)!.graph.order).toBe(5);
+    expect(sigmas.at(-1)!.graph.filterNodes((_, a) => a.kind !== 'header')).toHaveLength(5);
   });
 
   it('offers the soft copy only when no hard copy is available (BR-14)', async () => {

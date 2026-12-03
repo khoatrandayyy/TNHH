@@ -1,5 +1,5 @@
 import Graph from 'graphology';
-import type { CourseMapState, KnowledgeMap, MapMaterialItem } from '@dt06/shared';
+import type { CourseMapState, CourseNode, KnowledgeMap, MapMaterialItem } from '@dt06/shared';
 import type { StatusKind } from '../../components/StatusTag';
 import { color, status } from '../../theme/tokens';
 
@@ -20,8 +20,8 @@ export type MapNodeAttributes = {
   label: string;
   size: number;
   color: string;
-  kind: 'course' | 'material';
-  /** Môn: id môn. Học liệu: id môn cha. */
+  kind: 'course' | 'material' | 'header';
+  /** Môn: id môn. Học liệu: id môn cha. Tiêu đề cột: rỗng. */
   courseId: string;
   /** Chỉ có ở nút học liệu. */
   titleId?: string;
@@ -33,7 +33,7 @@ export type MapNodeAttributes = {
 const COURSE_SIZE = 9;
 const FOCUS_SIZE = 14;
 const MATERIAL_SIZE = 6;
-const LAYER_GAP = 3;
+const LAYER_GAP = 4;
 const ROW_GAP = 1;
 
 export const formatScore = (score: number) => score.toFixed(1).replace('.', ',');
@@ -49,11 +49,8 @@ export function normalize(text: string): string {
     .trim();
 }
 
-/**
- * Xếp lớp theo quan hệ tiên quyết: cột = độ dài đường dài nhất từ môn gốc, hàng = thứ tự trong cột.
- * Chịu được chu trình (dữ liệu lỗi) – nút trong chu trình ở cột 0.
- */
-export function layeredLayout(nodeIds: string[], edges: { from: string; to: string }[]): Map<string, { x: number; y: number }> {
+/** Độ sâu tiên quyết: độ dài đường dài nhất từ môn gốc. Chịu được chu trình (dữ liệu lỗi) – nút trong chu trình ở 0. */
+function prerequisiteDepths(nodeIds: string[], edges: { from: string; to: string }[]): Map<string, number> {
   const ids = new Set(nodeIds);
   const incoming = new Map(nodeIds.map((id) => [id, 0]));
   const next = new Map<string, string[]>(nodeIds.map((id) => [id, []]));
@@ -72,30 +69,84 @@ export function layeredLayout(nodeIds: string[], edges: { from: string; to: stri
       if (incoming.get(to) === 0) queue.push(to);
     }
   }
-  const layers = new Map<number, string[]>();
-  for (const id of nodeIds) {
-    const d = depth.get(id)!;
-    layers.set(d, [...(layers.get(d) ?? []), id]);
-  }
-  const pos = new Map<string, { x: number; y: number }>();
-  for (const [d, layer] of layers) {
-    layer.forEach((id, i) => pos.set(id, { x: d * LAYER_GAP, y: ((layer.length - 1) / 2 - i) * ROW_GAP }));
-  }
+  return depth;
+}
+
+type Pos = { x: number; y: number };
+
+/** Đặt từng cột: x theo chỉ số cột, các môn trong cột căn giữa theo chiều dọc. */
+function placeColumns(columns: string[][]): Map<string, Pos> {
+  const pos = new Map<string, Pos>();
+  columns.forEach((col, c) => col.forEach((id, i) => pos.set(id, { x: c * LAYER_GAP, y: ((col.length - 1) / 2 - i) * ROW_GAP })));
   return pos;
 }
 
-/** Đồ thị môn học: mỗi môn một nút tô màu BR-16, cạnh có hướng là quan hệ tiên quyết. */
+/** Xếp lớp chỉ theo quan hệ tiên quyết: cột = độ sâu tiên quyết, hàng = thứ tự trong cột. */
+export function layeredLayout(nodeIds: string[], edges: { from: string; to: string }[]): Map<string, Pos> {
+  const depth = prerequisiteDepths(nodeIds, edges);
+  const columns: string[][] = [];
+  for (const id of nodeIds) (columns[depth.get(id)!] ??= []).push(id);
+  return placeColumns(Array.from(columns, (c) => c ?? []));
+}
+
+export interface MapColumn {
+  /** Tiêu đề đầu cột, VD "Kỳ 2025-1" hoặc "Ngoài lộ trình". */
+  label: string;
+  x: number;
+}
+
+const STATE_RANK = new Map(MAP_STATE_ORDER.map((s, i) => [s, i]));
+
+/**
+ * Xếp cột theo học kỳ trong lộ trình của SV: mỗi kỳ một cột theo thứ tự thời gian. Môn không có trong
+ * lộ trình dồn sang các cột "Ngoài lộ trình" phía sau, xếp tiếp theo độ sâu tiên quyết giữa chúng.
+ * Trong một cột: theo tình trạng (BR-16) rồi theo tên.
+ */
+export function semesterLayout(
+  nodes: Pick<CourseNode, 'id' | 'name' | 'state' | 'term'>[],
+  edges: { from: string; to: string }[],
+): { pos: Map<string, Pos>; columns: MapColumn[] } {
+  const terms = [...new Set(nodes.map((n) => n.term).filter((t): t is string => !!t))].sort();
+  const termIndex = new Map(terms.map((t, i) => [t, i]));
+  const unplanned = nodes.filter((n) => !n.term).map((n) => n.id);
+  const depth = prerequisiteDepths(unplanned, edges);
+
+  const columnOf = (n: (typeof nodes)[number]) => (n.term ? termIndex.get(n.term)! : terms.length + depth.get(n.id)!);
+  const grouped: (typeof nodes)[] = [];
+  for (const n of nodes) (grouped[columnOf(n)] ??= []).push(n);
+  const columns = Array.from(grouped, (col) =>
+    (col ?? [])
+      .slice()
+      .sort((a, b) => STATE_RANK.get(a.state)! - STATE_RANK.get(b.state)! || a.name.localeCompare(b.name, 'vi'))
+      .map((n) => n.id),
+  );
+
+  const headers: MapColumn[] = terms.map((t, i) => ({ label: `Kỳ ${t}`, x: i * LAYER_GAP }));
+  if (terms.length > 0 && unplanned.length > 0) headers.push({ label: 'Ngoài lộ trình', x: terms.length * LAYER_GAP });
+  return { pos: placeColumns(columns), columns: headers };
+}
+
+/** TM-03: tình trạng sách của cả môn, gộp mọi học liệu – còn bao nhiêu bản giữ được ngay, hoặc hết bản và bao nhiêu người chờ. */
+export function courseStockText(items: MapMaterialItem[] | undefined): string | null {
+  if (!items || items.length === 0) return null;
+  const available = items.reduce((s, m) => s + m.availableCopies, 0);
+  if (available > 0) return `còn ${available} bản`;
+  const waiting = items.reduce((s, m) => s + m.waitingCount, 0);
+  return waiting > 0 ? `hết bản · ${waiting} chờ` : 'hết bản';
+}
+
+const HEADER_GAP = 1.4;
+
+/** Đồ thị môn học: mỗi môn một nút tô màu BR-16, cạnh có hướng là quan hệ tiên quyết, cột theo học kỳ. */
 export function createCourseGraph(map: KnowledgeMap): Graph<MapNodeAttributes> {
   const graph = new Graph<MapNodeAttributes>({ type: 'directed', multi: false });
-  const pos = layeredLayout(
-    map.nodes.map((n) => n.id),
-    map.edges,
-  );
+  const { pos, columns } = semesterLayout(map.nodes, map.edges);
   for (const n of map.nodes) {
     const focus = n.state === 'KyToi' || n.isReview;
+    const parts = [n.name, n.score === null ? null : formatScore(n.score), courseStockText(map.materialsByCourse[n.id])];
     graph.addNode(n.id, {
       ...pos.get(n.id)!,
-      label: n.score === null ? n.name : `${n.name} · ${formatScore(n.score)}`,
+      label: parts.filter(Boolean).join(' · '),
       size: focus ? FOCUS_SIZE : COURSE_SIZE,
       color: MAP_STATE[n.state].color,
       kind: 'course',
@@ -104,6 +155,11 @@ export function createCourseGraph(map: KnowledgeMap): Graph<MapNodeAttributes> {
       forceLabel: true,
     });
   }
+  // Tiêu đề cột: nút nhỏ không bấm được, đặt trên môn cao nhất.
+  const top = Math.max(0, ...[...pos.values()].map((p) => p.y)) + HEADER_GAP;
+  columns.forEach((c, i) =>
+    graph.addNode(`h:${i}`, { x: c.x, y: top, label: c.label, size: 3, color: color.surfaceSky, kind: 'header', courseId: '', forceLabel: true }),
+  );
   for (const e of map.edges) {
     if (graph.hasNode(e.from) && graph.hasNode(e.to) && !graph.hasEdge(e.from, e.to)) {
       graph.addDirectedEdge(e.from, e.to, { size: 2, color: color.neutral, type: 'arrow' });

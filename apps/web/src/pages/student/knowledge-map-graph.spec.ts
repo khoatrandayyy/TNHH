@@ -1,6 +1,6 @@
 import type { KnowledgeMap } from '@dt06/shared';
 import { color, status } from '../../theme/tokens';
-import { createCourseGraph, layeredLayout, normalize, showMaterials } from './knowledge-map-graph';
+import { courseStockText, createCourseGraph, layeredLayout, normalize, semesterLayout, showMaterials } from './knowledge-map-graph';
 
 const material = (id: string, name: string, availableCopies = 1) => ({
   title: { id, code: id, name, author: null },
@@ -15,11 +15,11 @@ const map: KnowledgeMap = {
   hasProgress: true,
   reviewThreshold: 6.5,
   nodes: [
-    { id: 'gt1', code: 'MA101', name: 'Giải tích 1', state: 'Dat', score: 7.5, isReview: false },
-    { id: 'xs', code: 'MA201', name: 'Xác suất thống kê', state: 'ChuaDat', score: 5, isReview: true },
-    { id: 'gt2', code: 'MA102', name: 'Giải tích 2', state: 'KyToi', score: null, isReview: false },
-    { id: 'ctdl', code: 'IT201', name: 'Cấu trúc dữ liệu', state: 'DangHoc', score: null, isReview: false },
-    { id: 'ml', code: 'AI302', name: 'Học máy', state: 'ChuaHoc', score: null, isReview: false },
+    { id: 'gt1', code: 'MA101', name: 'Giải tích 1', state: 'Dat', score: 7.5, isReview: false, term: '2025-1' },
+    { id: 'xs', code: 'MA201', name: 'Xác suất thống kê', state: 'ChuaDat', score: 5, isReview: true, term: '2025-2' },
+    { id: 'gt2', code: 'MA102', name: 'Giải tích 2', state: 'KyToi', score: null, isReview: false, term: '2026-2' },
+    { id: 'ctdl', code: 'IT201', name: 'Cấu trúc dữ liệu', state: 'DangHoc', score: null, isReview: false, term: '2026-1' },
+    { id: 'ml', code: 'AI302', name: 'Học máy', state: 'ChuaHoc', score: null, isReview: false, term: null },
   ],
   edges: [
     { from: 'gt1', to: 'gt2' },
@@ -41,7 +41,7 @@ describe('knowledge map graph (TM-03 / BR-16)', () => {
   it('shows the score in the label and highlights upcoming and "review" courses', () => {
     const g = createCourseGraph(map);
     expect(g.getNodeAttribute('gt1', 'label')).toBe('Giải tích 1 · 7,5');
-    expect(g.getNodeAttribute('gt2', 'label')).toBe('Giải tích 2');
+    expect(g.getNodeAttribute('gt2', 'label')).toBe('Giải tích 2 · còn 1 bản');
     expect(g.getNodeAttribute('gt2', 'highlighted')).toBe(true);
     expect(g.getNodeAttribute('xs', 'highlighted')).toBe(true);
     expect(g.getNodeAttribute('ctdl', 'highlighted')).toBe(false);
@@ -81,7 +81,44 @@ describe('knowledge map graph (TM-03 / BR-16)', () => {
     expect(g.getNodeAttribute(materials[1], 'label')).toBe('Bài tập Giải tích 2 (hết bản cứng)');
     showMaterials(g, map, []);
     expect(g.filterNodes((_, a) => a.kind === 'material')).toHaveLength(0);
-    expect(g.order).toBe(5);
+    expect(g.filterNodes((_, a) => a.kind === 'course')).toHaveLength(5);
+  });
+
+  it('lays courses out in one column per term, in time order, with a header on each column', () => {
+    const g = createCourseGraph(map);
+    const x = (id: string) => g.getNodeAttribute(id, 'x');
+    expect(x('gt1')).toBeLessThan(x('xs')); // 2025-1 < 2025-2
+    expect(x('xs')).toBeLessThan(x('ctdl')); // < 2026-1
+    expect(x('ctdl')).toBeLessThan(x('gt2')); // < 2026-2
+    expect(x('gt2')).toBeLessThan(x('ml')); // môn ngoài lộ trình đứng sau
+    const headers = g.filterNodes((_, a) => a.kind === 'header').map((h) => g.getNodeAttributes(h));
+    expect(headers.map((h) => h.label)).toEqual(['Kỳ 2025-1', 'Kỳ 2025-2', 'Kỳ 2026-1', 'Kỳ 2026-2', 'Ngoài lộ trình']);
+    expect(headers[0].x).toBe(x('gt1'));
+    expect(Math.min(...headers.map((h) => h.y))).toBeGreaterThan(Math.max(...['gt1', 'xs', 'gt2', 'ctdl', 'ml'].map((id) => g.getNodeAttribute(id, 'y'))));
+  });
+
+  it('puts courses of the same term in one column and orders unplanned courses by prerequisites', () => {
+    const { pos, columns } = semesterLayout(
+      [
+        { id: 'a', name: 'A', state: 'Dat', term: '2025-1' },
+        { id: 'b', name: 'B', state: 'Dat', term: '2025-1' },
+        { id: 'u1', name: 'U1', state: 'ChuaHoc', term: null },
+        { id: 'u2', name: 'U2', state: 'ChuaHoc', term: null },
+      ],
+      [{ from: 'u1', to: 'u2' }],
+    );
+    expect(pos.get('a')!.x).toBe(pos.get('b')!.x);
+    expect(pos.get('a')!.y).not.toBe(pos.get('b')!.y);
+    expect(pos.get('a')!.x).toBeLessThan(pos.get('u1')!.x);
+    expect(pos.get('u1')!.x).toBeLessThan(pos.get('u2')!.x);
+    expect(columns.map((c) => c.label)).toEqual(['Kỳ 2025-1', 'Ngoài lộ trình']);
+  });
+
+  it('sums the stock of all materials of a course for its label (TM-03)', () => {
+    expect(courseStockText(undefined)).toBeNull();
+    expect(courseStockText([material('t1', 'A', 2), material('t2', 'B', 1)])).toBe('còn 3 bản');
+    expect(courseStockText([{ ...material('t1', 'A', 0), waitingCount: 2 }, { ...material('t2', 'B', 0), waitingCount: 1 }])).toBe('hết bản · 3 chờ');
+    expect(courseStockText([material('t1', 'A', 0)])).toBe('hết bản');
   });
 
   it('finds courses with or without Vietnamese accents', () => {
@@ -97,6 +134,7 @@ describe('knowledge map graph (TM-03 / BR-16)', () => {
       state: 'ChuaHoc' as const,
       score: null,
       isReview: false,
+      term: null,
     }));
     const big: KnowledgeMap = {
       hasProgress: true,
@@ -109,6 +147,6 @@ describe('knowledge map graph (TM-03 / BR-16)', () => {
     const g = createCourseGraph(big);
     showMaterials(g, big, nodes.map((n) => n.id));
     expect(performance.now() - started).toBeLessThan(2000);
-    expect(g.order).toBe(60 + 240);
+    expect(g.filterNodes((_, a) => a.kind !== 'header').length).toBe(60 + 240);
   });
 });
