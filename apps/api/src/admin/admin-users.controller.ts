@@ -33,6 +33,18 @@ export class AdminUsersController {
     return this.users.create(body ?? ({} as CreateUserInput), me.id);
   }
 
+  @Post('users/import/preview')
+  @HttpCode(HttpStatus.OK)
+  preview(@Body() body: { csv?: string }) {
+    return this.users.previewImport(body?.csv ?? '');
+  }
+
+  @Post('users/import')
+  @HttpCode(HttpStatus.OK)
+  import(@Body() body: { csv?: string }, @CurrentUser() me: AuthUser) {
+    return this.users.importUsers(body?.csv ?? '', me.id);
+  }
+
   @Patch('users/:id')
   update(@Param('id', new ParseUUIDPipe()) id: string, @Body() body: UpdateUserInput, @CurrentUser() me: AuthUser) {
     return this.users.update(id, body ?? {}, me.id);

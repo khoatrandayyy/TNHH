@@ -25,3 +25,11 @@ export interface UpdateUserInput { fullName?: string; studentCode?: string | nul
 export interface CreateUserResult { user: AdminUserRow; mailSent: boolean }
 export interface MajorOption { code: string; name: string }
 export const ADMIN_PAGE_SIZE = 20;
+
+export const USER_CSV_HEADER = ['email', 'ho_ten', 'vai_tro', 'ma_sv', 'nganh'] as const;
+export const USER_IMPORT_MAX_ROWS = 500;
+export interface ImportRow { line: number; email: string; fullName: string; role: string; studentCode: string; majorCode: string; errors: string[] }
+export interface ImportPreview { rows: ImportRow[]; valid: number; invalid: number; existing: number }
+export type ImportOutcome = 'created' | 'skipped' | 'failed';
+export interface ImportResultRow { line: number; email: string; outcome: ImportOutcome; mailSent: boolean; message?: string }
+export interface ImportResult { rows: ImportResultRow[]; created: number; skipped: number; failed: number }

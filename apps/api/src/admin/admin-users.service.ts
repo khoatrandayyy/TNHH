@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   ADMIN_PAGE_SIZE, EMAIL_PATTERN, ErrorCode,
+  type ImportOutcome, type ImportPreview, type ImportResult, type ImportResultRow, type ImportRow,
   type AdminUserList, type AdminUserQuery, type AdminUserRow, type CreateUserInput, type CreateUserResult,
   type MajorOption, type UpdateUserInput,
 } from '@dt06/shared';
@@ -11,6 +12,7 @@ import { AppException } from '../common/app.exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { AUTH_ADMIN, EmailTakenError, type AuthAdminGateway } from './auth-admin.gateway';
 import { PasswordLinkService } from './password-link.service';
+import { parseUserCsv } from './user-import';
 
 const bad = (message: string) => new AppException(HttpStatus.BAD_REQUEST, ErrorCode.BAD_REQUEST, message);
 const notFound = () => new AppException(HttpStatus.NOT_FOUND, ErrorCode.USER_NOT_FOUND, 'Không tìm thấy tài khoản');
@@ -171,6 +173,69 @@ export class AdminUsersService {
     if (user.disabledAt) throw new AppException(HttpStatus.CONFLICT, ErrorCode.AUTH_ACCOUNT_DISABLED, 'Tài khoản đang bị khoá');
     await this.links.send(user);
     await writeAudit(this.prisma, { entityType: 'User', entityId: id, action: 'PASSWORD_LINK_SENT', actorId });
+  }
+
+  /** AD-03 bước 1: kiểm tra với database; không ghi gì. Lỗi định dạng file → 400. */
+  async previewImport(csv: string): Promise<ImportPreview> {
+    let rows: ImportRow[];
+    try {
+      rows = parseUserCsv(String(csv ?? ''));
+    } catch (err) {
+      throw bad((err as Error).message);
+    }
+    const [users, majors] = await Promise.all([
+      this.prisma.user.findMany({
+        where: { OR: [{ email: { in: rows.map((r) => r.email) } }, { studentCode: { in: rows.map((r) => r.studentCode).filter(Boolean) } }] },
+        select: { email: true, studentCode: true },
+      }),
+      this.prisma.major.findMany({ select: { code: true } }),
+    ]);
+    const existingEmails = new Set(users.map((u) => u.email));
+    const codeOwner = new Map(users.filter((u) => u.studentCode).map((u) => [u.studentCode!, u.email]));
+    const majorCodes = new Set(majors.map((m) => m.code));
+    let existing = 0;
+    for (const r of rows) {
+      if (existingEmails.has(r.email)) {
+        existing += 1;
+        continue;
+      }
+      if (r.studentCode && codeOwner.has(r.studentCode)) r.errors.push('Mã sinh viên đã có tài khoản');
+      if (r.majorCode && !majorCodes.has(r.majorCode)) r.errors.push(`Không có ngành ${r.majorCode}`);
+    }
+    const invalid = rows.filter((r) => r.errors.length).length;
+    return { rows, valid: rows.length - invalid - existing, invalid, existing };
+  }
+
+  /** AD-03 bước 2: chỉ chạy khi file sạch; tạo lần lượt, dòng lỗi Supabase không chặn dòng khác. */
+  async importUsers(csv: string, actorId: string): Promise<ImportResult> {
+    const preview = await this.previewImport(csv);
+    if (preview.invalid > 0) {
+      throw new AppException(HttpStatus.BAD_REQUEST, ErrorCode.USER_IMPORT_INVALID, `File còn ${preview.invalid} dòng lỗi, hãy sửa rồi tải lại`);
+    }
+    const majorIds = new Map((await this.prisma.major.findMany({ select: { id: true, code: true } })).map((m) => [m.code, m.id]));
+    const existing = new Set(
+      (await this.prisma.user.findMany({ where: { email: { in: preview.rows.map((r) => r.email) } }, select: { email: true } })).map((u) => u.email),
+    );
+    const rows: ImportResultRow[] = [];
+    for (const r of preview.rows) {
+      if (existing.has(r.email)) {
+        rows.push({ line: r.line, email: r.email, outcome: 'skipped', mailSent: false, message: 'Email đã có tài khoản' });
+        continue;
+      }
+      try {
+        const row = await this.createProfile(
+          { email: r.email, fullName: r.fullName, role: r.role as 'SV' | 'NV', studentCode: r.studentCode || null, majorId: r.majorCode ? majorIds.get(r.majorCode)! : null },
+          actorId,
+          'USER_IMPORTED',
+        );
+        rows.push({ line: r.line, email: r.email, outcome: 'created', mailSent: await this.trySend(row) });
+      } catch (err) {
+        this.logger.warn(`Nhập dòng ${r.line} lỗi: ${(err as Error).message}`);
+        rows.push({ line: r.line, email: r.email, outcome: 'failed', mailSent: false, message: 'Không tạo được tài khoản, hãy tải lại file để thử lại' });
+      }
+    }
+    const count = (o: ImportOutcome) => rows.filter((r) => r.outcome === o).length;
+    return { rows, created: count('created'), skipped: count('skipped'), failed: count('failed') };
   }
 
   private async majorIdOf(code: string | null | undefined): Promise<string | null> {

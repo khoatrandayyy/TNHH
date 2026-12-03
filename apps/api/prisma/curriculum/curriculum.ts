@@ -3,6 +3,7 @@
  * Chỉ thêm / cập nhật theo mã môn, không xoá gì; chạy lại không tạo trùng.
  */
 import type { PrismaClient } from '@prisma/client';
+import { splitCsvLine } from '../../src/common/csv';
 
 export const CSV_HEADER = ['stt', 'ma_mon', 'ten_mon', 'ky', 'mon_to_hop', 'tien_quyet', 'tuong_duong'];
 
@@ -55,23 +56,6 @@ export interface ImportSummary {
   courses: Change;
   curriculumCourses: Change;
   prerequisites: Change;
-}
-
-/** Tách CSV có trường đặt trong ngoặc kép (dấu phẩy, "" là một dấu "). */
-function splitCsvLine(line: string): string[] {
-  const cells: string[] = [''];
-  let quoted = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (quoted) {
-      if (ch !== '"') cells[cells.length - 1] += ch;
-      else if (line[i + 1] === '"') cells[cells.length - 1] += line[++i];
-      else quoted = false;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') cells.push('');
-    else cells[cells.length - 1] += ch;
-  }
-  return cells.map((c) => c.trim());
 }
 
 const list = (cell: string) => cell.split(';').map((s) => s.trim()).filter(Boolean);

@@ -14,6 +14,7 @@ it.each(['SV', 'NV'])('forbids %s from every admin route', async (role) => {
     await request(server).get('/admin/users').set(h),
     await request(server).post('/admin/users').set(h).send({}),
     await request(server).post('/admin/users/00000000-0000-0000-0000-000000000001/disable').set(h),
+    await request(server).post('/admin/users/import/preview').set(h).send({ csv: '' }),
   ]) expect(res.status).toBe(403);
   await app.close();
 });

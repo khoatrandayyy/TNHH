@@ -102,4 +102,43 @@ describe('AD – quản lý tài khoản (CSDL thật)', () => {
     await expect(service.resendLink(user.id, adminId)).rejects.toMatchObject({ response: { code: 'AUTH_ACCOUNT_DISABLED' } });
     await expect(service.resendLink(randomUUID(), adminId)).rejects.toMatchObject({ response: { code: 'USER_NOT_FOUND' } });
   });
+
+
+describe('AD-03 – nhập CSV', () => {
+  const H = 'email,ho_ten,vai_tro,ma_sv,nganh';
+
+  it('previews database problems and counts existing emails without blocking', async () => {
+    const old = await createStudent(prisma, 'Cũ');
+    const preview = await service.previewImport(
+      `${H}\n${old.email},Cũ,SV,${old.studentCode},\nmoi@dt06.test,Mới,SV,${old.studentCode},\nx@dt06.test,X,SV,X1,ZZ\nok@dt06.test,Ok,SV,OK1,SE`,
+    );
+    expect(preview).toMatchObject({ valid: 1, invalid: 2, existing: 1 });
+    expect(preview.rows[1].errors).toEqual(['Mã sinh viên trùng dòng 2', 'Mã sinh viên đã có tài khoản']);
+    expect(preview.rows[2].errors).toEqual(['Không có ngành ZZ']);
+    expect(gateway.createUser).not.toHaveBeenCalled();
+  });
+
+  it('refuses to import a file with errors', async () => {
+    await expect(service.importUsers(`${H}\nx@dt06.test,X,SV,,`, adminId)).rejects.toMatchObject({ response: { code: 'USER_IMPORT_INVALID' } });
+    expect(gateway.createUser).not.toHaveBeenCalled();
+  });
+
+  it('creates new rows, skips existing ones, reports mail failures, and is safe to run again', async () => {
+    const csv = `${H}\na@dt06.test,A,SV,A1,SE\nb@dt06.test,B,NV,,`;
+    links.send.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('smtp'));
+    const first = await service.importUsers(csv, adminId);
+    expect(first).toMatchObject({ created: 2, skipped: 0, failed: 0 });
+    expect(first.rows.map((r) => r.mailSent)).toEqual([true, false]);
+    const again = await service.importUsers(csv, adminId);
+    expect(again).toMatchObject({ created: 0, skipped: 2, failed: 0 });
+    expect(await prisma.auditLog.count({ where: { action: 'USER_IMPORTED' } })).toBe(2);
+  });
+
+  it('keeps going when Supabase rejects one row and reports it', async () => {
+    gateway.createUser.mockImplementationOnce(async () => randomUUID()).mockRejectedValueOnce(new Error('rate limit'));
+    const result = await service.importUsers(`${H}\nc@dt06.test,C,NV,,\nd@dt06.test,D,NV,,`, adminId);
+    expect(result).toMatchObject({ created: 1, failed: 1 });
+    expect(result.rows[1]).toMatchObject({ outcome: 'failed', message: 'Không tạo được tài khoản, hãy tải lại file để thử lại' });
+  });
+});
 });
