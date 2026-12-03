@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { App, Button, Descriptions, Tag, Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import type { CreateRequestResult, RequestQuota, TitleSearchItem } from '@dt06/shared';
+import { NextTermBlock } from '../../components/student/NextTermBlock';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
 import { SearchPage } from './SearchPage';
@@ -100,5 +101,12 @@ export function StudentSearchPage() {
     </Typography.Text>
   );
 
-  return <SearchPage renderAction={renderAction} aside={aside} reloadKey={reloadKey} />;
+  return (
+    <SearchPage
+      renderAction={renderAction}
+      aside={aside}
+      reloadKey={reloadKey}
+      intro={<NextTermBlock reloadKey={reloadKey} renderAction={renderAction} />}
+    />
+  );
 }

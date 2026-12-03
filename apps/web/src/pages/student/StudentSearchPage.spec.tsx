@@ -21,9 +21,11 @@ const items = [
 ];
 
 function renderPage() {
-  get.mockImplementation(async (url: string) =>
-    url === '/requests/quota' ? { data: quota } : { data: { query: '', total: items.length, items } },
-  );
+  get.mockImplementation(async (url: string) => {
+    if (url === '/requests/quota') return { data: quota };
+    if (url === '/recommendations/next-term') return { data: { hasUpcoming: false, reviewThreshold: 6.5, groups: [] } };
+    return { data: { query: '', total: items.length, items } };
+  });
   return render(
     <AntApp>
       <MemoryRouter initialEntries={['/student']}>
@@ -37,6 +39,11 @@ describe('StudentSearchPage (SV-02)', () => {
   beforeEach(() => {
     get.mockReset();
     post.mockReset();
+  });
+
+  it('shows the next-term block on the home page before any search', async () => {
+    renderPage();
+    expect(await screen.findByText('Chưa có lộ trình kỳ tới')).toBeInTheDocument();
   });
 
   it('shows the right action for each title and the quota line', async () => {
