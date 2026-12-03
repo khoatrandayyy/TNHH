@@ -27,6 +27,9 @@ export const ErrorCode = {
   HANDOVER_WRONG_STUDENT: 'HANDOVER_WRONG_STUDENT',
   HANDOVER_WRONG_COPY: 'HANDOVER_WRONG_COPY',
   HANDOVER_HOLD_EXPIRED: 'HANDOVER_HOLD_EXPIRED',
+  // Ghi nhận trả (NV-03)
+  RETURN_COPY_NOT_FOUND: 'RETURN_COPY_NOT_FOUND',
+  RETURN_NOT_ON_LOAN: 'RETURN_NOT_ON_LOAN',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

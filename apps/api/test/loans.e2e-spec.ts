@@ -44,3 +44,31 @@ describe('/loans (NV-02) – kiểm tra đầu vào & quyền', () => {
     expect(res.body).toMatchObject({ code: 'BAD_REQUEST', message });
   });
 });
+
+describe('/loans/return (NV-03) – kiểm tra đầu vào & quyền', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const prisma = createPrismaMock();
+    const users = new Map([sv, nv].map((u) => [u.id, u]));
+    prisma.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => users.get(where.id) ?? null);
+    ({ app } = await createTestApp(prisma));
+  });
+  afterAll(() => app.close());
+
+  const http = () => request(app.getHttpServer());
+
+  it('requires sign-in and staff role', async () => {
+    await http().get('/loans/return-lookup?barcode=GT1-001').expect(401);
+    await http().post('/loans/return').send({ barcode: 'GT1-001' }).expect(401);
+    await http().get('/loans/return-lookup?barcode=GT1-001').set(await authHeader(sv.id)).expect(403);
+    await http().post('/loans/return').set(await authHeader(sv.id)).send({ barcode: 'GT1-001' }).expect(403);
+  });
+
+  it('400 without a copy code', async () => {
+    const lookup = await http().get('/loans/return-lookup').set(await authHeader(nv.id)).expect(400);
+    expect(lookup.body.message).toBe('Quét hoặc gõ mã bản sao');
+    const ret = await http().post('/loans/return').set(await authHeader(nv.id)).send({ barcode: ' ' }).expect(400);
+    expect(ret.body.message).toBe('Quét hoặc gõ mã bản sao');
+  });
+});

@@ -1,10 +1,13 @@
 import type { Prisma } from '@prisma/client';
 import { writeAudit } from '../audit/audit';
 
-/** Kết quả trả bản về luồng giữ: đã chuyển cho người đầu hàng, hoặc để chờ về kệ. */
+/** Trạng thái của bản khi không còn ai chờ. */
+export type IdleCopyStatus = 'ChoVeKe' | 'SanSang';
+
+/** Kết quả trả bản về luồng giữ: đã chuyển cho người đầu hàng, hoặc không ai chờ. */
 export type ReleaseResult =
   | { kind: 'held'; requestId: string; userId: string; titleName: string; holdExpiresAt: Date }
-  | { kind: 'shelf' };
+  | { kind: 'shelf'; status: IdleCopyStatus };
 
 export interface ReleaseOptions {
   /** Người gây ra việc nhả bản; null = hệ thống (job hết hạn giữ). */
@@ -12,6 +15,11 @@ export interface ReleaseOptions {
   holdDurationMinutes: number;
   /** Lý do ghi vào audit, VD "REQUEST_CANCELLED", "HOLD_EXPIRED", "LOAN_RETURNED". */
   reason: string;
+  /**
+   * Bản đi đâu khi không ai chờ (BR-03): mặc định Chờ về kệ (bản đang nằm ở kệ giữ);
+   * trả tại quầy (NV-03) thì về thẳng Sẵn sàng.
+   */
+  idleStatus?: IdleCopyStatus;
   now?: Date;
 }
 
@@ -37,17 +45,18 @@ export async function releaseCopy(tx: Prisma.TransactionClient, copyId: string, 
     FOR UPDATE`;
 
   if (!next) {
-    await tx.copy.update({ where: { id: copyId }, data: { status: 'ChoVeKe', version: { increment: 1 } } });
+    const status = opts.idleStatus ?? 'ChoVeKe';
+    await tx.copy.update({ where: { id: copyId }, data: { status, version: { increment: 1 } } });
     await writeAudit(tx, {
       entityType: 'Copy',
       entityId: copyId,
-      action: 'COPY_TO_RESHELVE',
+      action: status === 'ChoVeKe' ? 'COPY_TO_RESHELVE' : 'COPY_AVAILABLE',
       fromStatus: copy.status,
-      toStatus: 'ChoVeKe',
+      toStatus: status,
       actorId: opts.actorId,
       metadata: { reason: opts.reason },
     });
-    return { kind: 'shelf' };
+    return { kind: 'shelf', status };
   }
 
   const holdExpiresAt = new Date(now.getTime() + opts.holdDurationMinutes * 60_000);

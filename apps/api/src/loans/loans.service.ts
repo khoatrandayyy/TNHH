@@ -1,12 +1,29 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { ErrorCode, type HandoverLookup, type HandoverResult } from '@dt06/shared';
+import {
+  COPY_STATUS_LABEL,
+  ErrorCode,
+  type CopyStatus,
+  type HandoverLookup,
+  type HandoverResult,
+  type ReturnPreview,
+  type ReturnResult,
+} from '@dt06/shared';
 import type { AuthUser } from '../auth/auth.types';
 import { writeAudit } from '../audit/audit';
 import { AppException } from '../common/app.exception';
 import { normalizeBarcode } from '../holds/holds.service';
+import { releaseCopy } from '../holds/release-copy';
 import { PrismaService } from '../prisma/prisma.service';
-import { TX_OPTIONS } from '../requests/requests.service';
+import { RequestsService, TX_OPTIONS } from '../requests/requests.service';
 import { SystemConfigService } from '../system-config/system-config.service';
+
+const DAY_MS = 864e5;
+
+/** Số ngày trễ hạn, làm tròn lên; 0 nếu chưa trễ. */
+export function overdueDays(dueAt: Date, at: Date): number {
+  const late = at.getTime() - dueAt.getTime();
+  return late > 0 ? Math.ceil(late / DAY_MS) : 0;
+}
 
 export interface HandoverInput {
   requestId: string;
@@ -19,7 +36,114 @@ export class LoansService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: SystemConfigService,
+    private readonly requests: RequestsService,
   ) {}
+
+  /** NV-03 / BR-11: xem người mượn, hạn trả, cờ quá hạn trước khi ghi nhận trả. */
+  async returnLookup(barcodeInput: string): Promise<ReturnPreview> {
+    const barcode = normalizeBarcode(barcodeInput);
+    const copy = await this.prisma.copy.findUnique({ where: { barcode }, select: { id: true, status: true } });
+    if (!copy) throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.RETURN_COPY_NOT_FOUND, `Không có bản sao mã ${barcode}`);
+    if (copy.status !== 'DangMuon') throw notOnLoan(barcode, copy.status);
+
+    const loan = await this.prisma.loan.findFirst({
+      where: { copyId: copy.id, status: 'DangMuon' },
+      select: {
+        id: true,
+        borrowedAt: true,
+        dueAt: true,
+        user: { select: { id: true, fullName: true, studentCode: true } },
+        copy: { select: { title: { select: { id: true, code: true, name: true } } } },
+      },
+    });
+    if (!loan) throw notOnLoan(barcode, copy.status);
+    const days = overdueDays(loan.dueAt, new Date());
+    return {
+      loanId: loan.id,
+      copyBarcode: barcode,
+      title: loan.copy.title,
+      student: loan.user,
+      borrowedAt: loan.borrowedAt.toISOString(),
+      dueAt: loan.dueAt.toISOString(),
+      overdue: days > 0,
+      overdueDays: days,
+    };
+  }
+
+  /**
+   * NV-03: ghi nhận trả theo mã bản sao. Trong một giao dịch: khóa bản sao rồi lượt mượn, lượt
+   * mượn → Đã trả (gắn cờ quá hạn nếu trễ – BR-11), rồi nhả bản qua BR-03: còn người chờ thì giữ
+   * ngay cho người đầu hàng (không bị chặn bởi BR-08), không ai chờ thì bản về Sẵn sàng.
+   */
+  async returnCopy(staff: AuthUser, barcodeInput: string): Promise<ReturnResult> {
+    const barcode = normalizeBarcode(barcodeInput);
+    const holdDurationMinutes = await this.config.holdDurationMinutes();
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const [copy] = await tx.$queryRaw<{ id: string; status: CopyStatus }[]>`
+        SELECT id, status FROM copies WHERE barcode = ${barcode} FOR UPDATE`;
+      if (!copy) throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.RETURN_COPY_NOT_FOUND, `Không có bản sao mã ${barcode}`);
+      if (copy.status !== 'DangMuon') throw notOnLoan(barcode, copy.status);
+      const [loan] = await tx.$queryRaw<{ id: string; due_at: Date }[]>`
+        SELECT id, due_at FROM loans WHERE copy_id = ${copy.id}::uuid AND status = 'DangMuon' FOR UPDATE`;
+      if (!loan) throw notOnLoan(barcode, copy.status);
+
+      const now = new Date();
+      const isOverdue = now.getTime() > loan.due_at.getTime();
+      const returned = await tx.loan.update({
+        where: { id: loan.id },
+        data: { status: 'DaTra', returnedAt: now, isOverdue },
+        select: {
+          user: { select: { id: true, fullName: true, studentCode: true } },
+          copy: { select: { title: { select: { id: true, code: true, name: true } } } },
+        },
+      });
+      await writeAudit(tx, {
+        entityType: 'Loan',
+        entityId: loan.id,
+        action: 'LOAN_RETURNED',
+        fromStatus: 'DangMuon',
+        toStatus: 'DaTra',
+        actorId: staff.id,
+        metadata: { copyId: copy.id, isOverdue, dueAt: loan.due_at.toISOString() },
+      });
+
+      const released = await releaseCopy(tx, copy.id, {
+        actorId: staff.id,
+        holdDurationMinutes,
+        reason: 'LOAN_RETURNED',
+        idleStatus: 'SanSang',
+        now,
+      });
+      const nextStudent =
+        released.kind === 'held'
+          ? await tx.user.findUniqueOrThrow({ where: { id: released.userId }, select: { id: true, fullName: true, studentCode: true } })
+          : null;
+      return { loanId: loan.id, now, isOverdue, dueAt: loan.due_at, returned, released, nextStudent };
+    }, TX_OPTIONS);
+
+    // SV-04: báo người được giữ sau khi commit.
+    await this.requests.notifyHeld(result.released);
+
+    return {
+      loanId: result.loanId,
+      copyBarcode: barcode,
+      title: result.returned.copy.title,
+      student: result.returned.user,
+      returnedAt: result.now.toISOString(),
+      isOverdue: result.isOverdue,
+      overdueDays: overdueDays(result.dueAt, result.now),
+      next:
+        result.released.kind === 'held'
+          ? {
+              kind: 'held',
+              requestId: result.released.requestId,
+              student: result.nextStudent!,
+              holdExpiresAt: result.released.holdExpiresAt.toISOString(),
+            }
+          : { kind: 'shelf' },
+    };
+  }
 
   /**
    * NV-02: một ô nhận cả mã SV lẫn mã bản sao. Mã SV khớp thì lấy SV đó; không thì coi là mã bản
@@ -158,4 +282,12 @@ export class LoansService {
       };
     }, TX_OPTIONS);
   }
+}
+
+function notOnLoan(barcode: string, status: CopyStatus): AppException {
+  return new AppException(
+    HttpStatus.CONFLICT,
+    ErrorCode.RETURN_NOT_ON_LOAN,
+    `Bản ${barcode} không ở trạng thái Đang mượn (hiện: ${COPY_STATUS_LABEL[status]}), không ghi nhận trả được`,
+  );
 }

@@ -146,3 +146,30 @@ export interface HandoverResult {
   student: StaffStudentRef;
   title: { id: string; code: string; name: string };
 }
+
+/** GET /loans/return-lookup?barcode= – xem trước khi ghi nhận trả (NV-03, BR-11). */
+export interface ReturnPreview {
+  loanId: string;
+  copyBarcode: string;
+  title: { id: string; code: string; name: string };
+  student: StaffStudentRef;
+  borrowedAt: string;
+  dueAt: string;
+  /** Trả bây giờ là trễ hạn. */
+  overdue: boolean;
+  /** Số ngày trễ (làm tròn lên), 0 nếu không trễ. */
+  overdueDays: number;
+}
+
+/** POST /loans/return – kết quả ghi nhận trả (NV-03, BR-03). */
+export interface ReturnResult {
+  loanId: string;
+  copyBarcode: string;
+  title: { id: string; code: string; name: string };
+  student: StaffStudentRef;
+  returnedAt: string;
+  isOverdue: boolean;
+  overdueDays: number;
+  /** Bản đi đâu: giữ cho người đầu hàng, hoặc về kệ (Sẵn sàng). */
+  next: { kind: 'held'; requestId: string; student: StaffStudentRef; holdExpiresAt: string } | { kind: 'shelf' };
+}

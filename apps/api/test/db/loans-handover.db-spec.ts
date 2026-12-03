@@ -31,7 +31,7 @@ describe('NV-02 – bàn giao bản sao, BR-10 (CSDL thật)', () => {
     const config = new SystemConfigService(prisma);
     requests = new RequestsService(prisma, config, { notify: async (n) => void sent.push(n) });
     holds = new HoldsService(prisma, config, requests);
-    loans = new LoansService(prisma, config);
+    loans = new LoansService(prisma, config, requests);
   });
   beforeEach(async () => {
     sent.length = 0;
