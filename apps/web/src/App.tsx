@@ -6,6 +6,7 @@ import { StudentLayout } from './layouts/StudentLayout';
 import { HomeRedirect } from './pages/HomeRedirect';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { HistoryLookupPage } from './pages/staff/HistoryLookupPage';
 import { MyRequestsPage } from './pages/student/MyRequestsPage';
 import { NotificationsPage } from './pages/student/NotificationsPage';
 import { StudentSearchPage } from './pages/student/StudentSearchPage';
@@ -49,7 +50,11 @@ export function App() {
         <Route path="/staff" element={<StaffLayout />}>
           {STAFF_NAV.map((item) =>
             item.path ? (
-              <Route key={item.path} path={item.path} element={<PlaceholderPage item={item} />} />
+              <Route
+                key={item.path}
+                path={item.path}
+                element={item.path === 'history' ? <HistoryLookupPage /> : <PlaceholderPage item={item} />}
+              />
             ) : (
               <Route key="index" index element={<PlaceholderPage item={item} />} />
             ),

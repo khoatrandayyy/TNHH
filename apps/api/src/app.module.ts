@@ -3,6 +3,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { HealthController } from './health/health.controller';
+import { HistoryLookupModule } from './history-lookup/history-lookup.module';
 import { HoldsModule } from './holds/holds.module';
 import { MailModule } from './mail/mail.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -23,6 +24,7 @@ import { UsersModule } from './users/users.module';
     CatalogModule,
     RequestsModule,
     HoldsModule,
+    HistoryLookupModule,
   ],
   controllers: [HealthController],
 })
