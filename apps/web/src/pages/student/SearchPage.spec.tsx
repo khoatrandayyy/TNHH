@@ -17,7 +17,9 @@ function renderAt(url: string) {
 }
 
 describe('SearchPage (SV-01)', () => {
-  beforeEach(() => get.mockReset());
+  beforeEach(() => {
+    get.mockReset();
+  });
 
   it('shows titles with available / total copies and waiting count', async () => {
     get.mockResolvedValue({
@@ -38,5 +40,19 @@ describe('SearchPage (SV-01)', () => {
     get.mockResolvedValue({ data: { query: 'khong ton tai', total: 0, items: [] } });
     renderAt('/student?q=khong%20ton%20tai');
     expect(await screen.findByText('Không tìm thấy “khong ton tai”')).toBeInTheDocument();
+  });
+
+  it('wraps very long titles inside the card instead of overflowing', async () => {
+    const long = 'GiaiTichNangCaoChoSinhVienNamNhatKhoaCongNgheThongTinVaKyThuatPhanMem2026';
+    get.mockResolvedValue({ data: { query: 'x', total: 1, items: [{ id: 't1', code: 'GT1', name: long, author: null, availableCopies: 0, totalCopies: 1, waitingCount: 0 }] } });
+    renderAt('/student?q=x');
+    expect(await screen.findByText(long)).toHaveClass('title-card__name');
+  });
+
+  it('shows an error banner with "Thử lại" when the search fails', async () => {
+    get.mockImplementation(() => Promise.reject(new Error('down')));
+    renderAt('/student?q=x');
+    expect(await screen.findByRole('alert')).toHaveTextContent('lỗi');
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
   });
 });
