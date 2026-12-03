@@ -1,0 +1,105 @@
+import { randomUUID } from 'node:crypto';
+import { AdminUsersService } from '../../src/admin/admin-users.service';
+import { EmailTakenError } from '../../src/admin/auth-admin.gateway';
+import type { PrismaService } from '../../src/prisma/prisma.service';
+import { createStudent, createTestPrisma, resetDb } from './db-helpers';
+
+describe('AD – quản lý tài khoản (CSDL thật)', () => {
+  let prisma: PrismaService;
+  let service: AdminUsersService;
+  const gateway = { createUser: jest.fn(), recoveryLink: jest.fn(), setBanned: jest.fn() };
+  const links = { send: jest.fn() };
+  let adminId: string;
+
+  beforeEach(async () => {
+    prisma ??= createTestPrisma();
+    await resetDb(prisma);
+    jest.clearAllMocks();
+    gateway.createUser.mockImplementation(async () => randomUUID());
+    links.send.mockResolvedValue(undefined);
+    service = new AdminUsersService(prisma, gateway as never, links as never);
+    adminId = (await prisma.user.create({ data: { id: randomUUID(), email: 'admin@dt06.test', fullName: 'Admin', role: 'AD' } })).id;
+    await prisma.major.create({ data: { code: 'SE', name: 'Kỹ thuật phần mềm' } });
+  });
+  afterAll(() => prisma.$disconnect());
+
+  it('creates a student with major, lower-cases the email, mails the link and logs it', async () => {
+    const { user, mailSent } = await service.create(
+      { email: ' SV.New@dt06.test ', fullName: 'Sinh viên Mới', role: 'SV', studentCode: 'SE9001', majorCode: 'SE' },
+      adminId,
+    );
+    expect(mailSent).toBe(true);
+    expect(user).toMatchObject({ email: 'sv.new@dt06.test', role: 'SV', studentCode: 'SE9001', major: { code: 'SE' }, disabled: false });
+    expect(gateway.createUser).toHaveBeenCalledWith('sv.new@dt06.test', 'Sinh viên Mới');
+    expect(links.send).toHaveBeenCalledWith({ email: 'sv.new@dt06.test', fullName: 'Sinh viên Mới' });
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { entityId: user.id } });
+    expect(log).toMatchObject({ entityType: 'User', action: 'USER_CREATED', actorType: 'USER', actorId: adminId });
+  });
+
+  it('keeps the account when the mail fails and reports mailSent = false', async () => {
+    links.send.mockRejectedValueOnce(new Error('smtp down'));
+    const { mailSent } = await service.create({ email: 'nv.new@dt06.test', fullName: 'NV', role: 'NV' }, adminId);
+    expect(mailSent).toBe(false);
+    expect(await prisma.user.count({ where: { email: 'nv.new@dt06.test' } })).toBe(1);
+  });
+
+  it.each([
+    ['a student without code', { email: 'a@dt06.test', fullName: 'A', role: 'SV' }, 'BAD_REQUEST'],
+    ['an unknown major', { email: 'b@dt06.test', fullName: 'B', role: 'SV', studentCode: 'X1', majorCode: 'ZZ' }, 'MAJOR_NOT_FOUND'],
+    ['a staff with a major', { email: 'c@dt06.test', fullName: 'C', role: 'NV', majorCode: 'SE' }, 'BAD_REQUEST'],
+    ['the AD role', { email: 'd@dt06.test', fullName: 'D', role: 'AD' }, 'BAD_REQUEST'],
+  ])('rejects %s before touching Supabase', async (_c, input, code) => {
+    await expect(service.create(input as never, adminId)).rejects.toMatchObject({ response: { code } });
+    expect(gateway.createUser).not.toHaveBeenCalled();
+  });
+
+  it('rejects a duplicate email or student code', async () => {
+    const sv = await createStudent(prisma, 'Cũ');
+    await expect(service.create({ email: sv.email, fullName: 'X', role: 'SV', studentCode: 'NEW1' }, adminId)).rejects.toMatchObject({
+      response: { code: 'USER_EMAIL_DUPLICATE' },
+    });
+    await expect(service.create({ email: 'x@dt06.test', fullName: 'X', role: 'SV', studentCode: sv.studentCode }, adminId)).rejects.toMatchObject({
+      response: { code: 'USER_STUDENT_CODE_DUPLICATE' },
+    });
+    gateway.createUser.mockRejectedValueOnce(new EmailTakenError('y@dt06.test'));
+    await expect(service.create({ email: 'y@dt06.test', fullName: 'Y', role: 'NV' }, adminId)).rejects.toMatchObject({
+      response: { code: 'USER_EMAIL_DUPLICATE' },
+    });
+  });
+
+  it('lists, searches without accents and filters by role, major and status', async () => {
+    await service.create({ email: 'tran.binh@dt06.test', fullName: 'Trần Bình', role: 'SV', studentCode: 'SE1', majorCode: 'SE' }, adminId);
+    await service.create({ email: 'nv.2@dt06.test', fullName: 'Lê Thủ Thư', role: 'NV' }, adminId);
+    expect((await service.list({ q: 'tran binh' })).items.map((u) => u.email)).toEqual(['tran.binh@dt06.test']);
+    expect((await service.list({ q: 'SE1' })).total).toBe(1);
+    expect((await service.list({ role: 'NV' })).items.map((u) => u.email)).toEqual(['nv.2@dt06.test']);
+    expect((await service.list({ major: 'SE' })).total).toBe(1);
+    expect((await service.list({ status: 'disabled' })).total).toBe(0);
+    expect((await service.list({})).total).toBe(3);
+  });
+
+  it('updates name, code and major; clears the major with null', async () => {
+    const { user } = await service.create({ email: 'u@dt06.test', fullName: 'U', role: 'SV', studentCode: 'U1' }, adminId);
+    expect(await service.update(user.id, { fullName: 'U Mới', majorCode: 'SE' }, adminId)).toMatchObject({ fullName: 'U Mới', major: { code: 'SE' } });
+    expect((await service.update(user.id, { majorCode: null }, adminId)).major).toBeNull();
+  });
+
+  it('disables and enables on both sides, but never the admin themselves', async () => {
+    const { user } = await service.create({ email: 'k@dt06.test', fullName: 'K', role: 'SV', studentCode: 'K1' }, adminId);
+    expect((await service.setDisabled(user.id, true, adminId)).disabled).toBe(true);
+    expect(gateway.setBanned).toHaveBeenLastCalledWith(user.id, true);
+    expect((await service.setDisabled(user.id, false, adminId)).disabled).toBe(false);
+    expect(gateway.setBanned).toHaveBeenLastCalledWith(user.id, false);
+    await expect(service.setDisabled(adminId, true, adminId)).rejects.toMatchObject({ response: { code: 'USER_CANNOT_DISABLE_SELF' } });
+  });
+
+  it('resends the link to an active account only', async () => {
+    const { user } = await service.create({ email: 'r@dt06.test', fullName: 'R', role: 'NV' }, adminId);
+    links.send.mockClear();
+    await service.resendLink(user.id, adminId);
+    expect(links.send).toHaveBeenCalledTimes(1);
+    await service.setDisabled(user.id, true, adminId);
+    await expect(service.resendLink(user.id, adminId)).rejects.toMatchObject({ response: { code: 'AUTH_ACCOUNT_DISABLED' } });
+    await expect(service.resendLink(randomUUID(), adminId)).rejects.toMatchObject({ response: { code: 'USER_NOT_FOUND' } });
+  });
+});
