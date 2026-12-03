@@ -68,3 +68,37 @@ body {
   top: 12px;
   color: #fff;
 }
+
+/* Nút navy (nút an toàn / nút phụ chính) và nút lỗi nhạt – dùng với Button type="default". */
+.ant-btn.btn-navy {
+  background: #243c4c;
+  border-color: #243c4c;
+  color: #fff;
+  border-radius: 999px;
+}
+.ant-btn.btn-navy:not(:disabled):hover {
+  background: #1f5a80;
+  border-color: #1f5a80;
+  color: #fff;
+}
+.ant-btn.btn-danger-soft {
+  background: #fdecea;
+  border-color: #fdecea;
+  color: #b42318;
+  border-radius: 999px;
+}
+.ant-btn.btn-danger-soft:not(:disabled):hover {
+  background: #fbd9d5;
+  border-color: #fbd9d5;
+  color: #b42318;
+}
+
+/* Tiêu đề trang: 28px, dưới 640px còn 24px. */
+h1.ant-typography.page-title {
+  font-size: 28px;
+}
+@media (max-width: 639px) {
+  h1.ant-typography.page-title {
+    font-size: 24px;
+  }
+}
