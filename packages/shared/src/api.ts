@@ -118,3 +118,31 @@ export interface AssignHoldResult {
   student: StaffStudentRef;
   title: { id: string; code: string; name: string };
 }
+
+/** Một bản đang giữ cho SV, như quầy bàn giao thấy (NV-02). */
+export interface HandoverHold {
+  requestId: string;
+  title: { id: string; code: string; name: string };
+  copyBarcode: string;
+  holdExpiresAt: string;
+  /** Đã quá hạn giữ → không bàn giao được (BR-10). */
+  expired: boolean;
+}
+
+/** GET /loans/holds-lookup?q= – tìm theo mã SV hoặc mã bản sao (NV-02). */
+export interface HandoverLookup {
+  student: StaffStudentRef & { email: string };
+  holds: HandoverHold[];
+  /** Hạn trả nếu bàn giao ngay bây giờ (BR-05). */
+  dueAtIfNow: string;
+}
+
+/** POST /loans/handover – kết quả bàn giao một cuốn (NV-02). */
+export interface HandoverResult {
+  loanId: string;
+  requestId: string;
+  copyBarcode: string;
+  dueAt: string;
+  student: StaffStudentRef;
+  title: { id: string; code: string; name: string };
+}

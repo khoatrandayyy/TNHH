@@ -292,3 +292,27 @@ export interface AssignHoldResult { requestId; copyBarcode; holdExpiresAt; stude
 - [x] **Step 6:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
 
 **Ghi chú:** đường dẫn API theo quy ước hiện có của repo (không có tiền tố `/api`): `/holds/pending`, `/holds/assign`.
+
+---
+
+### Task 10: NV-02 – Xác nhận bàn giao (issue #10)
+
+Nhánh `feature/nv-02-handover`, tạo từ `feature/nv-01-assign-hold` (#10 phụ thuộc #7).
+
+**Produces:**
+```ts
+// @dt06/shared
+export interface HandoverHold { requestId; title; copyBarcode; holdExpiresAt; expired: boolean }
+export interface HandoverLookup { student: StaffStudentRef & { email }; holds: HandoverHold[]; dueAtIfNow: string }
+export interface HandoverResult { loanId; requestId; copyBarcode; dueAt; student; title }
+// ErrorCode: HANDOVER_LOOKUP_NOT_FOUND (404), HANDOVER_NOT_HELD (409), HANDOVER_WRONG_STUDENT (400), HANDOVER_WRONG_COPY (400), HANDOVER_HOLD_EXPIRED (409)
+// apps/api/src/loans: LoansService.holdsLookup(q), LoansService.handover(staff, { requestId, studentId, barcode })
+// API (NV): GET /loans/holds-lookup?q= → HandoverLookup ; POST /loans/handover { requestId, studentId, barcode } → HandoverResult
+```
+
+- [x] **Step 1: Test CSDL hỏng** – `test/db/loans-handover.db-spec.ts`: tìm theo mã SV (không phân biệt hoa thường) hoặc mã bản sao đang giữ; bản quá hạn giữ có `expired: true`; bàn giao → yêu cầu `DaNhan` (`active_key` NULL), bản `DangMuon`, tạo `Loan` (`due_at` = 14 ngày, demo 10 phút), 3 dòng `audit_logs`, lượt mượn hiện ở `GET /requests/me` của SV; sai SV / sai bản / quá hạn giữ → từ chối, không đổi gì; yêu cầu không `DuocGiu` → 409; bàn giao hai lần cùng lúc → chỉ một lượt mượn.
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** `LoansService` – `handover()` trong `prisma.$transaction`, khóa `copies` rồi `borrow_requests` (`SELECT … FOR UPDATE`), kiểm BR-10 sau khi khóa, ghi `audit_logs`. `LoansController` `@Roles(NV)`.
+- [x] **Step 4:** test e2e `test/loans.e2e-spec.ts` (401, SV → 403, đầu vào sai → 400).
+- [x] **Step 5: Web** – `pages/staff/HandoverPage.tsx` (`/staff/handover`): một ô nhận mã SV hoặc mã bản sao, bảng bản đang giữ (dòng quá hạn bị khóa, ghi "Không bàn giao được (BR-10)"), "Hạn trả sẽ là …", nút "Bàn giao N cuốn"; xong thì xóa ô và focus lại.
+- [x] **Step 6:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
