@@ -223,3 +223,20 @@ export interface ShelveResult {
   barcode: string;
   status: CopyStatus;
 }
+
+/** POST /catalog/titles – đầu sách vừa thêm (NV-06). */
+export interface CreatedTitle {
+  id: string;
+  code: string;
+  name: string;
+  author: string | null;
+}
+
+/** POST /catalog/titles/:id/copies – kết quả thêm bản sao (NV-06). */
+export interface AddCopiesResult {
+  title: { id: string; code: string; name: string };
+  /** Mã các bản vừa thêm, đều ở Sẵn sàng. */
+  barcodes: string[];
+  /** Số yêu cầu Đang chờ của đầu sách nay đã vào "Cần giữ bản" (BR-04). */
+  pendingHolds: number;
+}

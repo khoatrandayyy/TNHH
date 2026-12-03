@@ -7,6 +7,7 @@ import { StudentLayout } from './layouts/StudentLayout';
 import { HomeRedirect } from './pages/HomeRedirect';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { CatalogPage } from './pages/staff/CatalogPage';
 import { HandoverPage } from './pages/staff/HandoverPage';
 import { HistoryLookupPage } from './pages/staff/HistoryLookupPage';
 import { PendingHoldsPage } from './pages/staff/PendingHoldsPage';
@@ -25,6 +26,7 @@ const STAFF_PAGES: Record<string, ReactNode> = {
   returns: <ReturnsPage />,
   reconcile: <ReconcilePage />,
   history: <HistoryLookupPage />,
+  catalog: <CatalogPage />,
 };
 
 export function App() {
