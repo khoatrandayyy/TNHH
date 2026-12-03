@@ -227,3 +227,22 @@ it('bảng trạng thái đúng file ràng buộc', () => {
 - [ ] **Step 5:** `pnpm --filter @dt06/web test && pnpm --filter @dt06/web lint && pnpm --filter @dt06/web build` → PASS.
 - [ ] **Step 6: Soát tay** (`pnpm dev`, tài khoản seed SV/NV): mỗi màn ở 375 / 768 / 1024 / 1440px đối chiếu ảnh `docs/design/stitch/`, đi hết danh sách kiểm ở mục 11 file ràng buộc; bật "giảm chuyển động" của Windows và kiểm lại NV-01, NV-04, SV-03. Ghi khác biệt còn lại (nếu có) vào `docs/design/ui-ux-followups.md`.
 - [ ] **Step 7:** Commit `style(web): restyle 403 and remaining pages, remove legacy tokens`.
+
+### Task 11: Cho cả nhóm dùng file ràng buộc khi code
+
+**Files:**
+- Create: `AGENTS.md` (gốc repo), `CLAUDE.md` (gốc repo), `.github/pull_request_template.md`
+- Modify: `README.md` (dòng 8 – mục Giao diện)
+
+**Interfaces:** không có code; chỉ tài liệu.
+
+- [ ] **Step 1:** `AGENTS.md` (tiếng Việt, ngắn): mục "Giao diện (bắt buộc)" – mọi thay đổi trong `apps/web` phải tuân `docs/design/ui-ux-constraints.md` (đọc mục 0 trước); màu/cỡ/thời lượng lấy từ `apps/web/src/theme/tokens.ts`, không viết mã màu trực tiếp; dùng thành phần chung trong `apps/web/src/components` (`StatusTag`, `ConfirmSheet`, `ErrorBanner`, `ListSkeleton`, `EmptyState`, `PageHeader`, `AnimatedList`); màn chưa có Stitch theo mẫu màn gần nhất; nội dung và luồng theo SRS + plan, không tự sửa / bịa – ghi vào `docs/design/ui-ux-followups.md`. Thêm mục "Lệnh" (`pnpm --filter @dt06/web test|lint|build`).
+- [ ] **Step 2:** `CLAUDE.md` chỉ một dòng `@AGENTS.md` (Claude Code nạp nội dung qua import).
+- [ ] **Step 3:** `.github/pull_request_template.md`: mô tả ngắn, user story liên quan, và mục "Giao diện" là danh sách kiểm ở mục 11 file ràng buộc (chép nguyên các dòng `- [ ]`), kèm dòng "Ảnh chụp trước/sau ở 375px và 1440px".
+- [ ] **Step 4:** README dòng 8: "Giao diện – nguồn chuẩn: [docs/design/ui-ux-constraints.md](docs/design/ui-ux-constraints.md) (áp dụng cho mọi màn, kể cả GĐ2); wireframe cũ để tham khảo: docs/design/wireframes.html".
+- [ ] **Step 5:** Kiểm mọi link tương đối trong 4 file trỏ đúng file có thật (`ls` từng đường dẫn). Commit `docs: let the whole team follow the UI/UX constraints (AGENTS.md, PR template)`.
+
+### Task 12: Mở PR vào `dev`
+
+- [ ] **Step 1:** `pnpm --filter @dt06/web test && pnpm --filter @dt06/web lint && pnpm --filter @dt06/web build` → PASS trên nhánh cuối.
+- [ ] **Step 2:** `git push -u origin feature/gd1-ui-redesign`; `gh pr create --base dev` tiêu đề `GĐ1: code lại giao diện theo Arctic + Amber (Stitch) + ràng buộc UI/UX`, thân PR: tóm tắt, danh sách màn đã làm, khác biệt so với Stitch đã chủ ý bỏ (mục 10 file ràng buộc), nội dung `docs/design/ui-ux-followups.md` (nếu có), ảnh trước/sau, cách kiểm. Không merge – người dùng tự merge.
