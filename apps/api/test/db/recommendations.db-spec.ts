@@ -125,3 +125,69 @@ describe('TM-02 / BR-15 – gợi ý học liệu trước kỳ (CSDL thật)', 
     expect(await service.nextTerm(sv.id)).toEqual({ hasUpcoming: false, reviewThreshold: 6.5, groups: [] });
   });
 });
+
+describe('Môn kỳ tới theo khung ngành', () => {
+  let prisma: PrismaService;
+  let service: RecommendationsService;
+
+  beforeEach(async () => {
+    prisma ??= createTestPrisma();
+    await resetDb(prisma);
+    const config = new SystemConfigService(prisma);
+    service = new RecommendationsService(prisma, config, new RequestsService(prisma, config, {} as never));
+  });
+  afterAll(() => prisma.$disconnect());
+
+  async function curriculum() {
+    const se = await prisma.major.create({ data: { code: 'SE', name: 'Kỹ thuật phần mềm' } });
+    const add = async (code: string, semester: number, position: number, isElectiveGroup = false) => {
+      const c = await prisma.course.create({ data: { code, name: `Môn ${code}` } });
+      await prisma.curriculumCourse.create({ data: { majorId: se.id, courseId: c.id, semester, position, isElectiveGroup } });
+      return c;
+    };
+    return {
+      se,
+      dbi: await add('DBI202', 3, 18),
+      csd: await add('CSD201', 3, 17),
+      jpd: await add('JPD113', 3, 19, true),
+      mas: await add('MAS291', 3, 20),
+      prf: await add('PRF192', 2, 10),
+    };
+  }
+
+  it('uses current semester + 1 in curriculum order and drops courses already studied or in progress', async () => {
+    const { se, csd, dbi, mas } = await curriculum();
+    const sv = await createStudent(prisma);
+    await prisma.user.update({ where: { id: sv.id }, data: { majorId: se.id, currentSemester: 2 } });
+    await prisma.studentCourseProgress.createMany({
+      data: [
+        { userId: sv.id, courseId: dbi.id, term: '2026-1', status: 'DangHoc' },
+        { userId: sv.id, courseId: mas.id, term: '2025-2', status: 'DaHoc', score: 8 },
+      ],
+    });
+    const up = await service.upcomingCourses(sv.id);
+    expect(up).toMatchObject({ source: 'curriculum', semester: 3 });
+    expect(up.courses.map((c) => [c.code, c.isElective])).toEqual([['CSD201', false], ['JPD113', true]]);
+    expect(up.courses[0].id).toBe(csd.id);
+  });
+
+  it('falls back to "Kỳ tới" progress rows without a semester, and to none without either', async () => {
+    const { se, prf } = await curriculum();
+    const sv = await createStudent(prisma);
+    await prisma.user.update({ where: { id: sv.id }, data: { majorId: se.id } });
+    expect(await service.upcomingCourses(sv.id)).toEqual({ source: 'none', semester: null, courses: [] });
+    await prisma.studentCourseProgress.create({ data: { userId: sv.id, courseId: prf.id, term: '2026-2', status: 'KyToi' } });
+    expect(await service.upcomingCourses(sv.id)).toMatchObject({ source: 'progress', semester: null, courses: [{ code: 'PRF192' }] });
+  });
+
+  it('feeds the next-term page from the curriculum too', async () => {
+    const { se, csd } = await curriculum();
+    const t = await createTitle(prisma, 'CTDL', 'Cấu trúc dữ liệu', 1);
+    await prisma.courseMaterial.create({ data: { courseId: csd.id, titleId: t.id, kind: 'GiaoTrinhChinh' } });
+    const sv = await createStudent(prisma);
+    await prisma.user.update({ where: { id: sv.id }, data: { majorId: se.id, currentSemester: 2 } });
+    const page = await service.nextTerm(sv.id);
+    expect(page.hasUpcoming).toBe(true);
+    expect(page.groups.map((g) => g.course)).toEqual([{ id: csd.id, code: 'CSD201', name: 'Môn CSD201' }]);
+  });
+});

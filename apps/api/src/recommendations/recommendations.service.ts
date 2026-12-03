@@ -13,11 +13,24 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RequestsService } from '../requests/requests.service';
 import { SystemConfigService } from '../system-config/system-config.service';
 
-interface CountRow {
+export interface CountRow {
   id: string;
   available: bigint;
   total: bigint;
   waiting: bigint;
+}
+
+export interface UpcomingCourse {
+  id: string;
+  code: string;
+  name: string;
+  isElective: boolean;
+}
+
+export interface UpcomingCourses {
+  source: 'curriculum' | 'progress' | 'none';
+  semester: number | null;
+  courses: UpcomingCourse[];
 }
 
 type Material = {
@@ -40,6 +53,39 @@ export class RecommendationsService {
   ) {}
 
   /**
+   * Môn kỳ tới của SV. Có ngành + kỳ hiện tại: các môn kỳ (hiện tại + 1) trong khung, theo thứ tự khung,
+   * bỏ môn đã học / đang học. Không thì dùng dòng lộ trình "Kỳ tới" (xếp theo tên).
+   */
+  async upcomingCourses(userId: string): Promise<UpcomingCourses> {
+    const [user, progress] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: userId }, select: { majorId: true, currentSemester: true } }),
+      this.prisma.studentCourseProgress.findMany({
+        where: { userId },
+        select: { courseId: true, status: true, course: { select: { id: true, code: true, name: true } } },
+      }),
+    ]);
+    if (user?.majorId && user.currentSemester !== null) {
+      const semester = user.currentSemester + 1;
+      const taken = new Set(progress.filter((p) => p.status === 'DaHoc' || p.status === 'DangHoc').map((p) => p.courseId));
+      const rows = await this.prisma.curriculumCourse.findMany({
+        where: { majorId: user.majorId, semester },
+        orderBy: { position: 'asc' },
+        select: { isElectiveGroup: true, course: { select: { id: true, code: true, name: true } } },
+      });
+      return {
+        source: 'curriculum',
+        semester,
+        courses: rows.filter((r) => !taken.has(r.course.id)).map((r) => ({ ...r.course, isElective: r.isElectiveGroup })),
+      };
+    }
+    const courses = progress
+      .filter((p) => p.status === 'KyToi')
+      .map((p) => ({ ...p.course, isElective: false }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    return { source: courses.length ? 'progress' : 'none', semester: null, courses };
+  }
+
+  /**
    * TM-02 / BR-15: (a) học liệu các môn kỳ tới, giáo trình chính trước; (b) học liệu môn tiên quyết
    * SV đạt dưới ngưỡng, nhãn "Nên ôn". Bỏ đầu sách SV đang chờ / được giữ / đang mượn; mỗi đầu sách một lần.
    */
@@ -49,9 +95,7 @@ export class RecommendationsService {
       where: { userId },
       select: { courseId: true, status: true, score: true, course: { select: { id: true, code: true, name: true } } },
     });
-    const upcoming = progress
-      .filter((p) => p.status === 'KyToi')
-      .sort((a, b) => a.course.name.localeCompare(b.course.name, 'vi'));
+    const { courses: upcoming } = await this.upcomingCourses(userId);
     if (upcoming.length === 0) return { hasUpcoming: false, reviewThreshold, groups: [] };
 
     const weak = new Map(
@@ -59,12 +103,12 @@ export class RecommendationsService {
     );
     const prereqs = weak.size
       ? await this.prisma.coursePrerequisite.findMany({
-          where: { courseId: { in: upcoming.map((u) => u.courseId) }, prerequisiteId: { in: [...weak.keys()] } },
+          where: { courseId: { in: upcoming.map((u) => u.id) }, prerequisiteId: { in: [...weak.keys()] } },
           select: { courseId: true, prerequisiteId: true },
         })
       : [];
     const materials: Material[] = await this.prisma.courseMaterial.findMany({
-      where: { courseId: { in: [...upcoming.map((u) => u.courseId), ...prereqs.map((p) => p.prerequisiteId)] } },
+      where: { courseId: { in: [...upcoming.map((u) => u.id), ...prereqs.map((p) => p.prerequisiteId)] } },
       select: { courseId: true, kind: true, title: { select: { id: true, code: true, name: true, author: true, softCopyUrl: true } } },
     });
     const titleIds = [...new Set(materials.map((m) => m.title.id))];
@@ -91,15 +135,15 @@ export class RecommendationsService {
           softCopyUrl,
         });
       };
-      for (const m of materials.filter((x) => x.courseId === u.courseId).sort(byKindThenName)) {
-        add(m, false, `Môn kỳ tới: ${u.course.name}`);
+      for (const m of materials.filter((x) => x.courseId === u.id).sort(byKindThenName)) {
+        add(m, false, `Môn kỳ tới: ${u.name}`);
       }
-      for (const p of prereqs.filter((x) => x.courseId === u.courseId)) {
+      for (const p of prereqs.filter((x) => x.courseId === u.id)) {
         const w = weak.get(p.prerequisiteId)!;
-        const reason = `Nên ôn ${w.course.name} (điểm ${formatScore(w.score!)}) – tiên quyết của ${u.course.name}`;
+        const reason = `Nên ôn ${w.course.name} (điểm ${formatScore(w.score!)}) – tiên quyết của ${u.name}`;
         for (const m of materials.filter((x) => x.courseId === p.prerequisiteId).sort(byKindThenName)) add(m, true, reason);
       }
-      if (items.length) groups.push({ course: u.course, items });
+      if (items.length) groups.push({ course: { id: u.id, code: u.code, name: u.name }, items });
     }
     return { hasUpcoming: true, reviewThreshold, groups };
   }
@@ -176,7 +220,7 @@ export class RecommendationsService {
   }
 
   /** Bản có thể giữ ngay (Sẵn sàng + Chờ về kệ, như SV-01), tổng bản, số người Đang chờ. */
-  private async copyCounts(titleIds: string[]): Promise<Map<string, CountRow>> {
+  async copyCounts(titleIds: string[]): Promise<Map<string, CountRow>> {
     if (titleIds.length === 0) return new Map();
     const ids = Prisma.join(titleIds.map((id) => Prisma.sql`${id}::uuid`));
     const rows = await this.prisma.$queryRaw<CountRow[]>`
