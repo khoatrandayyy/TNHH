@@ -142,6 +142,14 @@ describe('knowledge map graph (TM-03 / BR-16)', () => {
     expect(g.filterNodes((_, a) => a.kind === 'header').map((h) => g.getNodeAttribute(h, 'label'))).not.toContain('Ngoài lộ trình');
   });
 
+  it('keeps upcoming curriculum courses on the map when courses outside the plan are hidden', () => {
+    const next = { id: 'next', code: 'JPD113', name: 'Tiếng Nhật 1', state: 'KyToi' as const, score: null, isReview: false, term: null, semester: 3 };
+    const g = createCourseGraph({ ...map, nodes: [...map.nodes, next] }, { showUnplanned: false });
+    expect(g.hasNode('next')).toBe(true);
+    expect(g.hasNode('ml')).toBe(false);
+    expect(g.filterNodes((_, a) => a.kind === 'header').map((h) => g.getNodeAttribute(h, 'label'))).toContain('Khung: kỳ 3');
+  });
+
   it('wraps a node label into at most two name lines plus the score and stock line', () => {
     expect(labelLines('Giải tích 1 · 7,5 · còn 3 bản')).toEqual({ name: ['Giải tích 1'], meta: '7,5 · còn 3 bản' });
     const long = labelLines('Phân tích yêu cầu phần mềm hướng đối tượng nâng cao');

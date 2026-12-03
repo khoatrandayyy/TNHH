@@ -166,10 +166,13 @@ export function courseStockText(items: MapMaterialItem[] | undefined): string | 
 
 const HEADER_GAP = 1.4;
 
+/** Môn bị ẩn khi chưa bật công tắc: không có trong lộ trình và không phải môn kỳ tới (kỳ tới theo khung ngành chưa có dòng lộ trình). */
+export const isHiddenByDefault = (n: Pick<CourseNode, 'term' | 'state'>) => !n.term && n.state !== 'KyToi';
+
 /** Đồ thị môn học: mỗi môn một nút tô màu BR-16, cạnh có hướng là quan hệ tiên quyết, cột theo học kỳ. */
 export function createCourseGraph(map: KnowledgeMap, { showUnplanned = true } = {}): Graph<MapNodeAttributes> {
   const graph = new Graph<MapNodeAttributes>({ type: 'directed', multi: false });
-  const nodes = showUnplanned ? map.nodes : map.nodes.filter((n) => n.term);
+  const nodes = showUnplanned ? map.nodes : map.nodes.filter((n) => !isHiddenByDefault(n));
   const { pos, columns } = semesterLayout(nodes, map.edges);
   for (const n of nodes) {
     const focus = n.state === 'KyToi' || n.isReview;

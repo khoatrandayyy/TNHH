@@ -10,7 +10,7 @@ import { StatusTag } from '../../components/StatusTag';
 import { stockText } from '../../components/student/NextTermBlock';
 import { api, getErrorMessage } from '../../lib/api';
 import { KnowledgeGraph, type KnowledgeGraphHandle } from './KnowledgeGraph';
-import { createCourseGraph, formatScore, MAP_STATE, MAP_STATE_ORDER, normalize, showMaterials, type MapNodeAttributes } from './knowledge-map-graph';
+import { createCourseGraph, formatScore, isHiddenByDefault, MAP_STATE, MAP_STATE_ORDER, normalize, showMaterials, type MapNodeAttributes } from './knowledge-map-graph';
 import './knowledge-map.css';
 
 const detailPath = (name: string) => `/student?q=${encodeURIComponent(name)}`;
@@ -41,9 +41,9 @@ export function KnowledgeMapPage() {
     };
   }, [retry]);
 
-  const unplannedCount = useMemo(() => data?.nodes.filter((n) => !n.term).length ?? 0, [data]);
+  const hiddenCount = useMemo(() => data?.nodes.filter(isHiddenByDefault).length ?? 0, [data]);
   // Lộ trình trống hoàn toàn thì luôn vẽ mọi môn, nếu không bản đồ sẽ trắng.
-  const onlyUnplanned = !!data && unplannedCount === data.nodes.length;
+  const onlyUnplanned = !!data && data.nodes.every((n) => !n.term);
   const graph = useMemo(() => (data ? createCourseGraph(data, { showUnplanned: showUnplanned || onlyUnplanned }) : null), [data, showUnplanned, onlyUnplanned]);
 
   // Bấm môn → mở rộng nút học liệu của môn đó ngay trên đồ thị.
@@ -80,7 +80,8 @@ export function KnowledgeMapPage() {
   );
 
   const pick = (courseId: string) => {
-    if (!data?.nodes.find((n) => n.id === courseId)?.term) setShowUnplanned(true);
+    const picked = data?.nodes.find((n) => n.id === courseId);
+    if (picked && isHiddenByDefault(picked)) setShowUnplanned(true);
     setSelected(courseId);
     graphRef.current?.focus(courseId);
   };
@@ -154,10 +155,10 @@ export function KnowledgeMapPage() {
         </Flex>
       </Flex>
 
-      {unplannedCount > 0 && !onlyUnplanned && (
+      {hiddenCount > 0 && !onlyUnplanned && (
         <label className="kmap-toggle">
           <Switch checked={showUnplanned} onChange={setShowUnplanned} />
-          <span>{data.major ? `Hiện thêm ${unplannedCount} môn trong khung ngành ${data.major.code}` : `Hiện ${unplannedCount} môn ngoài lộ trình`}</span>
+          <span>{data.major ? `Hiện thêm ${hiddenCount} môn trong khung ngành ${data.major.code}` : `Hiện ${hiddenCount} môn ngoài lộ trình`}</span>
         </label>
       )}
 
