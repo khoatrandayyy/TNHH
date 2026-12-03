@@ -120,9 +120,11 @@ stateDiagram-v2
 | BR-08 | Mỗi SV có tối đa **3** yêu cầu *Được giữ* + lượt *Đang mượn* cộng lại, và tối đa **5** yêu cầu *Đang chờ*. (cấu hình được) Giới hạn chỉ kiểm tra **lúc gửi yêu cầu**; việc HT tự giữ bản cho người đầu hàng (BR-03) không bị chặn, để hàng chờ không bao giờ kẹt. [Đề xuất] |
 | BR-09 | SV không được có hai yêu cầu đang hoạt động (*Đang chờ* / *Được giữ*) cho cùng một đầu sách, và không được yêu cầu đầu sách mình đang mượn. |
 | BR-10 | Chỉ bàn giao cho đúng SV của yêu cầu, đúng bản sao đang giữ, khi chưa quá hạn giữ. Bàn giao tạo lượt mượn. |
-| BR-11 | Ghi nhận trả theo **mã bản sao**; chỉ hợp lệ khi bản đang *Đang mượn*. Trả sau hạn trả → gắn cờ *quá hạn trả* (không phạt trong MVP). |
+| BR-11 | Ghi nhận trả theo **mã bản sao**; chỉ hợp lệ khi bản đang *Đang mượn*. Trả sau hạn trả → gắn cờ *quá hạn trả*. Trả quá hạn vẫn ghi nhận bình thường; không phạt tiền, chỉ áp dụng BR-21. |
 | BR-12 | Mọi thay đổi trạng thái được ghi **nhật ký** (thời điểm, người/HT thực hiện, trạng thái trước → sau) để tra lịch sử và đối chiếu. |
 | BR-13 | Nhắc hạn: báo SV trước hạn giữ **4 giờ** và trước hạn trả **1 ngày** (cấu hình được). Mỗi mốc nhắc chỉ gửi một lần. |
+| BR-20 | Nhắc sau hạn trả: khi lượt mượn đã quá hạn, HT báo SV **mỗi ngày một lần** cho tới khi trả (cấu hình được; chế độ demo: mỗi 2 phút). Ở màn Đối chiếu, NV bấm **"Nhắc trả"** để báo ngay, tối đa **một lần mỗi ngày** cho mỗi lượt mượn; màn hình hiện lần nhắc gần nhất. [Bổ sung sau MVP] |
+| BR-21 | Chặn gửi yêu cầu mới khi SV: (a) đang có lượt mượn **quá hạn trả** chưa trả; hoặc (b) đã trả trễ từ **3 lần** trở lên, trong **7 ngày** kể từ lần trả trễ gần nhất (cả hai số cấu hình được; chế độ demo: 10 phút). Chỉ kiểm tra lúc gửi, như BR-08; HT tự giữ bản cho người đầu hàng (BR-03) không bị chặn. [Bổ sung sau MVP] |
 
 ---
 
@@ -141,7 +143,7 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 *Là SV, tôi muốn gửi yêu cầu cho một đầu sách để được giữ bản.*
 - Cho đầu sách còn bản, khi gửi, thì yêu cầu ở *Đang chờ* và vào danh sách "Cần giữ bản" của NV (BR-04); SV thấy "Đang chờ thư viện giữ bản".
 - Cho đầu sách hết bản, khi gửi, thì yêu cầu vào hàng chờ và SV thấy **vị trí** của mình (BR-02).
-- Vi phạm BR-08 hoặc BR-09 → từ chối, nói rõ lý do.
+- Vi phạm BR-08, BR-09 hoặc BR-21 → từ chối, nói rõ lý do.
 
 **SV-03 · Xem yêu cầu và vị trí hàng chờ (M)**
 *Là SV, tôi muốn xem các yêu cầu và lượt mượn của mình.*
@@ -183,7 +185,7 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 *Là NV, tôi muốn đối chiếu các lượt quá hạn nhận / đã hủy để xử lý sách vật lý.*
 - Màn hình liệt kê các lượt giữ vừa kết thúc (quá hạn / hủy) trong khoảng thời gian chọn, và kết quả HT đã làm: *đã chuyển cho [SV kế tiếp]* hoặc *chờ về kệ*.
 - Với bản *Chờ về kệ*, NV xác nhận "Đã cất về kệ" → *Sẵn sàng*.
-- Liệt kê lượt mượn quá hạn trả.
+- Liệt kê lượt mượn quá hạn trả, kèm lần nhắc gần nhất và nút "Nhắc trả" (BR-20).
 
 **NV-05 · Tra lịch sử (M)**
 *Là NV, tôi muốn biết ai đang mượn, ai đang được giữ, ai còn chờ.*
