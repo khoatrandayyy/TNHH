@@ -110,7 +110,7 @@ Bối cảnh cho người làm: lượt giữ chuyển sang *Được giữ* ở
 **Interfaces:**
 - Produces: cột `BorrowRequest.pickupCode: string | null`; `isPickupCode(value: string): boolean` (`@dt06/shared`); `MyRequest.pickupCode: string | null`; `newPickupCode(tx: Prisma.TransactionClient): Promise<string>`; `holdReadyNotice(h: HeldInfo, pickupLocation?: string): NotifyInput`; `ReleaseResult` nhánh `held` có thêm `pickupCode: string`; payload thông báo `HOLD_READY` = `{ requestId, holdExpiresAt, pickupCode }`.
 
-- [ ] **Step 1: Tạo nhánh, commit tài liệu**
+- [x] **Step 1: Tạo nhánh, commit tài liệu**
 
 ```bash
 cd repo
@@ -120,7 +120,7 @@ git add docs/superpowers/specs/2026-12-03-pickup-code-design.md docs/superpowers
 git commit -m "docs: add pickup code design and stream 1 plan"
 ```
 
-- [ ] **Step 2: Viết test DB (sẽ hỏng)** — `apps/api/test/db/pickup-code.db-spec.ts`
+- [x] **Step 2: Viết test DB (sẽ hỏng)** — `apps/api/test/db/pickup-code.db-spec.ts`
 
 ```ts
 import type { NotifyInput } from '@dt06/shared';
@@ -217,12 +217,12 @@ describe('Mã nhận sách – sinh, hiện và xóa (CSDL thật)', () => {
 });
 ```
 
-- [ ] **Step 3: Chạy test, xác nhận hỏng**
+- [x] **Step 3: Chạy test, xác nhận hỏng**
 
 Run: `pnpm --filter @dt06/api test:db -- pickup-code`
 Expected: FAIL, lỗi TypeScript `'pickupCode' does not exist`.
 
-- [ ] **Step 4: Schema + migration**
+- [x] **Step 4: Schema + migration**
 
 `schema.prisma`, trong `model BorrowRequest`, ngay sau dòng `activeKey`:
 
@@ -255,7 +255,7 @@ cd ../..
 
 Expected: `No difference detected.` Nếu Prisma báo khác tên index, sửa tên index trong migration theo đúng tên Prisma in ra.
 
-- [ ] **Step 5: Shared**
+- [x] **Step 5: Shared**
 
 `packages/shared/src/config.ts`: đổi `demoHoldDurationMinutes` thành `{ value: 5, description: 'Hạn giữ khi bật chế độ demo (phút)' }`.
 
@@ -281,7 +281,7 @@ export function isPickupCode(value: string): boolean {
 
 Build lại shared để API thấy thay đổi: `pnpm --filter @dt06/shared build`.
 
-- [ ] **Step 6: Sinh mã và soạn thông báo**
+- [x] **Step 6: Sinh mã và soạn thông báo**
 
 Tạo `apps/api/src/holds/pickup-code.ts`:
 
@@ -330,7 +330,7 @@ export function holdReadyNotice(h: HeldInfo, pickupLocation?: string): NotifyInp
 }
 ```
 
-- [ ] **Step 7: Gắn mã khi giữ bản**
+- [x] **Step 7: Gắn mã khi giữ bản**
 
 `release-copy.ts`:
 - `import { newPickupCode } from './pickup-code';`
@@ -344,12 +344,12 @@ export function holdReadyNotice(h: HeldInfo, pickupLocation?: string): NotifyInp
 - Đổi `return { request: updated, holdExpiresAt };` thành `return { request: updated, holdExpiresAt, pickupCode };`
 - Trong lời gọi `this.requests.notifyHeld({...})` thêm `pickupCode: result.pickupCode,`.
 
-- [ ] **Step 8: Xóa mã khi lượt giữ kết thúc** — thêm `pickupCode: null` vào `data` ở cả 3 chỗ:
+- [x] **Step 8: Xóa mã khi lượt giữ kết thúc** — thêm `pickupCode: null` vào `data` ở cả 3 chỗ:
 - `hold-expiry.service.ts`: `data: { status: 'QuaHanNhan', closedAt: now, activeKey: null, pickupCode: null }`
 - `loans.service.ts` (`handover`): `data: { status: 'DaNhan', closedAt: now, activeKey: null, pickupCode: null }`
 - `requests.service.ts` (`cancel`): `data: { status: 'DaHuy', closedAt: new Date(), activeKey: null, pickupCode: null }`
 
-- [ ] **Step 9: Dùng chung `holdReadyNotice`; trả mã cho SV**
+- [x] **Step 9: Dùng chung `holdReadyNotice`; trả mã cho SV**
 
 `requests.service.ts`:
 - `import { holdReadyNotice } from '../holds/hold-ready-notice';`
@@ -379,7 +379,7 @@ Test unit `apps/api/src/holds/hold-expiry.service.spec.ts` dùng `tx` giả nên
 
 Các test DB khác chỉ dùng `expect.objectContaining({ type: 'HOLD_READY' })` / `toMatchObject` nên không phải sửa.
 
-- [ ] **Step 10: Chạy test**
+- [x] **Step 10: Chạy test**
 
 Run: `pnpm --filter @dt06/api test:db -- pickup-code`
 Expected: 5 passed.
@@ -387,7 +387,7 @@ Expected: 5 passed.
 Run: `pnpm lint && pnpm test && pnpm --filter @dt06/api test:db`
 Expected: xanh hết.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add apps/api/prisma packages/shared/src apps/api/src apps/api/test
@@ -407,7 +407,7 @@ git commit -m "feat(api): give each held request a pickup code and clear it when
 - Consumes: `isPickupCode` (Task 0.1).
 - Produces: `HandoverLookup.matchedBy: 'studentCode' | 'copyBarcode' | 'pickupCode'`; tra bằng mã nhận chỉ trả đúng lượt giữ đó; mã không còn hiệu lực → 404 `HANDOVER_LOOKUP_NOT_FOUND`, message chứa "không còn hiệu lực"; `POST /loans/handover` nhận thêm `via?: 'pickupCode'`, ghi vào `metadata.via` của audit `REQUEST_PICKED_UP`.
 
-- [ ] **Step 1: Viết test (sẽ hỏng)** — thêm vào cuối `apps/api/test/db/pickup-code.db-spec.ts`. Đặt khối này **bên trong** `describe` đã có (dùng lại `heldForA`, `codeOf`, `loans`, …), đổi tên `describe` ngoài thành `'Mã nhận sách (CSDL thật)'`; thêm `import { AppException } from '../../src/common/app.exception';` ở đầu file.
+- [x] **Step 1: Viết test (sẽ hỏng)** — thêm vào cuối `apps/api/test/db/pickup-code.db-spec.ts`. Đặt khối này **bên trong** `describe` đã có (dùng lại `heldForA`, `codeOf`, `loans`, …), đổi tên `describe` ngoài thành `'Mã nhận sách (CSDL thật)'`; thêm `import { AppException } from '../../src/common/app.exception';` ở đầu file.
 
 ```ts
   describe('tra và bàn giao bằng mã nhận', () => {
@@ -446,12 +446,12 @@ git commit -m "feat(api): give each held request a pickup code and clear it when
 
 Trong `loans-handover.db-spec.ts`, test `'finds the holds by student code (any case) or by the held copy code'`: thêm kỳ vọng `expect(byStudent.matchedBy).toBe('studentCode')` và với kết quả tra theo mã bản `expect(…matchedBy).toBe('copyBarcode')` (dùng đúng tên biến trong test đó).
 
-- [ ] **Step 2: Chạy test, xác nhận hỏng**
+- [x] **Step 2: Chạy test, xác nhận hỏng**
 
 Run: `pnpm --filter @dt06/api test:db -- pickup-code loans-handover`
 Expected: FAIL (`matchedBy` chưa có, `via` không thuộc `HandoverInput`).
 
-- [ ] **Step 3: Shared** — trong `interface HandoverLookup` (`packages/shared/src/api.ts`) thêm:
+- [x] **Step 3: Shared** — trong `interface HandoverLookup` (`packages/shared/src/api.ts`) thêm:
 
 ```ts
   /** Tra bằng gì. Mã nhận sách → `holds` chỉ gồm đúng lượt giữ của mã đó. */
@@ -460,7 +460,7 @@ Expected: FAIL (`matchedBy` chưa có, `via` không thuộc `HandoverInput`).
 
 Rồi `pnpm --filter @dt06/shared build`.
 
-- [ ] **Step 4: `holdsLookup`** — `loans.service.ts`, `import { …, isPickupCode } from '@dt06/shared';`. Thay phần từ `const select = …` tới hết câu `if (!student) throw notFound();` bằng:
+- [x] **Step 4: `holdsLookup`** — `loans.service.ts`, `import { …, isPickupCode } from '@dt06/shared';`. Thay phần từ `const select = …` tới hết câu `if (!student) throw notFound();` bằng:
 
 ```ts
     const select = { id: true, fullName: true, studentCode: true, email: true } as const;
@@ -492,7 +492,7 @@ Rồi `pnpm --filter @dt06/shared build`.
 
 Trong `findMany` lấy `holds`, đổi `where` thành `where: { userId: student.id, status: 'DuocGiu', ...(onlyRequestId ? { id: onlyRequestId } : {}) }`. Thêm `matchedBy,` vào object trả về.
 
-- [ ] **Step 5: `via` khi bàn giao**
+- [x] **Step 5: `via` khi bàn giao**
 
 `loans.service.ts`: `HandoverInput` thêm `via?: 'pickupCode';`. Trong `writeAudit` của `handover`, metadata của dòng `REQUEST_PICKED_UP` đổi thành `metadata: { copyId: copy.id, loanId: loan.id, ...(input.via ? { via: input.via } : {}) }`.
 
@@ -505,7 +505,7 @@ Trong `findMany` lấy `holds`, đổi `where` thành `where: { userId: student.
     return this.loans.handover(user, { requestId, studentId, barcode, ...(via === 'pickupCode' ? { via } : {}) });
 ```
 
-- [ ] **Step 6: Chạy test**
+- [x] **Step 6: Chạy test**
 
 Run: `pnpm --filter @dt06/api test:db -- pickup-code loans-handover`
 Expected: pass hết (8 test pickup-code + các test handover cũ).
@@ -513,7 +513,7 @@ Expected: pass hết (8 test pickup-code + các test handover cũ).
 Run: `pnpm lint && pnpm test && pnpm --filter @dt06/api test:db`
 Expected: xanh.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add packages/shared/src/api.ts apps/api/src/loans apps/api/test/db
@@ -534,7 +534,7 @@ git commit -m "feat(api): look up a hold by its pickup code at the handover coun
 - Consumes: `MyRequest.pickupCode`, payload `HOLD_READY.{ requestId, pickupCode }`, `GET /requests/me`.
 - Produces: `PickupCode({ code: string; expired?: boolean })` – vùng có `aria-label="Mã nhận sách <code>"`; khi `expired` chỉ hiện chữ "Mã <code> đã hết hiệu lực".
 
-- [ ] **Step 1: Cài thư viện**
+- [x] **Step 1: Cài thư viện**
 
 ```bash
 pnpm --filter @dt06/web add jsbarcode
@@ -542,7 +542,7 @@ pnpm --filter @dt06/web add jsbarcode
 
 Nếu TypeScript báo thiếu kiểu cho `jsbarcode`, thêm `pnpm --filter @dt06/web add -D @types/jsbarcode`.
 
-- [ ] **Step 2: Viết test component (sẽ hỏng)** — `apps/web/src/components/PickupCode.spec.tsx`
+- [x] **Step 2: Viết test component (sẽ hỏng)** — `apps/web/src/components/PickupCode.spec.tsx`
 
 ```tsx
 import { render, screen } from '@testing-library/react';
@@ -565,12 +565,12 @@ describe('PickupCode', () => {
 });
 ```
 
-- [ ] **Step 3: Chạy test, xác nhận hỏng**
+- [x] **Step 3: Chạy test, xác nhận hỏng**
 
 Run: `pnpm --filter @dt06/web test -- PickupCode`
 Expected: FAIL, `Failed to resolve import "./PickupCode"`.
 
-- [ ] **Step 4: Viết `apps/web/src/components/PickupCode.tsx`**
+- [x] **Step 4: Viết `apps/web/src/components/PickupCode.tsx`**
 
 ```tsx
 import { useEffect, useRef } from 'react';
@@ -608,12 +608,12 @@ export function PickupCode({ code, expired = false }: { code: string; expired?: 
 }
 ```
 
-- [ ] **Step 5: Chạy test component**
+- [x] **Step 5: Chạy test component**
 
 Run: `pnpm --filter @dt06/web test -- PickupCode`
 Expected: 2 passed.
 
-- [ ] **Step 6: Thẻ đang giữ ở "Yêu cầu của tôi"**
+- [x] **Step 6: Thẻ đang giữ ở "Yêu cầu của tôi"**
 
 `MyRequestsPage.spec.tsx`: thêm `pickupCode: null` vào hằng `base`; ở dòng yêu cầu `DuocGiu` (id `'h'`) thêm `pickupCode: '4827'`. Thêm test trong `describe`:
 
@@ -634,7 +634,7 @@ Expected: 2 passed.
       )}
 ```
 
-- [ ] **Step 7: Trang Thông báo** — mã còn hiệu lực thì hiện mã vạch, hết hiệu lực thì báo.
+- [x] **Step 7: Trang Thông báo** — mã còn hiệu lực thì hiện mã vạch, hết hiệu lực thì báo.
 
 `NotificationsPage.spec.tsx`: thêm mock API ở đầu file (sau các import):
 
@@ -709,12 +709,12 @@ function pickupOf(item: NotificationItem): { code: string; requestId: string } |
                     )}
 ```
 
-- [ ] **Step 8: Chạy test web**
+- [x] **Step 8: Chạy test web**
 
 Run: `pnpm --filter @dt06/web test`
 Expected: xanh hết, gồm test mới của `PickupCode`, `MyRequestsPage`, `NotificationsPage`.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add apps/web/package.json pnpm-lock.yaml apps/web/src/components/PickupCode.tsx apps/web/src/components/PickupCode.spec.tsx apps/web/src/pages/student
@@ -733,7 +733,7 @@ git commit -m "feat(web): show the pickup code with a barcode on held cards and 
 **Interfaces:**
 - Consumes: `HandoverLookup.matchedBy`, `POST /loans/handover` với `via: 'pickupCode'` (Task 0.2).
 
-- [ ] **Step 1: Sửa test (sẽ hỏng)** — `HandoverPage.spec.tsx`
+- [x] **Step 1: Sửa test (sẽ hỏng)** — `HandoverPage.spec.tsx`
 - Hằng `lookup`: thêm `matchedBy: 'studentCode' as const`.
 - Hàm `scan`: đổi tên ô thành `'Mã nhận sách, mã sinh viên hoặc mã bản sao'`.
 - Thêm test:
@@ -758,12 +758,12 @@ git commit -m "feat(web): show the pickup code with a barcode on held cards and 
   });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận hỏng**
+- [x] **Step 2: Chạy test, xác nhận hỏng**
 
 Run: `pnpm --filter @dt06/web test -- HandoverPage ReturnsPage`
 Expected: FAIL (không tìm thấy ô có tên mới).
 
-- [ ] **Step 3: Sửa `HandoverPage.tsx`**
+- [x] **Step 3: Sửa `HandoverPage.tsx`**
 - Import: `import { useEffect, useRef, useState } from 'react';` và thêm `Alert` vào import `antd`.
 - Sau `const inputRef = …`: `const confirmRef = useRef<HTMLButtonElement>(null);`
 - Sau khai báo state, thêm:
@@ -812,12 +812,12 @@ Trong `ReturnsPage.tsx`, đổi khối nút của thẻ xem trước thành:
             </Flex>
 ```
 
-- [ ] **Step 4: Chạy test**
+- [x] **Step 4: Chạy test**
 
 Run: `pnpm --filter @dt06/web test -- HandoverPage ReturnsPage`
 Expected: pass hết (test cũ + test mới).
 
-- [ ] **Step 5: Chạy toàn bộ + build**
+- [x] **Step 5: Chạy toàn bộ + build**
 
 Run: `pnpm lint && pnpm test && pnpm --filter @dt06/api test:db && pnpm build`
 Expected: xanh.
@@ -828,7 +828,7 @@ Expected: xanh.
 3. Gõ lại mã cũ → "Mã nhận XXXX không còn hiệu lực hoặc không đúng". Trang Thông báo của A ghi "Mã XXXX đã hết hiệu lực".
 4. Lượt giữ thứ hai để hết hạn 5 phút → người kế tiếp nhận mã mới.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/web/src/pages/staff/HandoverPage.tsx apps/web/src/pages/staff/HandoverPage.spec.tsx apps/web/src/pages/staff/ReturnsPage.tsx apps/web/src/pages/staff/ReturnsPage.spec.tsx apps/web/src/layouts/nav.tsx
@@ -839,7 +839,7 @@ git commit -m "feat(web): hand over by scanning the pickup code and pressing Ent
 
 ### Task 0.5: Hoàn tất Phần 0
 
-- [ ] **Step 1: Đồng bộ, chạy lại**
+- [x] **Step 1: Đồng bộ, chạy lại**
 
 ```bash
 git pull origin dev
