@@ -13,13 +13,14 @@ const material = (id: string, name: string, availableCopies = 1) => ({
 
 const map: KnowledgeMap = {
   hasProgress: true,
+  major: null,
   reviewThreshold: 6.5,
   nodes: [
-    { id: 'gt1', code: 'MA101', name: 'Giải tích 1', state: 'Dat', score: 7.5, isReview: false, term: '2025-1' },
-    { id: 'xs', code: 'MA201', name: 'Xác suất thống kê', state: 'ChuaDat', score: 5, isReview: true, term: '2025-2' },
-    { id: 'gt2', code: 'MA102', name: 'Giải tích 2', state: 'KyToi', score: null, isReview: false, term: '2026-2' },
-    { id: 'ctdl', code: 'IT201', name: 'Cấu trúc dữ liệu', state: 'DangHoc', score: null, isReview: false, term: '2026-1' },
-    { id: 'ml', code: 'AI302', name: 'Học máy', state: 'ChuaHoc', score: null, isReview: false, term: null },
+    { id: 'gt1', code: 'MA101', name: 'Giải tích 1', state: 'Dat', score: 7.5, isReview: false, term: '2025-1', semester: null },
+    { id: 'xs', code: 'MA201', name: 'Xác suất thống kê', state: 'ChuaDat', score: 5, isReview: true, term: '2025-2', semester: null },
+    { id: 'gt2', code: 'MA102', name: 'Giải tích 2', state: 'KyToi', score: null, isReview: false, term: '2026-2', semester: null },
+    { id: 'ctdl', code: 'IT201', name: 'Cấu trúc dữ liệu', state: 'DangHoc', score: null, isReview: false, term: '2026-1', semester: null },
+    { id: 'ml', code: 'AI302', name: 'Học máy', state: 'ChuaHoc', score: null, isReview: false, term: null, semester: null },
   ],
   edges: [
     { from: 'gt1', to: 'gt2' },
@@ -100,10 +101,10 @@ describe('knowledge map graph (TM-03 / BR-16)', () => {
   it('puts courses of the same term in one column and orders unplanned courses by prerequisites', () => {
     const { pos, columns } = semesterLayout(
       [
-        { id: 'a', name: 'A', state: 'Dat', term: '2025-1' },
-        { id: 'b', name: 'B', state: 'Dat', term: '2025-1' },
-        { id: 'u1', name: 'U1', state: 'ChuaHoc', term: null },
-        { id: 'u2', name: 'U2', state: 'ChuaHoc', term: null },
+        { id: 'a', name: 'A', state: 'Dat', term: '2025-1', semester: null },
+        { id: 'b', name: 'B', state: 'Dat', term: '2025-1', semester: null },
+        { id: 'u1', name: 'U1', state: 'ChuaHoc', term: null, semester: null },
+        { id: 'u2', name: 'U2', state: 'ChuaHoc', term: null, semester: null },
       ],
       [{ from: 'u1', to: 'u2' }],
     );
@@ -112,6 +113,19 @@ describe('knowledge map graph (TM-03 / BR-16)', () => {
     expect(pos.get('a')!.x).toBeLessThan(pos.get('u1')!.x);
     expect(pos.get('u1')!.x).toBeLessThan(pos.get('u2')!.x);
     expect(columns.map((c) => c.label)).toEqual(['Kỳ 2025-1', 'Ngoài lộ trình']);
+  });
+
+  it('lays curriculum courses outside the plan in columns by their term, after the plan columns', () => {
+    const planned = { id: 'a', name: 'A', state: 'Dat' as const, term: '2025-1', semester: 1 };
+    const prep = { id: 'v', name: 'V', state: 'ChuaHoc' as const, term: null, semester: 0 };
+    const third = { id: 'c', name: 'C', state: 'ChuaHoc' as const, term: null, semester: 3 };
+    const withPlan = semesterLayout([third, prep, planned], [{ from: 'v', to: 'c' }]);
+    expect(withPlan.columns.map((c) => c.label)).toEqual(['Kỳ 2025-1', 'Khung: kỳ dự bị', 'Khung: kỳ 3']);
+    expect(withPlan.pos.get('a')!.x).toBeLessThan(withPlan.pos.get('v')!.x);
+    expect(withPlan.pos.get('v')!.x).toBeLessThan(withPlan.pos.get('c')!.x);
+    const noPlan = semesterLayout([third, prep], []);
+    expect(noPlan.columns.map((c) => c.label)).toEqual(['Kỳ dự bị', 'Kỳ 3']);
+    expect(noPlan.columns[0].x).toBe(noPlan.pos.get('v')!.x);
   });
 
   it('sums the stock of all materials of a course for its label (TM-03)', () => {
@@ -150,9 +164,11 @@ describe('knowledge map graph (TM-03 / BR-16)', () => {
       score: null,
       isReview: false,
       term: null,
+      semester: null,
     }));
     const big: KnowledgeMap = {
       hasProgress: true,
+      major: null,
       reviewThreshold: 6.5,
       nodes,
       edges: nodes.slice(1).map((n, i) => ({ from: `c${Math.floor(i / 2)}`, to: n.id })),

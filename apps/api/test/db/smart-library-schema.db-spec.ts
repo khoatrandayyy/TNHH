@@ -45,8 +45,8 @@ describe('GĐ2 – lược đồ dữ liệu nền (CSDL thật)', () => {
   it('enables row level security on every new table', async () => {
     const rows = await prisma.$queryRaw<{ relname: string; relrowsecurity: boolean }[]>`
       SELECT relname, relrowsecurity FROM pg_class
-      WHERE relname IN ('courses', 'course_prerequisites', 'student_course_progress', 'course_materials', 'chat_daily_usage')`;
-    expect(rows).toHaveLength(5);
+      WHERE relname IN ('courses', 'course_prerequisites', 'student_course_progress', 'course_materials', 'chat_daily_usage', 'majors', 'curriculum_courses')`;
+    expect(rows).toHaveLength(7);
     expect(rows.every((r) => r.relrowsecurity)).toBe(true);
   });
 
@@ -55,5 +55,31 @@ describe('GĐ2 – lược đồ dữ liệu nền (CSDL thật)', () => {
     expect(await config.reviewScoreThreshold()).toBe(6.5);
     await prisma.systemConfig.create({ data: { key: 'reviewScoreThreshold', value: 5 } });
     expect(await config.reviewScoreThreshold()).toBe(5);
+  });
+
+  it('stores a major curriculum, a student major and prerequisite score rules', async () => {
+    const sv = await createStudent(prisma, 'SE');
+    const major = await prisma.major.create({ data: { code: 'SE', name: 'Kỹ thuật phần mềm' } });
+    const prf = await prisma.course.create({ data: { code: 'PRF192', name: 'Programming Fundamentals' } });
+    const pro = await prisma.course.create({ data: { code: 'PRO192', name: 'Object-Oriented Programming' } });
+    await prisma.curriculumCourse.createMany({
+      data: [
+        { majorId: major.id, courseId: prf.id, semester: 1, position: 10 },
+        { majorId: major.id, courseId: pro.id, semester: 2, position: 15, equivalentCodes: ['PRO192'] },
+      ],
+    });
+    await prisma.coursePrerequisite.create({ data: { courseId: pro.id, prerequisiteId: prf.id, minScore: 4 } });
+    await prisma.user.update({ where: { id: sv.id }, data: { majorId: major.id } });
+
+    const loaded = await prisma.user.findUniqueOrThrow({
+      where: { id: sv.id },
+      include: { major: { include: { courses: { orderBy: { position: 'asc' } } } } },
+    });
+    expect(loaded.major?.courses.map((c) => [c.semester, c.isElectiveGroup, c.equivalentCodes])).toEqual([
+      [1, false, []],
+      [2, false, ['PRO192']],
+    ]);
+    const prerequisite = await prisma.coursePrerequisite.findFirstOrThrow({ where: { courseId: pro.id } });
+    expect(prerequisite).toMatchObject({ minScore: 4, alternativeGroup: null });
   });
 });

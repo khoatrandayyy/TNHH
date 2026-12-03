@@ -105,28 +105,41 @@ export function layeredLayout(nodeIds: string[], edges: { from: string; to: stri
 }
 
 export interface MapColumn {
-  /** Tiêu đề đầu cột, VD "Kỳ 2025-1" hoặc "Ngoài lộ trình". */
+  /** Tiêu đề đầu cột, VD "Kỳ 2025-1", "Khung: kỳ 3" hoặc "Ngoài lộ trình". */
   label: string;
   x: number;
 }
 
 const STATE_RANK = new Map(MAP_STATE_ORDER.map((s, i) => [s, i]));
 
+/** Tiêu đề cột theo kỳ trong khung ngành; có cột lộ trình đứng trước thì ghi rõ "Khung". */
+function curriculumLabel(semester: number, afterPlan: boolean): string {
+  const name = semester === 0 ? 'Kỳ dự bị' : `Kỳ ${semester}`;
+  return afterPlan ? `Khung: ${name.toLowerCase()}` : name;
+}
+
 /**
  * Xếp cột theo học kỳ trong lộ trình của SV: mỗi kỳ một cột theo thứ tự thời gian. Môn không có trong
- * lộ trình dồn sang các cột "Ngoài lộ trình" phía sau, xếp tiếp theo độ sâu tiên quyết giữa chúng.
+ * lộ trình nhưng thuộc khung ngành xếp tiếp theo kỳ của khung. Môn còn lại dồn sang các cột
+ * "Ngoài lộ trình" phía sau, theo độ sâu tiên quyết giữa chúng.
  * Trong một cột: theo tình trạng (BR-16) rồi theo tên.
  */
 export function semesterLayout(
-  nodes: Pick<CourseNode, 'id' | 'name' | 'state' | 'term'>[],
+  nodes: Pick<CourseNode, 'id' | 'name' | 'state' | 'term' | 'semester'>[],
   edges: { from: string; to: string }[],
 ): { pos: Map<string, Pos>; columns: MapColumn[] } {
   const terms = [...new Set(nodes.map((n) => n.term).filter((t): t is string => !!t))].sort();
   const termIndex = new Map(terms.map((t, i) => [t, i]));
-  const unplanned = nodes.filter((n) => !n.term).map((n) => n.id);
-  const depth = prerequisiteDepths(unplanned, edges);
+  const outside = nodes.filter((n) => !n.term);
+  const semesters = [...new Set(outside.map((n) => n.semester).filter((s): s is number => s !== null))].sort((a, b) => a - b);
+  const loose = outside.filter((n) => n.semester === null).map((n) => n.id);
+  const depth = prerequisiteDepths(loose, edges);
+  const planned = terms.length + semesters.length;
 
-  const columnOf = (n: (typeof nodes)[number]) => (n.term ? termIndex.get(n.term)! : terms.length + depth.get(n.id)!);
+  const columnOf = (n: (typeof nodes)[number]) => {
+    if (n.term) return termIndex.get(n.term)!;
+    return n.semester === null ? planned + depth.get(n.id)! : terms.length + semesters.indexOf(n.semester);
+  };
   const grouped: (typeof nodes)[] = [];
   for (const n of nodes) (grouped[columnOf(n)] ??= []).push(n);
   const columns = Array.from(grouped, (col) =>
@@ -136,8 +149,9 @@ export function semesterLayout(
       .map((n) => n.id),
   );
 
-  const headers: MapColumn[] = terms.map((t, i) => ({ label: `Kỳ ${t}`, x: i * LAYER_GAP }));
-  if (terms.length > 0 && unplanned.length > 0) headers.push({ label: 'Ngoài lộ trình', x: terms.length * LAYER_GAP });
+  const labels = [...terms.map((t) => `Kỳ ${t}`), ...semesters.map((s) => curriculumLabel(s, terms.length > 0))];
+  const headers: MapColumn[] = labels.map((label, i) => ({ label, x: i * LAYER_GAP }));
+  if (planned > 0 && loose.length > 0) headers.push({ label: 'Ngoài lộ trình', x: planned * LAYER_GAP });
   return { pos: placeColumns(columns), columns: headers };
 }
 

@@ -12,8 +12,9 @@ describe('GET /recommendations/knowledge-map (TM-03) – quyền', () => {
   let app: INestApplication;
   const payload: KnowledgeMap = {
     hasProgress: true,
+    major: null,
     reviewThreshold: 6.5,
-    nodes: [{ id: 'c1', code: 'MA101', name: 'Giải tích 1', state: 'Dat', score: 7.5, isReview: false, term: '2025-1' }],
+    nodes: [{ id: 'c1', code: 'MA101', name: 'Giải tích 1', state: 'Dat', score: 7.5, isReview: false, term: '2025-1', semester: null }],
     edges: [],
     materialsByCourse: {},
   };

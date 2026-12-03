@@ -12,5 +12,5 @@
     "declaration": false,
     "types": ["node", "jest"]
   },
-  "include": ["src", "test", "prisma/seed.ts", "prisma/seed-gd2.ts"]
+  "include": ["src", "test", "prisma/seed.ts", "prisma/seed-gd2.ts", "prisma/import-curriculum.ts", "prisma/curriculum"]
 }

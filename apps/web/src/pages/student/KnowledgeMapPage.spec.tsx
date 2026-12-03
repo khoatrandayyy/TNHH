@@ -29,6 +29,9 @@ vi.mock('sigma', () => ({
     getNodeDisplayData() {
       return { x: 0.5, y: 0.5 };
     }
+    framedGraphToViewport(position: { x: number; y: number }) {
+      return position;
+    }
     getCamera() {
       return { setState: vi.fn(), animate: vi.fn(), animatedZoom: vi.fn(), animatedUnzoom: vi.fn(), animatedReset: vi.fn() };
     }
@@ -37,11 +40,12 @@ vi.mock('sigma', () => ({
 
 const data: KnowledgeMap = {
   hasProgress: true,
+  major: null,
   reviewThreshold: 6.5,
   nodes: [
-    { id: 'gt1', code: 'MA101', name: 'Giải tích 1', state: 'Dat', score: 7.5, isReview: false, term: '2025-1' },
-    { id: 'gt2', code: 'MA102', name: 'Giải tích 2', state: 'KyToi', score: null, isReview: false, term: '2026-2' },
-    { id: 'xs', code: 'MA201', name: 'Xác suất thống kê', state: 'ChuaDat', score: 5, isReview: true, term: '2025-2' },
+    { id: 'gt1', code: 'MA101', name: 'Giải tích 1', state: 'Dat', score: 7.5, isReview: false, term: '2025-1', semester: null },
+    { id: 'gt2', code: 'MA102', name: 'Giải tích 2', state: 'KyToi', score: null, isReview: false, term: '2026-2', semester: null },
+    { id: 'xs', code: 'MA201', name: 'Xác suất thống kê', state: 'ChuaDat', score: 5, isReview: true, term: '2025-2', semester: null },
   ],
   edges: [{ from: 'gt1', to: 'gt2' }],
   materialsByCourse: {
@@ -182,6 +186,33 @@ describe('KnowledgeMapPage (TM-03)', () => {
     renderPage();
     expect(await screen.findByText('Chưa có lộ trình học')).toBeInTheDocument();
     expect(sigmas).toHaveLength(0);
+  });
+
+  it('draws the curriculum of the major for a student without roadmap', async () => {
+    get.mockResolvedValue({
+      data: {
+        ...data,
+        hasProgress: false,
+        major: { code: 'SE', name: 'Kỹ thuật phần mềm' },
+        nodes: data.nodes.map((n, i) => ({ ...n, state: 'ChuaHoc', score: null, isReview: false, term: null, semester: i })),
+      },
+    });
+    renderPage();
+    expect(await screen.findByRole('img', { name: /Bản đồ kiến thức gồm 3 môn/ })).toBeInTheDocument();
+    expect(screen.getByText(/Khung chương trình ngành SE – Kỹ thuật phần mềm/)).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  it('offers the rest of the major curriculum behind a switch', async () => {
+    get.mockResolvedValue({
+      data: {
+        ...data,
+        major: { code: 'SE', name: 'Kỹ thuật phần mềm' },
+        nodes: [...data.nodes, { id: 'prf', code: 'PRF192', name: 'Programming Fundamentals', state: 'ChuaHoc', score: null, isReview: false, term: null, semester: 1 }],
+      },
+    });
+    renderPage();
+    expect(await screen.findByText('Hiện thêm 1 môn trong khung ngành SE')).toBeInTheDocument();
   });
 
   it('shows an error with retry when the map fails to load', async () => {
