@@ -1,5 +1,5 @@
 import type { ThemeConfig } from 'antd';
-import { color, font, radius } from './tokens';
+import { color, font, radius, status } from './tokens';
 
 /**
  * Theme Ant Design "Arctic + Amber". Xanh #2E6F96 là màu chủ đạo toàn cục (link, focus, tab);
@@ -8,10 +8,10 @@ import { color, font, radius } from './tokens';
 export const antdTheme: ThemeConfig = {
   token: {
     colorPrimary: color.link,
-    colorInfo: color.info,
-    colorSuccess: color.success,
-    colorWarning: color.warning,
-    colorError: color.error,
+    colorInfo: status.info.fg,
+    colorSuccess: status.success.fg,
+    colorWarning: status.warning.fg,
+    colorError: status.error.fg,
     colorLink: color.link,
     colorLinkHover: color.linkHover,
     colorText: color.text,
@@ -37,7 +37,7 @@ export const antdTheme: ThemeConfig = {
     Button: {
       colorPrimary: color.cta,
       colorPrimaryHover: color.ctaHover,
-      colorPrimaryActive: color.accentActive,
+      colorPrimaryActive: color.ctaActive,
       primaryColor: color.text,
       primaryShadow: 'none',
       defaultShadow: 'none',

@@ -24,7 +24,7 @@ export function AccountMenu({ profilePath, inverse = false }: { profilePath?: st
     }
   };
 
-  const ink = inverse ? '#FFFFFF' : color.navy;
+  const ink = inverse ? color.textInverse : color.text;
   const code = profile.studentCode ?? USER_ROLE_LABEL[profile.role];
   return (
     <Dropdown menu={{ items, onClick }} trigger={['click']} placement="bottomRight">
@@ -45,7 +45,7 @@ export function AccountMenu({ profilePath, inverse = false }: { profilePath?: st
           cursor: 'pointer',
         }}
       >
-        <Avatar size={32} style={{ background: inverse ? color.accent : color.navy, color: inverse ? color.navy : '#FFFFFF', fontWeight: 600 }}>
+        <Avatar size={32} style={{ background: inverse ? color.accentSky : color.text, color: inverse ? color.text : color.surface, fontWeight: 600 }}>
           {profile.fullName.trim().split(/\s+/).pop()?.[0] ?? '?'}
         </Avatar>
         <span className="account-name" style={{ fontWeight: 500 }}>

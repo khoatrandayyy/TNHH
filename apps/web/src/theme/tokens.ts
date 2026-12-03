@@ -22,21 +22,7 @@ export const color = {
   neutral: '#698696', // viền ô nhập, icon phụ
   border: '#ACBCBF', // viền thẻ, đường kẻ – không dùng cho chữ
 
-  // Tên cũ – alias tạm cho trang chưa làm, xoá ở Task 10.
-  navy: '#243C4C',
-  navyHover: '#1F5A80',
-  muted: '#2E6F96',
-  line: '#ACBCBF',
-  lineStrong: '#698696',
-  bgAlt: '#DCEBF5',
-  accent: '#F2A541',
-  accentHover: '#F4B860',
-  accentActive: '#E0901A',
-  accentEdge: '#E0901A',
-  success: '#1E7A4F',
-  info: '#2E6F96',
-  warning: '#A15C07',
-  error: '#B42318',
+  ctaActive: '#E0901A', // nút chính khi nhấn
 } as const;
 
 /** Nhãn trạng thái: chữ/icon (fg) trên nền nhạt (bg). */

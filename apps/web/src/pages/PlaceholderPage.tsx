@@ -1,6 +1,7 @@
-import { Tag } from 'antd';
 import { EmptyState } from '../components/EmptyState';
 import { PageHeader } from '../components/PageHeader';
+import { StatusTag } from '../components/StatusTag';
+import { color, radius } from '../theme/tokens';
 import type { NavItem } from '../layouts/nav';
 
 /**
@@ -11,13 +12,13 @@ export function PlaceholderPage({ item }: { item: NavItem }) {
   return (
     <>
       <PageHeader title={item.label} description={item.description} />
-      <div style={{ border: '1px solid #DDE3EA', borderRadius: 16 }}>
+      <div style={{ border: `1px solid ${color.border}`, borderRadius: radius.card, background: color.surface }}>
         <EmptyState
           icon={item.icon}
           title="Chức năng đang được xây dựng"
           hint={
             <>
-              Màn hình này thuộc <Tag style={{ marginInline: 4 }}>{item.story}</Tag> và sẽ có trong bản tới.
+              Màn hình này thuộc <StatusTag kind="neutral">{item.story}</StatusTag> và sẽ có trong bản tới.
             </>
           }
         />

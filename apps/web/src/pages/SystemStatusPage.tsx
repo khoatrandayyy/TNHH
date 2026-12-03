@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Card, Descriptions, Tag } from 'antd';
+import { Card, Descriptions } from 'antd';
 import { Link } from 'react-router-dom';
 import { BrandMark } from '../components/BrandMark';
+import { ErrorBanner } from '../components/ErrorBanner';
 import { PageHeader } from '../components/PageHeader';
+import { StatusTag } from '../components/StatusTag';
 import { isAxiosError } from 'axios';
 import { api, getErrorMessage } from '../lib/api';
 import { formatDateTime } from '../lib/time';
@@ -44,19 +46,19 @@ export function SystemStatusPage() {
       </Link>
       <PageHeader title="Tình trạng hệ thống" description="Kiểm tra nhanh máy chủ API, cơ sở dữ liệu và giờ Việt Nam." />
       <Card>
-        {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
+        {error && <ErrorBanner message={error} />}
         <Descriptions column={1} size="middle" styles={{ label: { width: 220 } }}>
           <Descriptions.Item label="Máy chủ API">
             {apiReachable === null ? (
-              <Tag>Đang kiểm tra…</Tag>
+              <StatusTag kind="neutral">Đang kiểm tra…</StatusTag>
             ) : apiReachable ? (
-              <Tag color="success">Hoạt động</Tag>
+              <StatusTag kind="success">Hoạt động</StatusTag>
             ) : (
-              <Tag color="error">Không kết nối được</Tag>
+              <StatusTag kind="error">Không kết nối được</StatusTag>
             )}
           </Descriptions.Item>
           <Descriptions.Item label="Cơ sở dữ liệu">
-            {health?.db === 'up' ? <Tag color="success">Kết nối tốt</Tag> : <Tag color="error">Chưa kết nối</Tag>}
+            {health?.db === 'up' ? <StatusTag kind="success">Kết nối tốt</StatusTag> : <StatusTag kind="error">Chưa kết nối</StatusTag>}
           </Descriptions.Item>
           <Descriptions.Item label="Giờ hiện tại (Việt Nam)">
             <span className="num">{formatDateTime(now)}</span>

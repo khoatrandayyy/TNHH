@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, Card, Descriptions, Skeleton } from 'antd';
+import { Card, Descriptions } from 'antd';
 import { useAuth } from '../../auth/auth-context';
+import { ErrorBanner } from '../../components/ErrorBanner';
+import { ListSkeleton } from '../../components/ListSkeleton';
 import { PageHeader } from '../../components/PageHeader';
 import { api, getErrorMessage } from '../../lib/api';
 
@@ -30,8 +32,8 @@ export function StudentProfilePage() {
     <>
       <PageHeader title="Hồ sơ của tôi" description="Thông tin do thư viện cấp. Cần sửa, liên hệ quầy thư viện." />
       <Card>
-        {error && <Alert type="error" showIcon message={error} />}
-        {!student && !error && <Skeleton active />}
+        {error && <ErrorBanner message={error} />}
+        {!student && !error && <ListSkeleton variant="row" rows={2} />}
         {student && (
           <Descriptions column={1} size="middle" styles={{ label: { width: 220 } }}>
             <Descriptions.Item label="Họ tên">{student.fullName}</Descriptions.Item>
