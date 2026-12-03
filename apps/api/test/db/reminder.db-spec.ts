@@ -59,7 +59,7 @@ describe('SV-06 & HT-03 – nhắc hạn nhận & nhắc hạn trả BR-13 (CSDL
     });
 
     const r1 = await reminders.processDueReminders(now);
-    expect(r1).toEqual({ holdReminders: 1, loanReminders: 1 });
+    expect(r1).toEqual({ holdReminders: 1, loanReminders: 1, overdueReminders: 0 });
     expect(sent).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ userId: a.id, type: NotificationType.HOLD_REMINDER }),
@@ -99,11 +99,55 @@ describe('SV-06 & HT-03 – nhắc hạn nhận & nhắc hạn trả BR-13 (CSDL
       },
     });
 
-    expect(await reminders.processDueReminders(now)).toEqual({ holdReminders: 0, loanReminders: 0 });
+    expect(await reminders.processDueReminders(now)).toEqual({ holdReminders: 0, loanReminders: 0, overdueReminders: 0 });
     expect(await reminders.processDueReminders(new Date(now.getTime() + 45_000))).toEqual({
       holdReminders: 1,
       loanReminders: 0,
+      overdueReminders: 0,
     });
     expect(sent).toEqual([expect.objectContaining({ userId: a.id, type: NotificationType.HOLD_REMINDER, payload: expect.objectContaining({ requestId: req.id }) })]);
+  });
+
+  /** B đang mượn một bản, hạn trả `dueAt`. */
+  async function loanFor(user: AuthUser, dueAt: Date): Promise<string> {
+    const t = await createTitle(prisma, 'OD', 'Quá hạn', 1);
+    const copy = await prisma.copy.findFirstOrThrow({ where: { titleId: t.id } });
+    await prisma.copy.update({ where: { id: copy.id }, data: { status: 'DangMuon' } });
+    const req = await prisma.borrowRequest.create({ data: { userId: user.id, titleId: t.id, status: 'DaNhan', copyId: copy.id } });
+    const loan = await prisma.loan.create({ data: { requestId: req.id, copyId: copy.id, userId: user.id, dueAt } });
+    return loan.id;
+  }
+
+  it('reminds an overdue loan once per day until it is returned (BR-20)', async () => {
+    const due = new Date('2026-12-03T08:00:00Z');
+    const loanId = await loanFor(b, due);
+    const at = (h: number) => new Date(due.getTime() + h * 3600_000);
+
+    expect((await reminders.processDueReminders(at(1))).overdueReminders).toBe(1);
+    expect((await reminders.processDueReminders(at(5))).overdueReminders).toBe(0); // cùng ngày đầu
+    expect((await reminders.processDueReminders(at(25))).overdueReminders).toBe(1); // sang ngày thứ hai
+    expect(sent).toEqual([
+      expect.objectContaining({ userId: b.id, type: NotificationType.LOAN_OVERDUE_REMINDER, payload: expect.objectContaining({ loanId, overdueDays: 1 }) }),
+      expect.objectContaining({ userId: b.id, type: NotificationType.LOAN_OVERDUE_REMINDER, payload: expect.objectContaining({ overdueDays: 2 }) }),
+    ]);
+
+    await prisma.loan.update({ where: { id: loanId }, data: { status: 'DaTra', returnedAt: at(30), isOverdue: true } });
+    expect((await reminders.processDueReminders(at(50))).overdueReminders).toBe(0);
+  });
+
+  it('staff "Nhắc trả" sends once per day and only for overdue loans (BR-20)', async () => {
+    const due = new Date('2026-12-03T01:00:00Z');
+    const loanId = await loanFor(b, due);
+    const code = (p: Promise<unknown>) => p.then(() => 'ok', (e: { code?: string }) => e.code);
+
+    expect(await code(reminders.remindOverdueManually(loanId, new Date(due.getTime() - 60_000)))).toBe('LOAN_NOT_OVERDUE');
+    const first = await reminders.remindOverdueManually(loanId, new Date('2026-12-03T03:00:00Z'));
+    expect(first.loanId).toBe(loanId);
+    expect(sent).toEqual([expect.objectContaining({ userId: b.id, type: NotificationType.LOAN_OVERDUE_REMINDER })]);
+    // Cùng ngày (giờ Việt Nam) → từ chối; ngày hôm sau → được.
+    expect(await code(reminders.remindOverdueManually(loanId, new Date('2026-12-03T16:00:00Z')))).toBe('LOAN_ALREADY_REMINDED_TODAY');
+    expect(await code(reminders.remindOverdueManually(loanId, new Date('2026-12-03T17:30:00Z')))).toBe('ok');
+    expect(await code(reminders.remindOverdueManually('00000000-0000-4000-8000-000000000000'))).toBe('LOAN_NOT_FOUND');
+    expect(sent).toHaveLength(2);
   });
 });

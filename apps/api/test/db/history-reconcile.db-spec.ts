@@ -128,8 +128,17 @@ describe('NV-04 – đối chiếu & cất về kệ (CSDL thật)', () => {
     expect((await window()).overdueLoans).toEqual([]);
     await prisma.loan.update({ where: { id: loan.loanId }, data: { dueAt: new Date(Date.now() - 2 * DAY - 60e3) } });
     expect((await window()).overdueLoans).toEqual([
-      expect.objectContaining({ loanId: loan.loanId, copyBarcode: 'GT-001', student: expect.objectContaining({ id: a.id }), overdueDays: 3 }),
+      expect.objectContaining({ loanId: loan.loanId, copyBarcode: 'GT-001', student: expect.objectContaining({ id: a.id }), overdueDays: 3, lastRemindedAt: null }),
     ]);
+    // Có nhắc sau hạn → hiện lần nhắc gần nhất; nhắc trước hạn (mốc khác) không tính (BR-20).
+    const remindedAt = new Date(Date.now() - DAY);
+    await prisma.reminderLog.createMany({
+      data: [
+        { kind: 'LOAN_DUE', targetId: loan.loanId, milestone: 'some-due-date', sentAt: new Date() },
+        { kind: 'LOAN_DUE', targetId: loan.loanId, milestone: 'overdue#1@x', sentAt: remindedAt },
+      ],
+    });
+    expect((await window()).overdueLoans[0].lastRemindedAt).toBe(remindedAt.toISOString());
   });
 
   it('"Đã cất về kệ" moves Chờ về kệ → Sẵn sàng atomically with an audit entry (BR-12)', async () => {

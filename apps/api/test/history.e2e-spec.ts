@@ -40,4 +40,11 @@ describe('/history (NV-04) – kiểm tra đầu vào & quyền', () => {
     const res = await http().post('/history/copies/abc/shelve').set(await authHeader(nv.id)).expect(404);
     expect(res.body.code).toBe('COPY_NOT_FOUND');
   });
+
+  it('remind overdue loan: staff only, 404 for a malformed loan id (BR-20)', async () => {
+    await http().post(`/history/loans/${sv.id}/remind`).expect(401);
+    await http().post(`/history/loans/${sv.id}/remind`).set(await authHeader(sv.id)).expect(403);
+    const res = await http().post('/history/loans/abc/remind').set(await authHeader(nv.id)).expect(404);
+    expect(res.body.code).toBe('LOAN_NOT_FOUND');
+  });
 });
