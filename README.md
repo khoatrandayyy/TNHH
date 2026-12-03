@@ -117,6 +117,14 @@ pnpm dev                     # 5. chạy API + web
 | http://localhost:3000/health | API health check |
 | http://localhost:8025 | Mailpit – xem mọi email hệ thống gửi |
 
+Nạp khung chương trình theo ngành (SE, SS) từ hai file CSV đặt ngoài git, sau khi đã chạy `pnpm db:migrate`. Mặc định chỉ chạy thử; thêm `--apply` mới ghi:
+
+```powershell
+pnpm --filter @dt06/api db:import-curriculum --se <đường dẫn SE.csv> --ss <đường dẫn SS.csv>
+```
+
+Cột CSV: `stt,ma_mon,ten_mon,ky,mon_to_hop,tien_quyet,tuong_duong` (kỳ 0 = kỳ dự bị; tiên quyết dạng `MA(>=4)` hoặc `MA(dat)`, cách nhau bằng `;`). Gán ngành cho sinh viên bằng cột `users.major_id`.
+
 Thử gửi email (chỉ nhân viên đã đăng nhập): `Invoke-RestMethod -Method Post http://localhost:3000/dev/mail/test -Headers @{ Authorization = "Bearer <access_token của NV>" }` rồi mở Mailpit.
 
 Các lệnh khác:

@@ -29,6 +29,9 @@ vi.mock('sigma', () => ({
     getNodeDisplayData() {
       return { x: 0.5, y: 0.5 };
     }
+    framedGraphToViewport(position: { x: number; y: number }) {
+      return position;
+    }
     getCamera() {
       return { setState: vi.fn(), animate: vi.fn(), animatedZoom: vi.fn(), animatedUnzoom: vi.fn(), animatedReset: vi.fn() };
     }

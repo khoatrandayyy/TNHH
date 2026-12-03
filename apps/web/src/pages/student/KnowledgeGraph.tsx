@@ -77,17 +77,28 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.
 /** ≤ 300ms; tắt khi người dùng bật giảm chuyển động. */
 const duration = () => (reducedMotion() ? 0 : 250);
 
+/** Khoảng cách hai cột đầu trên màn hình ở mức toàn cảnh; null nếu chỉ có một cột. */
+function columnGapPx(s: Sigma<MapNodeAttributes>, graph: Graph<MapNodeAttributes>): number | null {
+  const byX = new Map<number, string>();
+  graph.forEachNode((key, a) => byX.set(a.x, key));
+  const [first, second] = [...byX.keys()].sort((a, b) => a - b);
+  if (second === undefined) return null;
+  const screenX = (x: number) => s.framedGraphToViewport(s.getNodeDisplayData(byX.get(x)!)!).x;
+  return Math.abs(screenX(second) - screenX(first));
+}
+
 /**
  * Khung đủ rộng thì thấy toàn cảnh; không đủ thì phóng vào môn kỳ tới để chữ không đè nhau,
  * chưa có môn kỳ tới (xem khung chương trình) thì bắt đầu từ cột đầu bên trái.
  */
-function initialView(s: Sigma<MapNodeAttributes>, graph: Graph<MapNodeAttributes>, width: number) {
-  const columns = new Set(graph.mapNodes((_, a) => a.x)).size;
-  const ratio = width > 0 && columns > 0 ? Math.min(1, width / (columns * COLUMN_PX)) : 1;
+function initialView(s: Sigma<MapNodeAttributes>, graph: Graph<MapNodeAttributes>) {
+  const gap = columnGapPx(s, graph);
+  const ratio = gap ? Math.min(1, gap / COLUMN_PX) : 1;
   if (ratio >= 1) return HOME_VIEW;
   const next = graph.findNode((_, a) => a.kind === 'course' && a.color === status.warning.fg);
   const pos = next ? s.getNodeDisplayData(next) : undefined;
-  if (pos) return { ...HOME_VIEW, ratio, x: pos.x, y: pos.y };
+  // Giữ giữa khung theo chiều dọc để tiêu đề cột không bị đẩy ra ngoài.
+  if (pos) return { ...HOME_VIEW, ratio, x: pos.x };
   const left = Math.min(...graph.mapNodes((key) => s.getNodeDisplayData(key)?.x ?? 0));
   return { ...HOME_VIEW, ratio, x: left + ratio * 0.4 };
 }
@@ -126,7 +137,7 @@ export const KnowledgeGraph = forwardRef<KnowledgeGraphHandle, Props>(function K
           minCameraRatio: 0.08,
           maxCameraRatio: 4,
         });
-        renderer.getCamera().setState(initialView(renderer, graph, el.clientWidth));
+        renderer.getCamera().setState(initialView(renderer, graph));
         renderer.on('clickNode', ({ node }) => clickRef.current(node, graph.getNodeAttributes(node)));
         renderer.on('enterNode', ({ node }) => (el.style.cursor = graph.getNodeAttribute(node, 'kind') === 'header' ? 'grab' : 'pointer'));
         renderer.on('leaveNode', () => (el.style.cursor = 'grab'));
