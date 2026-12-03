@@ -85,4 +85,17 @@ describe('ReturnsPage (NV-03)', () => {
     scan('DS-001');
     expect(await screen.findByText(/không ở trạng thái Đang mượn/)).toBeInTheDocument();
   });
+
+  it('shows the result as a big instruction panel and never two orange buttons', async () => {
+    get.mockResolvedValue({ data: preview });
+    post.mockResolvedValue({ data: { ...base, next: { kind: 'held', requestId: 'r', student: b, holdExpiresAt: '2026-12-04T02:45:00.000Z' } } });
+    renderPage();
+    scan('GT2-001');
+    await screen.findByText('Nguyễn Văn A · SV001');
+    expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Ghi nhận trả' }));
+    const instruction = await screen.findByText('Đặt lên kệ giữ cho Phạm Văn B · SV002');
+    expect(instruction.closest('.return-result')).not.toBeNull();
+    expect(instruction).toHaveClass('return-result__title');
+  });
 });

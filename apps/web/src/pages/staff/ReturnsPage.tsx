@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react';
-import { Alert, Button, Card, Descriptions, Flex, Input, Tag, Typography, type InputRef } from 'antd';
-import { RollbackOutlined } from '@ant-design/icons';
+import { Button, Flex, Input, type InputRef } from 'antd';
+import { BookOutlined, InboxOutlined, RollbackOutlined, ScanOutlined } from '@ant-design/icons';
+import { m } from 'motion/react';
 import type { ReturnPreview, ReturnResult } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
 import { PageHeader } from '../../components/PageHeader';
+import { StatusTag } from '../../components/StatusTag';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
 import { formatDateTime } from '../../lib/time';
-import { color, radius } from '../../theme/tokens';
+import { motion } from '../../theme/tokens';
+import './staff-pages.css';
 
 const studentText = (s: { fullName: string; studentCode: string | null }) => `${s.fullName} · ${s.studentCode ?? '—'}`;
 
@@ -81,9 +84,11 @@ export function ReturnsPage() {
         autoFocus
         aria-label="Mã bản sao"
         placeholder="Mã bản sao, VD GT1-001"
-        enterButton="Xem"
+        enterButton={<Button>Xem</Button>}
+        prefix={<ScanOutlined aria-hidden className="scan-field__icon" />}
         size="large"
-        style={{ maxWidth: 420 }}
+        className="scan-field"
+        style={{ maxWidth: 560 }}
         value={code}
         loading={busy && !preview}
         onChange={(e) => setCode(e.target.value)}
@@ -94,56 +99,73 @@ export function ReturnsPage() {
         {error && <EmptyState icon={<RollbackOutlined />} title="Không ghi nhận trả được bản này" hint={error} />}
 
         {preview && (
-          <Card style={{ borderRadius: radius.card, borderColor: color.line }}>
-            <Descriptions column={1} size="small" labelStyle={{ width: 140 }}>
-              <Descriptions.Item label="Bản sao">{preview.copyBarcode}</Descriptions.Item>
-              <Descriptions.Item label="Đầu sách">{preview.title.name}</Descriptions.Item>
-              <Descriptions.Item label="Người mượn">{studentText(preview.student)}</Descriptions.Item>
-              <Descriptions.Item label="Mượn lúc">{formatDateTime(preview.borrowedAt)}</Descriptions.Item>
-              <Descriptions.Item label="Hạn trả">
-                <Flex gap={8} align="center">
-                  {formatDateTime(preview.dueAt)}
-                  {preview.overdue && <Tag color="error">Quá hạn {preview.overdueDays} ngày</Tag>}
-                </Flex>
-              </Descriptions.Item>
-            </Descriptions>
+          <div className="staff-card return-preview">
+            <dl className="fact-grid">
+              <div>
+                <dt>Bản sao</dt>
+                <dd className="num staff-code">{preview.copyBarcode}</dd>
+              </div>
+              <div>
+                <dt>Đầu sách</dt>
+                <dd>{preview.title.name}</dd>
+              </div>
+              <div>
+                <dt>Người mượn</dt>
+                <dd>{studentText(preview.student)}</dd>
+              </div>
+              <div>
+                <dt>Mượn lúc</dt>
+                <dd className="num">{formatDateTime(preview.borrowedAt)}</dd>
+              </div>
+              <div>
+                <dt>Hạn trả</dt>
+                <dd>
+                  <Flex gap={8} align="center" wrap>
+                    <span className="num">{formatDateTime(preview.dueAt)}</span>
+                    {preview.overdue && <StatusTag kind="error">Quá hạn {preview.overdueDays} ngày</StatusTag>}
+                  </Flex>
+                </dd>
+              </div>
+            </dl>
             <Flex justify="flex-end" style={{ marginTop: 16 }}>
-              <Button type="primary" loading={busy} onClick={() => void record()}>
+              <Button type="primary" shape="round" size="large" loading={busy} onClick={() => void record()}>
                 Ghi nhận trả
               </Button>
             </Flex>
-          </Card>
+          </div>
         )}
 
         {result && (
-          <Flex vertical gap={16}>
-            {result.next.kind === 'held' ? (
-              <Alert
-                type="warning"
-                showIcon
-                message={
-                  <Typography.Text strong style={{ fontSize: 18 }}>
-                    Đặt lên kệ giữ cho {studentText(result.next.student)}
-                  </Typography.Text>
-                }
-                description={`${result.copyBarcode} đã chuyển sang Đang giữ, hạn ${formatDateTime(result.next.holdExpiresAt)}. Sinh viên đã được báo.`}
-              />
-            ) : (
-              <Alert
-                type="success"
-                showIcon
-                message={
-                  <Typography.Text strong style={{ fontSize: 18 }}>
-                    Đưa về kệ sách
-                  </Typography.Text>
-                }
-                description={`Không còn ai chờ “${result.title.name}”. ${result.copyBarcode} đã về Sẵn sàng.`}
-              />
-            )}
-            <div>
-              <Button onClick={next}>Ghi nhận cuốn tiếp theo</Button>
-            </div>
-          </Flex>
+          <m.div
+            className={`return-result return-result--${result.next.kind === 'held' ? 'held' : 'shelf'}`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: motion.base, ease: motion.ease }}
+          >
+            <Flex gap={16} align="flex-start">
+              <span className="return-result__icon" aria-hidden>
+                {result.next.kind === 'held' ? <InboxOutlined /> : <BookOutlined />}
+              </span>
+              <div style={{ minWidth: 0 }}>
+                {result.next.kind === 'held' ? (
+                  <>
+                    <p className="return-result__title">Đặt lên kệ giữ cho {studentText(result.next.student)}</p>
+                    <p className="return-result__text">
+                      {`${result.copyBarcode} đã chuyển sang Đang giữ, hạn ${formatDateTime(result.next.holdExpiresAt)}. Sinh viên đã được báo.`}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="return-result__title">Đưa về kệ sách</p>
+                    <p className="return-result__text">{`Không còn ai chờ “${result.title.name}”. ${result.copyBarcode} đã về Sẵn sàng.`}</p>
+                  </>
+                )}
+                <Button className="btn-navy" shape="round" size="large" onClick={next}>
+                  Ghi nhận cuốn tiếp theo
+                </Button>
+              </div>
+            </Flex>
+          </m.div>
         )}
       </div>
     </>
