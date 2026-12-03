@@ -233,7 +233,7 @@ export class LoansService {
       const dueAt = new Date(now.getTime() + loanDurationMinutes * 60_000);
       const updated = await tx.borrowRequest.update({
         where: { id: request.id },
-        data: { status: 'DaNhan', closedAt: now, activeKey: null },
+        data: { status: 'DaNhan', closedAt: now, activeKey: null, pickupCode: null },
         select: { user: { select: { id: true, fullName: true, studentCode: true } } },
       });
       await tx.copy.update({ where: { id: copy.id }, data: { status: 'DangMuon', version: { increment: 1 } } });

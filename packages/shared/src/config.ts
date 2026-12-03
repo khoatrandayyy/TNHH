@@ -27,7 +27,7 @@ export const DEFAULT_SYSTEM_CONFIG: Record<ConfigKey, SystemConfigEntry> = {
   demoMode: { value: false, description: 'Chế độ demo: hạn giữ / hạn mượn / mốc nhắc tính theo phút (NFR-06)' },
   holdDurationMinutes: { value: 2 * 24 * 60, description: 'Hạn giữ mặc định: 2 ngày (BR-05)' },
   loanDurationMinutes: { value: 14 * 24 * 60, description: 'Hạn mượn mặc định: 14 ngày (BR-05)' },
-  demoHoldDurationMinutes: { value: 2, description: 'Hạn giữ khi bật chế độ demo (phút)' },
+  demoHoldDurationMinutes: { value: 5, description: 'Hạn giữ khi bật chế độ demo (phút)' },
   demoLoanDurationMinutes: { value: 10, description: 'Hạn mượn khi bật chế độ demo (phút)' },
   maxActiveHoldsAndLoans: { value: 3, description: 'Tối đa yêu cầu Được giữ + lượt Đang mượn mỗi SV (BR-08)' },
   maxWaitingRequests: { value: 5, description: 'Tối đa yêu cầu Đang chờ mỗi SV (BR-08)' },

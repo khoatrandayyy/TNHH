@@ -39,6 +39,7 @@ describe('HoldExpiryService (unit)', () => {
         .mockResolvedValueOnce([{ id: 'req-b', user_id: 'user-b' }]),
       title: { findUnique: jest.fn().mockResolvedValue({ name: 'Giải tích 1' }) },
       borrowRequest: {
+        findUnique: jest.fn().mockResolvedValue(null),
         update: jest
           .fn()
           .mockResolvedValueOnce({ id: 'req-a' })
@@ -66,7 +67,7 @@ describe('HoldExpiryService (unit)', () => {
     expect(count).toBe(1);
     expect(tx.borrowRequest.update).toHaveBeenNthCalledWith(1, {
       where: { id: 'req-a' },
-      data: { status: 'QuaHanNhan', closedAt: now, activeKey: null },
+      data: { status: 'QuaHanNhan', closedAt: now, activeKey: null, pickupCode: null },
     });
     expect(tx.user.update).toHaveBeenCalledWith({
       where: { id: 'user-a' },
@@ -81,7 +82,7 @@ describe('HoldExpiryService (unit)', () => {
       expect.objectContaining({
         userId: 'user-b',
         type: NotificationType.HOLD_READY,
-        payload: { requestId: 'req-b', holdExpiresAt: nextExpiry.toISOString() },
+        payload: { requestId: 'req-b', holdExpiresAt: nextExpiry.toISOString(), pickupCode: expect.stringMatching(/^\d{4}$/) },
       }),
     ]);
   });

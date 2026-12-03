@@ -1,12 +1,13 @@
 import type { Prisma } from '@prisma/client';
 import { writeAudit } from '../audit/audit';
+import { newPickupCode } from './pickup-code';
 
 /** Trạng thái của bản khi không còn ai chờ. */
 export type IdleCopyStatus = 'ChoVeKe' | 'SanSang';
 
 /** Kết quả trả bản về luồng giữ: đã chuyển cho người đầu hàng, hoặc không ai chờ. */
 export type ReleaseResult =
-  | { kind: 'held'; requestId: string; userId: string; titleName: string; holdExpiresAt: Date }
+  | { kind: 'held'; requestId: string; userId: string; titleName: string; holdExpiresAt: Date; pickupCode: string }
   | { kind: 'shelf'; status: IdleCopyStatus };
 
 export interface ReleaseOptions {
@@ -60,9 +61,10 @@ export async function releaseCopy(tx: Prisma.TransactionClient, copyId: string, 
   }
 
   const holdExpiresAt = new Date(now.getTime() + opts.holdDurationMinutes * 60_000);
+  const pickupCode = await newPickupCode(tx);
   const held = await tx.borrowRequest.update({
     where: { id: next.id },
-    data: { status: 'DuocGiu', copyId, holdStartedAt: now, holdExpiresAt },
+    data: { status: 'DuocGiu', copyId, holdStartedAt: now, holdExpiresAt, pickupCode },
     select: { title: { select: { name: true } } },
   });
   await tx.copy.update({ where: { id: copyId }, data: { status: 'DangGiu', version: { increment: 1 } } });
@@ -87,5 +89,5 @@ export async function releaseCopy(tx: Prisma.TransactionClient, copyId: string, 
       metadata: { requestId: next.id, reason: opts.reason },
     },
   );
-  return { kind: 'held', requestId: next.id, userId: next.user_id, titleName: held.title.name, holdExpiresAt };
+  return { kind: 'held', requestId: next.id, userId: next.user_id, titleName: held.title.name, holdExpiresAt, pickupCode };
 }

@@ -94,7 +94,7 @@ describe('NV-01 – Cần giữ bản & giữ bản (CSDL thật)', () => {
     const ra = (await requests.create(a, gt.id)).request;
     await holds.assign(nv, ra.id, 'GT-001');
     const req = await prisma.borrowRequest.findUniqueOrThrow({ where: { id: ra.id } });
-    expect(req.holdExpiresAt!.getTime() - req.holdStartedAt!.getTime()).toBe(2 * 60e3);
+    expect(req.holdExpiresAt!.getTime() - req.holdStartedAt!.getTime()).toBe(5 * 60e3);
   });
 
   it('refuses someone further back in line while an earlier request still waits (BR-02)', async () => {

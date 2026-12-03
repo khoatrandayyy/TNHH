@@ -55,6 +55,8 @@ export interface MyRequest {
   /** Khi Được giữ / Đã nhận. */
   copyBarcode: string | null;
   holdExpiresAt: string | null;
+  /** Mã nhận sách 4 số; chỉ khi Được giữ (NV-02). */
+  pickupCode: string | null;
   closedAt: string | null;
 }
 
