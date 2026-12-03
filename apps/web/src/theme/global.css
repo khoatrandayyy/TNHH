@@ -13,19 +13,14 @@
 html,
 body {
   margin: 0;
-  background: #fff;
-  color: #112a46;
+  background: #f4fcfb;
+  color: #243c4c;
   -webkit-font-smoothing: antialiased;
 }
 
 /* Số thẳng cột cho mã, giờ, vị trí hàng chờ. */
 .num {
   font-variant-numeric: tabular-nums;
-}
-
-/* Nút chính: viền đậm hơn để hình nút đạt 3:1 trên nền trắng (WCAG 1.4.11). */
-.ant-btn-variant-solid.ant-btn-color-primary:not(:disabled) {
-  border-color: #b7791f;
 }
 
 /* Nhấn: co nhẹ – phản hồi tức thì, không trang trí. */
@@ -35,11 +30,11 @@ body {
 
 /* Vòng focus luôn thấy, không hiệu ứng. */
 :focus-visible {
-  outline: 2px solid #112a46;
+  outline: 3px solid #2e6f96;
   outline-offset: 2px;
 }
 .on-navy :focus-visible {
-  outline-color: #f5a524;
+  outline-color: #7fb8d9;
 }
 
 /* Mục đang chọn ở thanh bên NV: chữ lớn hơn một chút, đậm. */
@@ -65,7 +60,7 @@ body {
   z-index: 100;
   padding: 8px 16px;
   border-radius: 999px;
-  background: #112a46;
+  background: #243c4c;
   color: #fff;
   font-weight: 600;
 }
