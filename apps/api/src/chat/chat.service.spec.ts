@@ -98,7 +98,7 @@ describe('ChatService (TM-04)', () => {
     expect(used()).toBe(0);
   });
 
-  it('gives up after 10 seconds when the AI hangs (NFR-08)', async () => {
+  it('gives up inside the 9 second reply budget when the AI hangs (NFR-08)', async () => {
     jest.useFakeTimers();
     try {
       let signal: AbortSignal | undefined;
@@ -110,7 +110,7 @@ describe('ChatService (TM-04)', () => {
       });
       const pending = service.ask(user, 'giải tích');
       const assertion = expect(pending).rejects.toMatchObject({ status: 503 });
-      await jest.advanceTimersByTimeAsync(10_000);
+      await jest.advanceTimersByTimeAsync(9_000);
       await assertion;
       expect(signal?.aborted).toBe(true);
     } finally {

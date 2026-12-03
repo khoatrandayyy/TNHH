@@ -15,11 +15,16 @@ import { AppException } from '../common/app.exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { SystemConfigService } from '../system-config/system-config.service';
 import { detectIntent, questionTerms, redactPii } from './chat-text';
-import { LLM_TIMEOUT_MS } from './gemini-llm.provider';
 import { LLM_PROVIDER, type LlmMaterial, type LlmProvider } from './llm.provider';
 
 /** Số học liệu tối đa gửi cho AI (BR-17: 5–10). */
 export const MAX_CONTEXT_MATERIALS = 8;
+
+/**
+ * NFR-08 tính theo thời gian SV phải chờ: cả câu hỏi (đọc CSDL + gọi AI) có 9 giây,
+ * chừa khoảng 1 giây cho xác thực, hoàn lượt và đường mạng.
+ */
+export const REPLY_BUDGET_MS = 9_000;
 
 interface MaterialRow {
   id: string;
@@ -65,6 +70,7 @@ export class ChatService {
       throw new AppException(HttpStatus.BAD_REQUEST, ErrorCode.BAD_REQUEST, `Câu hỏi tối đa ${CHAT_MAX_MESSAGE_LENGTH} ký tự`);
     }
 
+    const deadline = Date.now() + REPLY_BUDGET_MS;
     const day = vnDay();
     const remainingToday = await this.consume(user.id, day);
     const found = await this.searchMaterials(questionTerms(message));
@@ -73,11 +79,11 @@ export class ChatService {
     const materials: LlmMaterial[] = found.map((m) => ({ code: m.code, name: m.name, author: m.author, courses: m.courses ?? [] }));
     let answer: string;
     try {
-      answer = await this.askWithTimeout(redactPii(message, user), {
-        intent: detectIntent(message),
-        materials,
-        outOfScopeAnswer: CHAT_OUT_OF_SCOPE_ANSWER,
-      });
+      answer = await this.askWithTimeout(
+        redactPii(message, user),
+        { intent: detectIntent(message), materials, outOfScopeAnswer: CHAT_OUT_OF_SCOPE_ANSWER },
+        Math.max(0, deadline - Date.now()),
+      );
     } catch (err) {
       this.logger.warn(`AI lỗi: ${err instanceof Error ? err.message : String(err)}`);
       await this.refund(user.id, day);
@@ -140,14 +146,14 @@ export class ChatService {
       LIMIT ${Prisma.raw(String(MAX_CONTEXT_MATERIALS))}`;
   }
 
-  private askWithTimeout(prompt: string, context: Parameters<LlmProvider['ask']>[1]): Promise<string> {
+  private askWithTimeout(prompt: string, context: Parameters<LlmProvider['ask']>[1], timeoutMs: number): Promise<string> {
     const controller = new AbortController();
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         controller.abort();
-        reject(new Error(`AI quá ${LLM_TIMEOUT_MS / 1000} giây`));
-      }, LLM_TIMEOUT_MS);
+        reject(new Error(`AI không kịp trả lời trong ${Math.round(timeoutMs / 1000)} giây`));
+      }, timeoutMs);
     });
     return Promise.race([this.llm.ask(prompt, context, controller.signal), timeout]).finally(() => clearTimeout(timer));
   }
