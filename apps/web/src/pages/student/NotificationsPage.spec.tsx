@@ -5,6 +5,10 @@ import type { NotificationItem } from '@dt06/shared';
 import { NotificationsContext, type NotificationsContextValue } from '../../notifications/notifications-context';
 import { NotificationsPage } from './NotificationsPage';
 
+const get = vi.fn();
+vi.mock('../../lib/api', () => ({ api: { get: (...args: unknown[]) => get(...args) } }));
+const overview = (requests: unknown[]) => ({ data: { requests, loans: [], quota: { activeHoldsAndLoans: 0, maxActiveHoldsAndLoans: 3, waiting: 0, maxWaitingRequests: 5 }, pickupLocation: 'Quầy' } });
+
 const sampleItems: NotificationItem[] = [
   {
     id: 'n-1',
@@ -57,6 +61,25 @@ function renderWithCtx(overrides: Partial<NotificationsContextValue> = {}) {
 }
 
 describe('NotificationsPage (SV-04)', () => {
+  beforeEach(() => get.mockReset().mockResolvedValue(overview([])));
+
+  it('shows the barcode only for a pickup code that is still valid', async () => {
+    get.mockResolvedValue(overview([{ id: 'r-live', status: 'DuocGiu', pickupCode: '4827' }]));
+    const hold = (id: string, requestId: string, code: string): NotificationItem => ({
+      id,
+      type: 'HOLD_READY',
+      title: `Đã có bản giữ (${code})`,
+      body: `Mã nhận sách: ${code}.`,
+      payload: { requestId, pickupCode: code },
+      readAt: null,
+      emailStatus: 'SENT',
+      createdAt: '2026-12-03T02:30:00.000Z',
+    });
+    renderWithCtx({ items: [hold('n-live', 'r-live', '4827'), hold('n-old', 'r-old', '1111')] });
+    expect(await screen.findByLabelText('Mã nhận sách 4827')).toBeInTheDocument();
+    expect(screen.getByText('Mã 1111 đã hết hiệu lực')).toBeInTheDocument();
+  });
+
   it('renders unread and read notifications and marks all read on click', async () => {
     const { ctx } = renderWithCtx();
     expect(screen.getByText('Đã có bản giữ cho “Giải tích 1”')).toBeInTheDocument();
