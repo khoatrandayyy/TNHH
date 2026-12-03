@@ -341,3 +341,33 @@ export interface ReturnResult { loanId; copyBarcode; title; student; returnedAt;
 - [x] **Step 4:** test e2e bổ sung trong `test/loans.e2e-spec.ts`.
 - [x] **Step 5: Web** – `pages/staff/ReturnsPage.tsx` (`/staff/returns`): quét → xem trước (BR-11) → "Ghi nhận trả"; Enter lần hai trên cùng mã = ghi nhận; kết quả hiện to "Đặt lên kệ giữ cho [SV]" hoặc "Đưa về kệ sách"; nút "Ghi nhận cuốn tiếp theo".
 - [x] **Step 6:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
+
+---
+
+### Task 9: NV-04 – Đối chiếu & cất về kệ (issue #9)
+
+Nhánh `feature/nv-04-reconcile`, tạo từ `feature/nv-03-return` (#9 phụ thuộc #11).
+
+**Produces:**
+```ts
+// @dt06/shared
+export interface ReshelveItem { copyId; barcode; title; lastEnded: { requestId; status; student; closedAt } | null }
+export interface EndedHoldItem { requestId; status; student; title; copyBarcode; closedAt;
+  outcome: { kind: 'held'; student } | { kind: 'shelf' } | { kind: 'unknown' } }
+export interface OverdueLoanItem { loanId; copyBarcode; title; student; dueAt; overdueDays }
+export interface ReconciliationReport { from; to; reshelve: ReshelveItem[]; endedHolds: EndedHoldItem[]; overdueLoans: OverdueLoanItem[] }
+export interface ShelveResult { copyId; barcode; status }
+// ErrorCode: COPY_NOT_FOUND (404), SHELVE_NOT_PENDING (409)
+// apps/api/src/history: HistoryService.reconciliation(from, to), HistoryService.shelve(staff, copyId)
+// API (NV): GET /history/reconciliation?from=&to= (mặc định 24 giờ gần nhất) ; POST /history/copies/:id/shelve
+```
+
+- [x] **Step 1: Test CSDL hỏng** – `test/db/history-reconcile.db-spec.ts` (mô phỏng HT-01 bằng `releaseCopy` vì #8 chưa có): giữ hết hạn, không ai chờ → bản ở "Chờ về kệ" kèm lý do; hủy giữ khi còn người chờ → "Đã chuyển cho [SV]"; một bản qua nhiều lượt giữ, mỗi lượt đúng kết quả; lọc lượt giữ theo khoảng thời gian nhưng việc tồn (chờ về kệ, quá hạn trả) luôn hiện; hủy khi mới Đang chờ không hiện; lượt mượn quá hạn kèm số ngày; "Đã cất về kệ" → `SanSang` + `COPY_SHELVED` audit; bản không `ChoVeKe` → 409; bấm hai lần cùng lúc → cất một lần.
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** `HistoryService` – "Hệ thống đã làm" lấy từ `audit_logs`: dòng giao bản cho yêu cầu (metadata `requestId`), rồi dòng nhả bản kế tiếp trên cùng bản sao (`COPY_HOLD_REASSIGNED` → người nhận, `COPY_TO_RESHELVE` → chờ về kệ). `shelve()` khóa `copies` (`SELECT … FOR UPDATE`) trong giao dịch.
+- [x] **Step 4:** test e2e `test/history.e2e-spec.ts` (401, SV → 403, khoảng thời gian sai → 400, id sai → 404).
+- [x] **Step 5: Web** – `pages/staff/ReconcilePage.tsx` (`/staff/reconcile`): ô khoảng thời gian (mặc định 24 giờ), 3 tab "Chờ về kệ / Giữ đã kết thúc / Quá hạn trả", mỗi dòng chờ về kệ có nút phụ "Đã cất về kệ".
+- [x] **Step 6:** `vite.config.ts` đặt `testTimeout: 20_000` – khi có thêm các file test màn NV, test có sẵn `StudentSearchPage` quá 5 giây mặc định lúc chạy song song.
+- [x] **Step 7:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
+
+**Ngoài phạm vi:** nút "Hoàn tác 5 giây" trong wireframe – SRS không có chuyển trạng thái `SanSang → ChoVeKe` nên chưa làm.
