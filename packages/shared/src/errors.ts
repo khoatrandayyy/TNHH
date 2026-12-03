@@ -15,6 +15,8 @@ export const ErrorCode = {
   REQUEST_LIMIT_WAITING: 'REQUEST_LIMIT_WAITING',
   REQUEST_NOT_FOUND: 'REQUEST_NOT_FOUND',
   REQUEST_NOT_CANCELLABLE: 'REQUEST_NOT_CANCELLABLE',
+  // Thông báo (SV-04)
+  NOTIFICATION_NOT_FOUND: 'NOTIFICATION_NOT_FOUND',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 
