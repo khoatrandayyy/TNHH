@@ -316,3 +316,28 @@ export interface HandoverResult { loanId; requestId; copyBarcode; dueAt; student
 - [x] **Step 4:** test e2e `test/loans.e2e-spec.ts` (401, SV → 403, đầu vào sai → 400).
 - [x] **Step 5: Web** – `pages/staff/HandoverPage.tsx` (`/staff/handover`): một ô nhận mã SV hoặc mã bản sao, bảng bản đang giữ (dòng quá hạn bị khóa, ghi "Không bàn giao được (BR-10)"), "Hạn trả sẽ là …", nút "Bàn giao N cuốn"; xong thì xóa ô và focus lại.
 - [x] **Step 6:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
+
+---
+
+### Task 11: NV-03 – Ghi nhận trả & tự giữ cho người kế tiếp (issue #11)
+
+Nhánh `feature/nv-03-return`, tạo từ `feature/nv-02-handover` (#11 phụ thuộc #10).
+
+**Produces:**
+```ts
+// @dt06/shared
+export interface ReturnPreview { loanId; copyBarcode; title; student; borrowedAt; dueAt; overdue: boolean; overdueDays: number }
+export interface ReturnResult { loanId; copyBarcode; title; student; returnedAt; isOverdue; overdueDays;
+  next: { kind: 'held'; requestId; student; holdExpiresAt } | { kind: 'shelf' } }
+// ErrorCode: RETURN_COPY_NOT_FOUND (404), RETURN_NOT_ON_LOAN (409)
+// apps/api/src/holds/release-copy.ts: thêm tùy chọn idleStatus ('ChoVeKe' mặc định | 'SanSang'); kết quả shelf kèm status
+// apps/api/src/loans: LoansService.returnLookup(barcode), LoansService.returnCopy(staff, barcode)
+// API (NV): GET /loans/return-lookup?barcode= → ReturnPreview ; POST /loans/return { barcode } → ReturnResult
+```
+
+- [x] **Step 1: Test CSDL hỏng** – `test/db/loans-return.db-spec.ts`: xem trước người mượn / hạn trả / số ngày trễ; bản không `DangMuon` → 409 (thông điệp nêu trạng thái hiện tại), mã lạ → 404; B, C đang chờ → trả bản của A: lượt mượn `DaTra`, bản `DangGiu` cho B, B nhận `HOLD_READY`, C lên vị trí 1; không ai chờ → bản `SanSang`; trả trễ → `is_overdue`; người đầu hàng đã chạm hạn mức BR-08 vẫn được giữ; quét trả hai lần cùng lúc → chỉ trả một lần.
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** `returnCopy()` trong `prisma.$transaction`: khóa `copies` rồi `loans` (`SELECT … FOR UPDATE`), lượt mượn → `DaTra` + `LOAN_RETURNED` audit, rồi `releaseCopy(…, { idleStatus: 'SanSang', reason: 'LOAN_RETURNED' })`; gửi `HOLD_READY` qua `RequestsService.notifyHeld` sau commit.
+- [x] **Step 4:** test e2e bổ sung trong `test/loans.e2e-spec.ts`.
+- [x] **Step 5: Web** – `pages/staff/ReturnsPage.tsx` (`/staff/returns`): quét → xem trước (BR-11) → "Ghi nhận trả"; Enter lần hai trên cùng mã = ghi nhận; kết quả hiện to "Đặt lên kệ giữ cho [SV]" hoặc "Đưa về kệ sách"; nút "Ghi nhận cuốn tiếp theo".
+- [x] **Step 6:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.

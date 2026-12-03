@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
-import { ErrorCode, UserRole, type HandoverLookup, type HandoverResult } from '@dt06/shared';
+import { ErrorCode, UserRole, type HandoverLookup, type HandoverResult, type ReturnPreview, type ReturnResult } from '@dt06/shared';
 import { CurrentUser, Roles } from '../auth/auth.decorators';
 import type { AuthUser } from '../auth/auth.types';
 import { AppException } from '../common/app.exception';
@@ -29,5 +29,21 @@ export class LoansController {
     if (typeof studentId !== 'string' || !UUID.test(studentId)) throw bad('Thiếu hoặc sai mã sinh viên');
     if (typeof barcode !== 'string' || barcode.trim() === '') throw bad('Thiếu mã bản sao');
     return this.loans.handover(user, { requestId, studentId, barcode });
+  }
+
+  /** NV-03: xem trước lượt mượn của một bản sao (BR-11). */
+  @Get('return-lookup')
+  returnLookup(@Query('barcode') barcode: unknown): Promise<ReturnPreview> {
+    if (typeof barcode !== 'string' || barcode.trim() === '') throw bad('Quét hoặc gõ mã bản sao');
+    return this.loans.returnLookup(barcode);
+  }
+
+  /** NV-03: ghi nhận trả theo mã bản sao. Body: { barcode }. */
+  @Post('return')
+  @HttpCode(HttpStatus.OK)
+  returnCopy(@CurrentUser() user: AuthUser, @Body() body: unknown): Promise<ReturnResult> {
+    const barcode = (body as { barcode?: unknown } | null)?.barcode;
+    if (typeof barcode !== 'string' || barcode.trim() === '') throw bad('Quét hoặc gõ mã bản sao');
+    return this.loans.returnCopy(user, barcode);
   }
 }
