@@ -113,7 +113,7 @@ export class RecommendationsService {
       this.config.reviewScoreThreshold(),
       this.prisma.course.findMany({ select: { id: true, code: true, name: true }, orderBy: { code: 'asc' } }),
       this.prisma.coursePrerequisite.findMany({ select: { courseId: true, prerequisiteId: true } }),
-      this.prisma.studentCourseProgress.findMany({ where: { userId }, select: { courseId: true, status: true, score: true } }),
+      this.prisma.studentCourseProgress.findMany({ where: { userId }, select: { courseId: true, status: true, score: true, term: true } }),
       this.prisma.courseMaterial.findMany({
         select: { courseId: true, kind: true, title: { select: { id: true, code: true, name: true, author: true, softCopyUrl: true } } },
       }) as Promise<Material[]>,
@@ -130,7 +130,7 @@ export class RecommendationsService {
       if (p?.status === 'DaHoc') state = weak ? 'ChuaDat' : 'Dat';
       else if (p?.status === 'DangHoc') state = 'DangHoc';
       else if (p?.status === 'KyToi') state = 'KyToi';
-      return { ...c, state, score, isReview: weak && prereqOfUpcoming.has(c.id) };
+      return { ...c, state, score, isReview: weak && prereqOfUpcoming.has(c.id), term: p?.term ?? null };
     });
 
     const counts = await this.copyCounts([...new Set(materials.map((m) => m.title.id))]);

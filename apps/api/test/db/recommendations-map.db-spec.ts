@@ -78,6 +78,14 @@ describe('TM-03 / BR-16 – bản đồ kiến thức (CSDL thật)', () => {
     expect(n.AI302.state).toBe('ChuaHoc');
   });
 
+  it('gives each course its term in the student plan, null when not in the plan (column layout)', async () => {
+    const { sv } = await scenario();
+    const n = byCode(await service.knowledgeMap(sv.id));
+    expect(n.MA101.term).toBe('2025-1');
+    expect(n.MA102.term).toBe('2026-2');
+    expect(n.AI302.term).toBe('2027-1');
+  });
+
   it('returns directed prerequisite edges between course ids', async () => {
     const { sv, ids } = await scenario();
     const map = await service.knowledgeMap(sv.id);
@@ -106,7 +114,7 @@ describe('TM-03 / BR-16 – bản đồ kiến thức (CSDL thật)', () => {
     const newcomer = await createStudent(prisma, 'Mới');
     const map = await service.knowledgeMap(newcomer.id);
     expect(map.hasProgress).toBe(false);
-    expect(map.nodes.every((n) => n.state === 'ChuaHoc' && n.score === null && !n.isReview)).toBe(true);
+    expect(map.nodes.every((n) => n.state === 'ChuaHoc' && n.score === null && !n.isReview && n.term === null)).toBe(true);
   });
 
   it('builds the map for ~60 courses and ~200 materials quickly', async () => {
