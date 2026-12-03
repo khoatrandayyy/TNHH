@@ -3,6 +3,7 @@ export const NotificationType = {
   HOLD_EXPIRED: 'HOLD_EXPIRED',
   HOLD_REMINDER: 'HOLD_REMINDER',
   LOAN_DUE_REMINDER: 'LOAN_DUE_REMINDER',
+  LOAN_OVERDUE_REMINDER: 'LOAN_OVERDUE_REMINDER',
   GENERAL: 'GENERAL',
 } as const;
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];

@@ -92,4 +92,38 @@ describe('ReconcilePage (NV-04)', () => {
     expect(await screen.findByText('Không có bản nào chờ về kệ')).toBeInTheDocument();
     expect(screen.queryByText(/Hoàn tác/)).toBeNull();
   });
+
+  const overdue = {
+    loanId: 'loan-1',
+    copyBarcode: 'GT1-001',
+    title: title('GT1', 'Giải tích 1'),
+    student: b,
+    dueAt: '2026-11-30T08:00:00.000Z',
+    overdueDays: 2,
+    lastRemindedAt: null,
+  };
+
+  it('"Nhắc trả" reminds the borrower of an overdue loan and shows when (BR-20)', async () => {
+    get
+      .mockResolvedValueOnce({ data: { ...report, overdueLoans: [overdue] } })
+      .mockResolvedValueOnce({ data: { ...report, overdueLoans: [{ ...overdue, lastRemindedAt: '2026-12-02T03:00:00.000Z' }] } });
+    post.mockResolvedValue({ data: { loanId: 'loan-1', remindedAt: '2026-12-02T03:00:00.000Z' } });
+    renderPage();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Quá hạn trả (1)' }));
+    expect(await screen.findByText('Chưa nhắc')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Nhắc trả GT1-001' }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/history/loans/loan-1/remind'));
+    expect(await screen.findByText('Đã nhắc Phạm Văn B trả GT1-001')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Chưa nhắc')).toBeNull());
+  });
+
+  it('says why a reminder was refused (already reminded today)', async () => {
+    get.mockResolvedValue({ data: { ...report, overdueLoans: [overdue] } });
+    post.mockRejectedValue({ message: 'Hôm nay đã nhắc trả bản GT1-001 rồi. Mai nhắc lại được.' });
+    renderPage();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Quá hạn trả (1)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhắc trả GT1-001' }));
+    expect(await screen.findByText('Không nhắc được GT1-001')).toBeInTheDocument();
+    expect(screen.getByText('Hôm nay đã nhắc trả bản GT1-001 rồi. Mai nhắc lại được.')).toBeInTheDocument();
+  });
 });

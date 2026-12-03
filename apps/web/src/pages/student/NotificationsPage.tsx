@@ -21,6 +21,7 @@ const TYPE_ICON: Record<string, ReactNode> = {
   HOLD_REMINDER: <WarningOutlined style={{ color: status.warning.fg }} />,
   LOAN_DUE_REMINDER: <WarningOutlined style={{ color: status.warning.fg }} />,
   HOLD_EXPIRED: <ExclamationCircleOutlined style={{ color: status.error.fg }} />,
+  LOAN_OVERDUE_REMINDER: <ExclamationCircleOutlined style={{ color: status.error.fg }} />,
 };
 
 /** SV-04 & SV-06: trang danh sách thông báo (chưa đọc có chấm + nền nhạt + chữ đậm). */

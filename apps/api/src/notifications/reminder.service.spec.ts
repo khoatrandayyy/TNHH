@@ -9,12 +9,13 @@ describe('ReminderService (unit)', () => {
   const holdExp = new Date('2026-12-03T10:00:00Z'); // còn 2h (< 4h)
   const loanDue = new Date('2026-12-04T02:00:00Z'); // còn 18h (< 24h)
 
-  function makeConfig(holdBefore = 240, loanBefore = 1440): SystemConfigService {
+  function makeConfig(holdBefore = 240, loanBefore = 1440, overdueEvery = 0): SystemConfigService {
     return {
       getAll: jest.fn().mockResolvedValue({}),
       holdReminderBeforeMinutes: jest.fn().mockResolvedValue(holdBefore),
       loanReminderBeforeMinutes: jest.fn().mockResolvedValue(loanBefore),
       pickupLocation: jest.fn().mockResolvedValue('Quầy 1'),
+      overdueReminderIntervalMinutes: jest.fn().mockResolvedValue(overdueEvery),
     } as unknown as SystemConfigService;
   }
 
@@ -64,7 +65,7 @@ describe('ReminderService (unit)', () => {
     });
 
     const first = await service.processDueReminders(now);
-    expect(first).toEqual({ holdReminders: 1, loanReminders: 1 });
+    expect(first).toEqual({ holdReminders: 1, loanReminders: 1, overdueReminders: 0 });
     expect(sent).toEqual([
       expect.objectContaining({ userId: 'sv-1', type: NotificationType.HOLD_REMINDER }),
       expect.objectContaining({ userId: 'sv-2', type: NotificationType.LOAN_DUE_REMINDER }),
@@ -72,7 +73,7 @@ describe('ReminderService (unit)', () => {
 
     // Lần quét thứ hai với cùng mốc: bỏ qua hoàn toàn nhờ P2002.
     const second = await service.processDueReminders(now);
-    expect(second).toEqual({ holdReminders: 0, loanReminders: 0 });
+    expect(second).toEqual({ holdReminders: 0, loanReminders: 0, overdueReminders: 0 });
     expect(sent).toHaveLength(2);
   });
 
@@ -104,7 +105,7 @@ describe('ReminderService (unit)', () => {
     });
 
     const res = await service.processDueReminders(now);
-    expect(res).toEqual({ holdReminders: 0, loanReminders: 0 });
+    expect(res).toEqual({ holdReminders: 0, loanReminders: 0, overdueReminders: 0 });
     expect(deleteMany).toHaveBeenCalledWith({
       where: { kind: 'HOLD_EXPIRY', targetId: 'req-1', milestone: holdExp.toISOString() },
     });

@@ -45,7 +45,9 @@ export class RequestsService {
    * để hai lần bấm đồng thời không cùng lọt qua hạn mức.
    */
   async create(user: AuthUser, titleId: string): Promise<CreateRequestResult> {
-    const limits = await this.config.requestLimits();
+    const config = await this.config.getAll();
+    const limits = await this.config.requestLimits(config);
+    const lateBlock = await this.config.lateReturnBlock(config);
 
     const created = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id}::uuid FOR UPDATE`;
@@ -71,6 +73,8 @@ export class RequestsService {
           `Bạn đang mượn “${title.name}”, không gửi thêm yêu cầu cho đầu sách này được`,
         );
       }
+
+      await this.assertNotBlocked(tx, user.id, lateBlock);
 
       const quota = await this.quotaWith(tx, user.id, limits);
       if (quota.activeHoldsAndLoans >= quota.maxActiveHoldsAndLoans) {
@@ -206,6 +210,41 @@ export class RequestsService {
     } catch (err) {
       this.logger.error(`HOLD_READY notify failed for request ${result.requestId}`, err as Error);
     }
+  }
+
+  /**
+   * BR-21: chặn gửi yêu cầu mới khi (a) SV còn lượt Đang mượn đã quá hạn trả, hoặc (b) SV đã trả trễ
+   * từ `threshold` lần trở lên và lần trả trễ gần nhất chưa quá `blockMinutes`. Chỉ kiểm lúc gửi
+   * (như BR-08) nên việc HT tự giữ bản cho người đầu hàng (BR-03) không bị ảnh hưởng.
+   */
+  private async assertNotBlocked(db: Db, userId: string, rule: { threshold: number; blockMinutes: number }, now = new Date()): Promise<void> {
+    const overdue = await db.loan.findFirst({
+      where: { userId, status: 'DangMuon', dueAt: { lt: now } },
+      orderBy: { dueAt: 'asc' },
+      select: { copy: { select: { barcode: true, title: { select: { name: true } } } } },
+    });
+    if (overdue) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        ErrorCode.REQUEST_BLOCKED_OVERDUE,
+        `Bạn đang có “${overdue.copy.title.name}” (bản ${overdue.copy.barcode}) quá hạn trả. Trả sách rồi gửi yêu cầu mới.`,
+      );
+    }
+
+    if (rule.threshold <= 0 || rule.blockMinutes <= 0) return;
+    const lateWhere = { userId, status: 'DaTra', isOverdue: true } satisfies Prisma.LoanWhereInput;
+    const lateCount = await db.loan.count({ where: lateWhere });
+    if (lateCount < rule.threshold) return;
+    const latest = await db.loan.findFirst({ where: lateWhere, orderBy: { returnedAt: 'desc' }, select: { returnedAt: true } });
+    if (!latest?.returnedAt) return;
+    const until = new Date(latest.returnedAt.getTime() + rule.blockMinutes * 60_000);
+    if (until.getTime() <= now.getTime()) return;
+    const untilText = until.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      ErrorCode.REQUEST_BLOCKED_LATE_RETURNS,
+      `Bạn đã trả trễ ${lateCount} lần nên tạm không gửi được yêu cầu mới đến ${untilText}.`,
+    );
   }
 
   /** Hạn mức BR-08 hiện tại của SV. */

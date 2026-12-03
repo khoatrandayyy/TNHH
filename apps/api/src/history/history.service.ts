@@ -12,6 +12,7 @@ import type { AuthUser } from '../auth/auth.types';
 import { writeAudit } from '../audit/audit';
 import { AppException } from '../common/app.exception';
 import { overdueDays } from '../loans/loans.service';
+import { MANUAL_PREFIX, OVERDUE_PREFIX } from '../notifications/reminder.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TX_OPTIONS } from '../requests/requests.service';
 
@@ -62,6 +63,7 @@ export class HistoryService {
       }),
     ]);
 
+    const reminded = await this.lastOverdueReminders(overdue.map((l) => l.id));
     return {
       from: from.toISOString(),
       to: to.toISOString(),
@@ -74,8 +76,26 @@ export class HistoryService {
         student: l.user,
         dueAt: l.dueAt.toISOString(),
         overdueDays: overdueDays(l.dueAt, now),
+        lastRemindedAt: reminded.get(l.id)?.toISOString() ?? null,
       })),
     };
+  }
+
+  /** Lần nhắc sau hạn gần nhất (tự động hoặc NV bấm) của từng lượt mượn (BR-20). */
+  private async lastOverdueReminders(loanIds: string[]): Promise<Map<string, Date>> {
+    if (loanIds.length === 0) return new Map();
+    const logs = await this.prisma.reminderLog.groupBy({
+      by: ['targetId'],
+      where: {
+        kind: 'LOAN_DUE',
+        targetId: { in: loanIds },
+        OR: [{ milestone: { startsWith: OVERDUE_PREFIX } }, { milestone: { startsWith: MANUAL_PREFIX } }],
+      },
+      _max: { sentAt: true },
+    });
+    const result = new Map<string, Date>();
+    for (const l of logs) if (l._max.sentAt) result.set(l.targetId, l._max.sentAt);
+    return result;
   }
 
   /** NV-04: NV xác nhận đã cất bản về kệ – Chờ về kệ → Sẵn sàng, nguyên tử, ghi audit (BR-12). */
