@@ -14,6 +14,7 @@ export const CONFIG_KEYS = {
   demoHoldReminderBeforeMinutes: 'demoHoldReminderBeforeMinutes',
   demoLoanReminderBeforeMinutes: 'demoLoanReminderBeforeMinutes',
   pickupLocation: 'pickupLocation',
+  reviewScoreThreshold: 'reviewScoreThreshold',
 } as const;
 export type ConfigKey = (typeof CONFIG_KEYS)[keyof typeof CONFIG_KEYS];
 export type ConfigValue = string | number | boolean;
@@ -36,4 +37,5 @@ export const DEFAULT_SYSTEM_CONFIG: Record<ConfigKey, SystemConfigEntry> = {
   demoHoldReminderBeforeMinutes: { value: 1, description: 'Nhắc trước hạn giữ khi demo (phút)' },
   demoLoanReminderBeforeMinutes: { value: 2, description: 'Nhắc trước hạn trả khi demo (phút)' },
   pickupLocation: { value: 'Quầy mượn trả – Tầng 1, Thư viện', description: 'Nơi nhận sách ghi trong thông báo (SV-04)' },
+  reviewScoreThreshold: { value: 6.5, description: 'Môn tiên quyết điểm dưới ngưỡng này được gợi ý "Nên ôn" (BR-15, GĐ2)' },
 };

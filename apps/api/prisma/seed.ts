@@ -4,10 +4,12 @@
  * - system_configs mặc định (BR-05/08/13, NFR-06)
  * - "Giải tích 1" (1 bản – đúng kịch bản demo SRS §8) và "Giải tích 2" (3 bản)
  * - SEED_BENCHMARK=1: thêm 2.000 đầu sách × 5 bản = 10.000 bản sao (NFR-04)
+ * - GĐ2: môn học, lộ trình SV mẫu, liên kết môn – học liệu, link bản mềm (prisma/seed-gd2.ts)
  */
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createClient, type User as AuthUser } from '@supabase/supabase-js';
 import { DEFAULT_SYSTEM_CONFIG, formatCopyBarcode } from '@dt06/shared';
+import { seedSmartLibrary } from './seed-gd2';
 
 const prisma = new PrismaClient();
 
@@ -22,6 +24,7 @@ const ACCOUNTS: SeedAccount[] = [
   { email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001' },
   { email: 'sv.b@dt06.test', fullName: 'Trần Thị B', role: 'SV', studentCode: 'SV002' },
   { email: 'sv.c@dt06.test', fullName: 'Lê Văn C', role: 'SV', studentCode: 'SV003' },
+  { email: 'sv.d@dt06.test', fullName: 'Phạm Thị D', role: 'SV', studentCode: 'SV004' },
   { email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null },
 ];
 
@@ -154,6 +157,8 @@ async function main(): Promise<void> {
   await seedAccounts();
   await seedSystemConfig();
   await seedCatalog();
+  const gd2 = await seedSmartLibrary(prisma);
+  console.log(`  ✓ GĐ2: ${gd2.courses} môn, ${gd2.titles} đầu sách bổ sung, ${gd2.materials} liên kết môn – học liệu, lộ trình ${gd2.students} SV`);
   if (process.env.SEED_BENCHMARK === '1') await seedBenchmark();
   const [titles, copies] = await Promise.all([prisma.title.count(), prisma.copy.count()]);
   console.log(`Xong: ${titles} đầu sách, ${copies} bản sao.`);

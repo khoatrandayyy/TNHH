@@ -846,7 +846,7 @@ git pull origin dev
 pnpm lint && pnpm test && pnpm --filter @dt06/api test:db && pnpm build
 ```
 
-- [ ] **Step 2: Kiểm tác giả, push, merge, xóa nhánh**
+- [x] **Step 2: Kiểm tác giả, push, merge, xóa nhánh**
 
 ```bash
 git log -5 --format=full
@@ -858,7 +858,7 @@ git push origin dev
 git branch -d feature/pickup-code && git push origin --delete feature/pickup-code
 ```
 
-- [ ] **Step 3: Áp migration lên Supabase chính** (hỏi chủ dự án trước; báo nhóm vì DB dùng chung): `pnpm db:migrate` → `1 migration applied` (`20261203000000_pickup_code`). Lượt *Được giữ* đang có sẵn trước migration sẽ chưa có mã; NV vẫn tra được bằng mã SV / mã bản như cũ.
+- [x] **Step 3: Áp migration lên Supabase chính** (hỏi chủ dự án trước; báo nhóm vì DB dùng chung): `pnpm db:migrate` → `1 migration applied` (`20261203000000_pickup_code`). Lượt *Được giữ* đang có sẵn trước migration sẽ chưa có mã; NV vẫn tra được bằng mã SV / mã bản như cũ.
 
 - [ ] **Step 4: Báo đồng nghiệp** — Phần 0 sửa vào code NV-01..NV-03 (`holds`, `loans`, `HandoverPage`) của @ethan2204 / @khoatrandayyy: báo trước khi merge kèm link spec; tạo issue trên board nếu chủ dự án đồng ý.
 
@@ -880,7 +880,7 @@ git branch -d feature/pickup-code && git push origin --delete feature/pickup-cod
 **Interfaces:**
 - Produces: Prisma models `Course`, `CoursePrerequisite`, `StudentCourseProgress`, `CourseMaterial`, `ChatDailyUsage`; `Title.softCopyUrl: string | null`; `CONFIG_KEYS.reviewScoreThreshold`; `SystemConfigService.reviewScoreThreshold(config?): Promise<number>`; types `CourseProgressStatus`, `MaterialKind` trong `@dt06/shared`.
 
-- [ ] **Step 1: Tạo nhánh**
+- [x] **Step 1: Tạo nhánh**
 
 ```bash
 cd repo
@@ -888,7 +888,7 @@ git checkout dev && git pull origin dev
 git checkout -b feature/gd2-data
 ```
 
-- [ ] **Step 2: Viết test lược đồ (sẽ hỏng)** — `apps/api/test/db/smart-library-schema.db-spec.ts`
+- [x] **Step 2: Viết test lược đồ (sẽ hỏng)** — `apps/api/test/db/smart-library-schema.db-spec.ts`
 
 ```ts
 import type { PrismaService } from '../../src/prisma/prisma.service';
@@ -952,12 +952,12 @@ describe('GĐ2 – lược đồ dữ liệu nền (CSDL thật)', () => {
 });
 ```
 
-- [ ] **Step 3: Chạy test, xác nhận hỏng**
+- [x] **Step 3: Chạy test, xác nhận hỏng**
 
 Run: `pnpm --filter @dt06/api test:db -- smart-library-schema`
 Expected: FAIL, lỗi TypeScript `Property 'course' does not exist on type 'PrismaService'`.
 
-- [ ] **Step 4: Sửa `schema.prisma`**
+- [x] **Step 4: Sửa `schema.prisma`**
 
 Thêm hai enum sau `enum ReminderKind`:
 
@@ -1081,7 +1081,7 @@ model ChatDailyUsage {
 }
 ```
 
-- [ ] **Step 5: Sinh migration từ schema, thêm RLS**
+- [x] **Step 5: Sinh migration từ schema, thêm RLS**
 
 Bật CSDL test (dùng làm shadow DB; nó sẽ bị xóa trắng và `test:db` tự áp lại migration):
 
@@ -1124,7 +1124,7 @@ cd ../..
 
 Expected: `No difference detected.`, exit code 0.
 
-- [ ] **Step 6: `resetDb` xóa cả bảng GĐ2** — `apps/api/test/db/db-helpers.ts`
+- [x] **Step 6: `resetDb` xóa cả bảng GĐ2** — `apps/api/test/db/db-helpers.ts`
 
 ```ts
 export async function resetDb(prisma: PrismaService): Promise<void> {
@@ -1135,7 +1135,7 @@ export async function resetDb(prisma: PrismaService): Promise<void> {
 }
 ```
 
-- [ ] **Step 7: Khóa cấu hình và kiểu dùng chung**
+- [x] **Step 7: Khóa cấu hình và kiểu dùng chung**
 
 `packages/shared/src/config.ts`: thêm vào `CONFIG_KEYS` (sau `pickupLocation`):
 
@@ -1173,7 +1173,7 @@ export type MaterialKind = 'GiaoTrinhChinh' | 'ThamKhao';
   }
 ```
 
-- [ ] **Step 8: Chạy test mới và toàn bộ test**
+- [x] **Step 8: Chạy test mới và toàn bộ test**
 
 Run: `pnpm --filter @dt06/api test:db -- smart-library-schema`
 Expected: 4 passed.
@@ -1181,7 +1181,7 @@ Expected: 4 passed.
 Run: `pnpm lint && pnpm test && pnpm --filter @dt06/api test:db && pnpm build`
 Expected: tất cả xanh, số test GĐ1 không giảm.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add apps/api/prisma/schema.prisma apps/api/prisma/migrations/20261203000100_smart_library_gd2 \
@@ -1204,7 +1204,7 @@ git commit -m "feat(db): add smart library schema for courses, progress, materia
 - Consumes: models của Task 1; đầu sách `GT1`, `GT2` do `seedCatalog()` tạo trước.
 - Produces: `seedSmartLibrary(prisma: PrismaClient): Promise<SmartLibrarySeedSummary>`; SV mẫu `sv.d@dt06.test` / `SV004`.
 
-- [ ] **Step 1: Viết test seed (sẽ hỏng)** — `apps/api/test/db/seed-gd2.db-spec.ts`
+- [x] **Step 1: Viết test seed (sẽ hỏng)** — `apps/api/test/db/seed-gd2.db-spec.ts`
 
 ```ts
 import { randomUUID } from 'node:crypto';
@@ -1290,12 +1290,12 @@ describe('GĐ2 – seed dữ liệu nền (CSDL thật)', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận hỏng**
+- [x] **Step 2: Chạy test, xác nhận hỏng**
 
 Run: `pnpm --filter @dt06/api test:db -- seed-gd2`
 Expected: FAIL, `Cannot find module '../../prisma/seed-gd2'`.
 
-- [ ] **Step 3: Viết `apps/api/prisma/seed-gd2.ts`**
+- [x] **Step 3: Viết `apps/api/prisma/seed-gd2.ts`**
 
 ```ts
 /**
@@ -1476,12 +1476,12 @@ export async function seedSmartLibrary(prisma: PrismaClient): Promise<SmartLibra
 }
 ```
 
-- [ ] **Step 4: Chạy test seed**
+- [x] **Step 4: Chạy test seed**
 
 Run: `pnpm --filter @dt06/api test:db -- seed-gd2`
 Expected: 5 passed.
 
-- [ ] **Step 5: Nối vào `seed.ts`, thêm SV D**
+- [x] **Step 5: Nối vào `seed.ts`, thêm SV D**
 
 `apps/api/prisma/seed.ts`:
 
@@ -1508,12 +1508,12 @@ Sửa chú thích đầu file: thêm dòng ` * - GĐ2: môn học, lộ trình S
 
 `apps/api/package.json`: `"lint": "eslint src test prisma/seed.ts prisma/seed-gd2.ts"`.
 
-- [ ] **Step 6: Chạy toàn bộ**
+- [x] **Step 6: Chạy toàn bộ**
 
 Run: `pnpm lint && pnpm test && pnpm --filter @dt06/api test:db && pnpm build`
 Expected: xanh hết.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/prisma/seed-gd2.ts apps/api/prisma/seed.ts apps/api/tsconfig.json apps/api/package.json apps/api/test/db/seed-gd2.db-spec.ts
@@ -1524,7 +1524,7 @@ git commit -m "feat(db): seed courses, student progress, course materials and so
 
 ### Task 3: Hoàn tất #24 – merge vào `dev`, áp lên Supabase
 
-- [ ] **Step 1: Đồng bộ `dev`, chạy lại**
+- [x] **Step 1: Đồng bộ `dev`, chạy lại**
 
 ```bash
 git pull origin dev

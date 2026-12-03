@@ -7,7 +7,7 @@
     "build": "nest build",
     "dev": "nest start --watch",
     "start": "node dist/main.js",
-    "lint": "eslint src test prisma/seed.ts",
+    "lint": "eslint src test prisma/seed.ts prisma/seed-gd2.ts",
     "test": "jest --selectProjects unit e2e",
     "test:e2e": "jest --selectProjects e2e",
     "prisma:generate": "prisma generate",
