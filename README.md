@@ -5,7 +5,7 @@ Hệ thống web giúp **sinh viên** tìm học liệu, gửi yêu cầu mượ
 - Yêu cầu nghiệp vụ: [docs/srs.md](docs/srs.md)
 - Công nghệ đã chốt: [docs/cong-nghe.md](docs/cong-nghe.md)
 - Thiết kế & kế hoạch: [docs/superpowers/specs](docs/superpowers/specs) · [docs/superpowers/plans](docs/superpowers/plans)
-- Giao diện (wireframe, màu, bo góc, quy tắc): [docs/design/wireframes.html](docs/design/wireframes.html) – token ở `apps/web/src/theme`, khung trang chờ chức năng ở `apps/web/src/layouts/nav.tsx`
+- Giao diện – nguồn chuẩn: [docs/design/ui-ux-constraints.md](docs/design/ui-ux-constraints.md) (áp dụng cho mọi màn, kể cả GĐ2); token ở `apps/web/src/theme`; hướng dẫn cho người và công cụ AI: [AGENTS.md](AGENTS.md); wireframe cũ để tham khảo: [docs/design/wireframes.html](docs/design/wireframes.html)
 - Bảng công việc: [GitHub Project](https://github.com/users/khoatrandayyy/projects/6)
 
 ---

@@ -26,7 +26,7 @@ Thư viện hiện đại, sáng sủa, mời gọi. Nền xanh lạnh giữ tra
 | `textMuted` | `#2E6F96` | Tác giả, giờ, mô tả phụ (5,3:1) |
 | `textInverse` | `#F4FCFB` | Chữ trên navy |
 | `link` / `focus` | `#2E6F96` (hover `#1F5A80`) | Link, vòng focus |
-| `cta` | `#F2A541` (hover `#F4B860`) | Nút chính – **chữ navy `#243C4C`, không bao giờ chữ trắng** |
+| `cta` | `#F2A541` (hover `#F4B860`, nhấn `#E0901A`) | Nút chính – **chữ navy `#243C4C`, không bao giờ chữ trắng** |
 | `accentBlue` | `#5289AD` | Icon, viền nút ghost (1,5px) |
 | `accentSky` | `#7FB8D9` | Chip mục đang chọn ở thanh trên (chữ navy), logo, quầng trang trí |
 | `accentWarm` | `#E8833A` | **Chỉ trang trí**: gạch chân tiêu đề, viền trên thẻ khi hover, vạch hàng đang làm |
