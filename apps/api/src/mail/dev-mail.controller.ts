@@ -1,10 +1,10 @@
 import { Body, Controller, Post } from '@nestjs/common';
-import { APP_TIMEZONE } from '@dt06/shared';
-import { Public } from '../auth/auth.decorators';
+import { APP_TIMEZONE, UserRole } from '@dt06/shared';
+import { Roles } from '../auth/auth.decorators';
 import { MailService } from './mail.service';
 
-/** Chỉ dùng ở môi trường dev/demo để kiểm tra Mailpit (không đăng ký khi NODE_ENV=production). */
-@Public()
+/** Chỉ dùng ở môi trường dev/demo để kiểm tra Mailpit, và chỉ NV đã đăng nhập (không đăng ký khi NODE_ENV=production). */
+@Roles(UserRole.NV)
 @Controller('dev/mail')
 export class DevMailController {
   constructor(private readonly mail: MailService) {}

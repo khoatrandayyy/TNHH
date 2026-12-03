@@ -117,7 +117,7 @@ pnpm dev                     # 5. chạy API + web
 | http://localhost:3000/health | API health check |
 | http://localhost:8025 | Mailpit – xem mọi email hệ thống gửi |
 
-Thử gửi email: `Invoke-RestMethod -Method Post http://localhost:3000/dev/mail/test` rồi mở Mailpit.
+Thử gửi email (chỉ nhân viên đã đăng nhập): `Invoke-RestMethod -Method Post http://localhost:3000/dev/mail/test -Headers @{ Authorization = "Bearer <access_token của NV>" }` rồi mở Mailpit.
 
 Các lệnh khác:
 
