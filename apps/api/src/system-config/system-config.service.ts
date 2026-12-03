@@ -34,6 +34,18 @@ export class SystemConfigService {
     return num(c.demoMode === true ? c.demoLoanDurationMinutes : c.loanDurationMinutes);
   }
 
+  /** Mốc nhắc trước hạn giữ (phút): theo chế độ demo nếu bật (BR-13, NFR-06). */
+  async holdReminderBeforeMinutes(config?: SystemConfig): Promise<number> {
+    const c = config ?? (await this.getAll());
+    return num(c.demoMode === true ? c.demoHoldReminderBeforeMinutes : c.holdReminderBeforeMinutes);
+  }
+
+  /** Mốc nhắc trước hạn trả (phút): theo chế độ demo nếu bật (BR-13, NFR-06). */
+  async loanReminderBeforeMinutes(config?: SystemConfig): Promise<number> {
+    const c = config ?? (await this.getAll());
+    return num(c.demoMode === true ? c.demoLoanReminderBeforeMinutes : c.loanReminderBeforeMinutes);
+  }
+
   /** Hạn mức BR-08. */
   async requestLimits(config?: SystemConfig): Promise<{ maxActiveHoldsAndLoans: number; maxWaitingRequests: number }> {
     const c = config ?? (await this.getAll());

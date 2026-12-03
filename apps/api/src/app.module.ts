@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { HealthController } from './health/health.controller';
@@ -12,7 +13,19 @@ import { SystemConfigModule } from './system-config/system-config.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
-  imports: [PrismaModule, SystemConfigModule, MailModule, NotificationsModule, UsersModule, AuthModule, CatalogModule, RequestsModule, HoldsModule, LoansModule],
+  imports: [
+    ScheduleModule.forRoot(),
+    PrismaModule,
+    SystemConfigModule,
+    MailModule,
+    NotificationsModule,
+    UsersModule,
+    AuthModule,
+    CatalogModule,
+    RequestsModule,
+    HoldsModule,
+    LoansModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}
