@@ -323,7 +323,7 @@ function TimelineCard({ timeline, loading }: { timeline: HistoryTimelineResult |
       style={{ borderRadius: radius.card }}
     >
       {loading ? (
-        <Skeleton active paragraph={{ rows: 4 }} />
+        <ListSkeleton variant="row" rows={3} />
       ) : !timeline || timeline.events.length === 0 ? (
         <Typography.Text type="secondary">Chưa có nhật ký thay đổi trạng thái nào.</Typography.Text>
       ) : (
