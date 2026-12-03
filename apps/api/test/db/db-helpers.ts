@@ -11,7 +11,8 @@ export function createTestPrisma(): PrismaService {
 /** Xóa sạch dữ liệu nghiệp vụ giữa các test (giữ nguyên lược đồ). */
 export async function resetDb(prisma: PrismaService): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE audit_logs, reminder_logs, notifications, loans, borrow_requests, copies, titles, system_configs, users CASCADE',
+    'TRUNCATE chat_daily_usage, student_course_progress, course_materials, course_prerequisites, courses, ' +
+      'audit_logs, reminder_logs, notifications, loans, borrow_requests, copies, titles, system_configs, users CASCADE',
   );
 }
 

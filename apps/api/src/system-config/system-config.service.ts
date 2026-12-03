@@ -56,6 +56,12 @@ export class SystemConfigService {
     const c = config ?? (await this.getAll());
     return String(c.pickupLocation);
   }
+
+  /** Ngưỡng điểm môn tiên quyết cần ôn (BR-15). */
+  async reviewScoreThreshold(config?: SystemConfig): Promise<number> {
+    const c = config ?? (await this.getAll());
+    return num(c.reviewScoreThreshold);
+  }
 }
 
 function isConfigValue(value: unknown): value is ConfigValue {

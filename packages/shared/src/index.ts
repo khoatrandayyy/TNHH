@@ -5,4 +5,5 @@ export * from './errors';
 export * from './history-lookup';
 export * from './notifications';
 export * from './pickup-code';
+export * from './smart-library';
 export * from './status';
