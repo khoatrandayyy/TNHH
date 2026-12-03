@@ -15,6 +15,7 @@ export const CONFIG_KEYS = {
   demoLoanReminderBeforeMinutes: 'demoLoanReminderBeforeMinutes',
   pickupLocation: 'pickupLocation',
   reviewScoreThreshold: 'reviewScoreThreshold',
+  chatDailyQuestionLimit: 'chatDailyQuestionLimit',
 } as const;
 export type ConfigKey = (typeof CONFIG_KEYS)[keyof typeof CONFIG_KEYS];
 export type ConfigValue = string | number | boolean;
@@ -38,4 +39,5 @@ export const DEFAULT_SYSTEM_CONFIG: Record<ConfigKey, SystemConfigEntry> = {
   demoLoanReminderBeforeMinutes: { value: 2, description: 'Nhắc trước hạn trả khi demo (phút)' },
   pickupLocation: { value: 'Quầy mượn trả – Tầng 1, Thư viện', description: 'Nơi nhận sách ghi trong thông báo (SV-04)' },
   reviewScoreThreshold: { value: 6.5, description: 'Môn tiên quyết điểm dưới ngưỡng này được gợi ý "Nên ôn" (BR-15, GĐ2)' },
+  chatDailyQuestionLimit: { value: 20, description: 'Số câu hỏi chatbot tối đa mỗi SV mỗi ngày (BR-18, GĐ2)' },
 };

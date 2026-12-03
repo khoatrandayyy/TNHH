@@ -13,6 +13,7 @@ import { HistoryLookupPage } from './pages/staff/HistoryLookupPage';
 import { PendingHoldsPage } from './pages/staff/PendingHoldsPage';
 import { ReconcilePage } from './pages/staff/ReconcilePage';
 import { ReturnsPage } from './pages/staff/ReturnsPage';
+import { ChatPage } from './pages/student/ChatPage';
 import { KnowledgeMapPage } from './pages/student/KnowledgeMapPage';
 import { MyRequestsPage } from './pages/student/MyRequestsPage';
 import { NotificationsPage } from './pages/student/NotificationsPage';
@@ -42,6 +43,7 @@ export function App() {
           <Route index element={<StudentSearchPage />} />
           <Route path="requests" element={<MyRequestsPage />} />
           <Route path="map" element={<KnowledgeMapPage />} />
+          <Route path="chat" element={<ChatPage />} />
           <Route path={STUDENT_NOTIFICATIONS_PATH} element={<NotificationsPage />} />
           <Route path="profile" element={<StudentProfilePage />} />
         </Route>

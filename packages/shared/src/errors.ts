@@ -38,6 +38,9 @@ export const ErrorCode = {
   // Danh mục tối giản (NV-06)
   TITLE_CODE_DUPLICATE: 'TITLE_CODE_DUPLICATE',
   COPY_BARCODE_DUPLICATE: 'COPY_BARCODE_DUPLICATE',
+  // Chatbot học liệu (TM-04)
+  CHAT_DAILY_LIMIT: 'CHAT_DAILY_LIMIT',
+  CHAT_AI_UNAVAILABLE: 'CHAT_AI_UNAVAILABLE',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

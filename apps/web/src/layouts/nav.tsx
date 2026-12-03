@@ -4,6 +4,7 @@ import {
   DeploymentUnitOutlined,
   HistoryOutlined,
   InboxOutlined,
+  MessageOutlined,
   RollbackOutlined,
   SearchOutlined,
   SwapOutlined,
@@ -29,8 +30,9 @@ export const STUDENT_NOTIFICATIONS_PATH = 'notifications';
 /** Cổng sinh viên – thanh điều hướng ngang (4 mục: GĐ1 + bản đồ kiến thức TM-03 và trợ lý TM-04). */
 export const STUDENT_NAV: NavItem[] = [
   { path: '', label: 'Tìm học liệu', icon: <SearchOutlined />, story: 'SV-01, SV-02', description: 'Gõ một phần tên sách, có dấu hay không dấu đều được.' },
-  { path: 'requests', label: 'Yêu cầu của tôi', icon: <UnorderedListOutlined />, story: 'SV-03, SV-05', description: 'Yêu cầu đang chờ, bản đang giữ cho bạn và sách đang mượn.' },
+  { path: 'requests', label: 'Yêu cầu của tôi', shortLabel: 'Yêu cầu', icon: <UnorderedListOutlined />, story: 'SV-03, SV-05', description: 'Yêu cầu đang chờ, bản đang giữ cho bạn và sách đang mượn.' },
   { path: 'map', label: 'Bản đồ kiến thức', shortLabel: 'Bản đồ', icon: <DeploymentUnitOutlined />, story: 'TM-03', description: 'Lộ trình học dưới dạng đồ thị môn học.' },
+  { path: 'chat', label: 'Hỏi trợ lý', shortLabel: 'Trợ lý', icon: <MessageOutlined />, story: 'TM-04', description: 'Gợi ý và tóm tắt học liệu của thư viện.' },
 ];
 
 /** Cổng nhân viên – thanh bên trái (6 mục). */
