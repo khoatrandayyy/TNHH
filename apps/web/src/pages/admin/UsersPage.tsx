@@ -203,7 +203,11 @@ export function UsersPage() {
             { title: 'Email', dataIndex: 'email' },
             { title: 'Vai trò', render: (_, u) => USER_ROLE_LABEL[u.role] },
             { title: 'Mã SV', render: (_, u) => <span className="num">{u.studentCode ?? '—'}</span> },
-            { title: 'Ngành', render: (_, u) => (u.major ? <span title={u.major.name}>{u.major.code}</span> : '—') },
+            {
+              title: 'Ngành',
+              render: (_, u) =>
+                u.major ? <span title={u.major.name}>{`${u.major.code}${u.currentSemester !== null ? ` · kỳ ${u.currentSemester}` : ''}`}</span> : '—',
+            },
             {
               title: 'Trạng thái',
               render: (_, u) => <StatusTag kind={u.disabled ? 'error' : 'success'}>{u.disabled ? 'Đã khoá' : 'Đang hoạt động'}</StatusTag>,

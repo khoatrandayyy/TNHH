@@ -18,8 +18,20 @@ it('collects every problem of a row and duplicates inside the file', () => {
   expect(rows[4].errors).toEqual(['Email trùng dòng 5', 'Mã sinh viên trùng dòng 5']);
 });
 
+it('accepts an optional ky_hien_tai column and validates it', () => {
+  const rows = parseUserCsv(`${H},ky_hien_tai\na@dt06.test,A,SV,A1,SE,2\nb@dt06.test,B,SV,B1,,3\nc@dt06.test,C,SV,C1,SE,12\nd@dt06.test,D,NV,,,1`);
+  expect(rows.map((r) => [r.currentSemester, r.errors])).toEqual([
+    ['2', []],
+    ['3', ['Cần có ngành để đặt kỳ hiện tại']],
+    ['12', ['Kỳ hiện tại phải từ 0 đến 9']],
+    ['1', ['Chỉ sinh viên mới có kỳ hiện tại']],
+  ]);
+  expect(parseUserCsv(`${H}\na@dt06.test,A,SV,A1,SE\n`)[0].currentSemester).toBe('');
+});
+
 it.each([
   ['a wrong header', 'mail,ten\na@dt06.test,A', /tiêu đề/],
+  ['a row missing the semester cell', `${H},ky_hien_tai\na@dt06.test,A,SV,A1,SE`, /cần 6 cột/],
   ['a wrong column count', `${H}\na@dt06.test,A,SV`, /Dòng 2/],
   ['too many rows', `${H}\n${Array.from({ length: 501 }, (_, i) => `u${i}@dt06.test,U,NV,,`).join('\n')}`, /500/],
   ['an empty file', `${H}\n`, /không có dòng/],
