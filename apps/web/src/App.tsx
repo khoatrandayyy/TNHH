@@ -9,6 +9,7 @@ import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { HandoverPage } from './pages/staff/HandoverPage';
 import { PendingHoldsPage } from './pages/staff/PendingHoldsPage';
+import { ReturnsPage } from './pages/staff/ReturnsPage';
 import { MyRequestsPage } from './pages/student/MyRequestsPage';
 import { StudentSearchPage } from './pages/student/StudentSearchPage';
 import { StudentProfilePage } from './pages/student/StudentProfilePage';
@@ -18,6 +19,7 @@ import { SystemStatusPage } from './pages/SystemStatusPage';
 const STAFF_PAGES: Record<string, ReactNode> = {
   '': <PendingHoldsPage />,
   handover: <HandoverPage />,
+  returns: <ReturnsPage />,
 };
 
 export function App() {
