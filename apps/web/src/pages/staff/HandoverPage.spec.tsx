@@ -83,6 +83,22 @@ describe('HandoverPage (NV-02)', () => {
     );
   });
 
+  it('shows loading below the search box, not on the Tìm button, and ignores a repeated Enter', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    get.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderPage();
+    await scan('4827');
+    await scan('4827');
+
+    expect(screen.getByRole('status', { name: 'Đang tìm lượt giữ' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tìm' })).not.toHaveClass('ant-btn-loading');
+    expect(get).toHaveBeenCalledTimes(1);
+
+    finish({ data: lookup });
+    expect(await screen.findByText('Nguyễn Văn A · SV001')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Đang tìm lượt giữ' })).not.toBeInTheDocument();
+  });
+
   it('shows why nothing was found', async () => {
     get.mockRejectedValue(new Error('Không tìm thấy sinh viên hoặc bản sao đang giữ “X”'));
     renderPage();

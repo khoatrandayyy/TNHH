@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Flex, Input, Table, Tag, Typography, type InputRef } from 'antd';
+import { Alert, Button, Card, Checkbox, Flex, Input, Skeleton, Table, Tag, Typography, type InputRef } from 'antd';
 import { SwapOutlined } from '@ant-design/icons';
 import type { HandoverHold, HandoverLookup, HandoverResult } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
@@ -14,6 +14,9 @@ export function HandoverPage() {
   const notify = useNotify();
   const inputRef = useRef<InputRef>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
+  /** Từ khóa đang tra và số thứ tự lượt tra mới nhất. */
+  const pendingRef = useRef<string | null>(null);
+  const latestRef = useRef(0);
   const [query, setQuery] = useState('');
   const [lookup, setLookup] = useState<HandoverLookup | null>(null);
   const [searched, setSearched] = useState('');
@@ -24,24 +27,32 @@ export function HandoverPage() {
 
   // Quét mã nhận → đưa focus sang nút Bàn giao để NV lấy sách rồi chỉ cần nhấn Enter.
   useEffect(() => {
-    if (lookup?.matchedBy === 'pickupCode') confirmRef.current?.focus();
-  }, [lookup]);
+    if (!loading && lookup?.matchedBy === 'pickupCode') confirmRef.current?.focus();
+  }, [lookup, loading]);
 
   const search = async (value: string) => {
     const q = value.trim();
-    if (!q) return;
+    // Máy quét hoặc người dùng nhấn Enter hai lần khi chưa có kết quả: không tra lại.
+    if (!q || q === pendingRef.current) return;
+    pendingRef.current = q;
+    const seq = ++latestRef.current;
     setLoading(true);
     try {
       const { data } = await api.get<HandoverLookup>('/loans/holds-lookup', { params: { q } });
+      if (seq !== latestRef.current) return;
       setLookup(data);
       setSearched(q);
       setLookupError(null);
       setSelected(data.holds.filter((h) => !h.expired).map((h) => h.requestId));
     } catch (err) {
+      if (seq !== latestRef.current) return;
       setLookup(null);
       setLookupError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (seq === latestRef.current) {
+        pendingRef.current = null;
+        setLoading(false);
+      }
     }
   };
 
@@ -95,14 +106,18 @@ export function HandoverPage() {
         size="large"
         style={{ maxWidth: 480 }}
         value={query}
-        loading={loading}
         onChange={(e) => setQuery(e.target.value)}
         onSearch={(v) => void search(v)}
       />
 
       <div style={{ marginTop: 24, maxWidth: 860 }}>
-        {lookupError && <EmptyState icon={<SwapOutlined />} title="Không tìm thấy" hint={lookupError} />}
-        {lookup && (
+        {loading && (
+          <Card role="status" aria-label="Đang tìm lượt giữ" style={{ borderRadius: radius.card, borderColor: color.line }}>
+            <Skeleton active paragraph={{ rows: 4 }} />
+          </Card>
+        )}
+        {!loading && lookupError && <EmptyState icon={<SwapOutlined />} title="Không tìm thấy" hint={lookupError} />}
+        {!loading && lookup && (
           <Card style={{ borderRadius: radius.card, borderColor: color.line }}>
             <Typography.Text strong style={{ fontSize: 16 }}>
               {lookup.student.fullName} · {lookup.student.studentCode ?? '—'}
