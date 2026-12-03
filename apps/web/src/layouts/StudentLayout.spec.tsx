@@ -48,6 +48,9 @@ describe('StudentLayout', () => {
     expect(within(nav).getByRole('link', { name: /Tìm học liệu/ })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: /Yêu cầu của tôi/ })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: /Bản đồ kiến thức/ })).toHaveAttribute('href', '/student/map');
+    expect(within(nav).getAllByRole('link')).toHaveLength(3);
+    // TM-04 là bong bóng chat, có ở mọi trang SV.
+    expect(screen.getByRole('button', { name: 'Mở trợ lý học liệu' })).toBeInTheDocument();
   });
 
   it('marks the current link with aria-current=page', () => {

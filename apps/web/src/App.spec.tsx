@@ -29,4 +29,22 @@ describe('App student routes', () => {
     );
     expect(await screen.findByRole('heading', { name: 'Thông báo' })).toBeInTheDocument();
   });
+
+  it('sends the old /student/chat link to the student home with the assistant open', async () => {
+    render(
+      <AuthContext.Provider
+        value={{
+          status: 'authenticated',
+          profile: { id: 'a', email: 'a@x', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001' },
+          signIn: vi.fn(),
+          signOut: vi.fn(),
+        }}
+      >
+        <MemoryRouter initialEntries={['/student/chat']}>
+          <App />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+    expect(await screen.findByRole('dialog', { name: 'Trợ lý học liệu' })).toBeInTheDocument();
+  });
 });

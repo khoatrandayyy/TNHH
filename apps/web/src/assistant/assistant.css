@@ -1,0 +1,203 @@
+/* TM-04 Trợ lý học liệu (bong bóng chat) – màu theo docs/design/ui-ux-constraints.md mục 2. */
+.assistant-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: #243c4c;
+  color: #fff;
+  font-size: 24px;
+  box-shadow: 0 6px 20px rgba(36, 60, 76, 0.24);
+  cursor: pointer;
+  transition: background-color 150ms ease-out, transform 150ms ease-out;
+}
+.assistant-fab:hover {
+  background: #1f5a80;
+}
+.assistant-fab:active {
+  transform: scale(0.98);
+}
+.assistant {
+  position: fixed;
+  right: 24px;
+  bottom: 92px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  height: min(560px, calc(100dvh - 120px));
+  overflow: hidden;
+  background: #f4fcfb;
+  color: #243c4c;
+  border: 1px solid #acbcbf;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(36, 60, 76, 0.18);
+  animation: assistant-in 200ms ease-out;
+}
+/* Khung nhận focus khi mở: vòng focus vẽ vào trong để không bị cắt. */
+.assistant:focus-visible {
+  outline-offset: -3px;
+}
+@keyframes assistant-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.assistant__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  background: #fff;
+  border-bottom: 1px solid #acbcbf;
+}
+.assistant__title {
+  display: grid;
+}
+.assistant__quota {
+  font-size: 13px;
+  color: #2e6f96;
+}
+.assistant__head .ant-btn {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+}
+.assistant__log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+}
+.assistant__turns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant__msg {
+  max-width: 92%;
+  padding: 12px;
+  border-radius: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.assistant__msg--me {
+  align-self: flex-end;
+  background: #dcebf5;
+  border-bottom-right-radius: 4px;
+}
+.assistant__msg--bot {
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid #acbcbf;
+  border-bottom-left-radius: 4px;
+}
+.assistant__text {
+  margin: 0;
+  white-space: pre-line;
+}
+.assistant__books {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant__book {
+  padding: 8px;
+  border: 1px solid #acbcbf;
+  border-radius: 12px;
+}
+.assistant__book-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+}
+.assistant__book-meta,
+.assistant__note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #2e6f96;
+}
+.assistant__book-status,
+.assistant__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.assistant__offer {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 4px;
+}
+.assistant .ant-btn {
+  min-height: 44px;
+}
+/* Nhãn dài (tên sách) xuống dòng thay vì tràn khung. */
+.assistant__actions .ant-btn {
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.assistant__composer {
+  padding: 8px 12px 12px;
+  background: #fff;
+  border-top: 1px solid #acbcbf;
+}
+.assistant__label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.assistant__composer-row {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 639px) {
+  .assistant-fab {
+    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  /* Khung mở phủ toàn màn hình (cả thanh tab), đóng bằng nút trên đầu khung. */
+  .assistant-fab[aria-expanded='true'] {
+    display: none;
+  }
+  .assistant {
+    inset: 0;
+    z-index: 40;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+  }
+  .assistant__composer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant {
+    animation: none;
+  }
+  .assistant-fab {
+    transition: none;
+  }
+}

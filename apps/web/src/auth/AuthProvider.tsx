@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { clearConversations } from '../assistant/script';
 import { api, getErrorMessage } from '../lib/api';
 import { openedFromRecoveryLink } from '../lib/recovery-link';
 import { SUPABASE_NOT_CONFIGURED, supabase } from '../lib/supabase';
@@ -38,6 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loadProfile().catch(() => undefined);
       }
       if (event === 'SIGNED_OUT') {
+        // Cả khi phiên hết hạn hoặc đăng xuất ở tab khác.
+        clearConversations();
         setRecovering(false);
         setProfile(null);
         setStatus('anonymous');
@@ -72,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await supabase?.auth.signOut();
+    clearConversations();
     setProfile(null);
     setStatus('anonymous');
   }, []);

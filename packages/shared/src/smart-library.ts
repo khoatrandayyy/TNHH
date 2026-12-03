@@ -84,19 +84,3 @@ export const CHAT_OUT_OF_SCOPE_ANSWER = 'Mình chỉ hỗ trợ gợi ý và tó
 export const CHAT_LIMIT_MESSAGE = 'Bạn đã dùng hết lượt hỏi hôm nay';
 /** Độ dài tối đa một câu hỏi (ký tự). */
 export const CHAT_MAX_MESSAGE_LENGTH = 500;
-
-export interface ChatCitation {
-  titleId: string;
-  code: string;
-  name: string;
-}
-export interface ChatAnswer {
-  answer: string;
-  /** Học liệu có thật trong danh mục được nêu trong câu trả lời (BR-17). */
-  citations: ChatCitation[];
-  remainingToday: number;
-}
-export interface ChatQuota {
-  remainingToday: number;
-  dailyLimit: number;
-}

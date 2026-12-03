@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { AssistantBubble } from '../assistant/AssistantBubble';
 import { AccountMenu } from '../components/AccountMenu';
 import { BrandMark } from '../components/BrandMark';
 import { NotificationBell } from '../components/NotificationBell';
@@ -56,6 +57,7 @@ export function StudentLayout() {
           </NavLink>
         ))}
       </nav>
+      <AssistantBubble />
     </NotificationsProvider>
   );
 }
