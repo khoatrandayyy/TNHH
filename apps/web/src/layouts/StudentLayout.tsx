@@ -52,7 +52,7 @@ export function StudentLayout() {
         {STUDENT_NAV.map((item) => (
           <NavLink key={item.path} to={to(item.path)} end className="sv-tab">
             <span className="sv-tab__icon">{item.icon}</span>
-            <span>{item.label}</span>
+            <span>{item.shortLabel ?? item.label}</span>
           </NavLink>
         ))}
       </nav>

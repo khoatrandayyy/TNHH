@@ -105,10 +105,10 @@
 - Consumes: `CurriculumService` (`#24`).
 - Produces: `GET /recommendations/knowledge-map` trả về `{ nodes: CourseNode[], edges: PrerequisiteEdge[], materialsByCourse: Record<string, MapMaterialItem[]> }` và route `/student/map`.
 
-- [ ] **Step 1: Viết test API & UI hỏng** — kiểm tra màu node theo `BR-16` (xanh ≥ 6.5, đỏ < 6.5, cam kỳ tới, xanh dương đang học, xám chưa học), bấm node mở danh sách học liệu, chạy thử benchmark dữ liệu ~60 môn + ~200 học liệu `< 2s`.
-- [ ] **Step 2: Chạy test** → FAIL.
-- [ ] **Step 3: Cài `sigma` & `graphology` ở `apps/web`**, cài đặt endpoint `/recommendations/knowledge-map` và trang `KnowledgeMapPage.tsx` hỗ trợ thu phóng, kéo, tìm môn theo tên, bấm môn xem học liệu & chuyển sang mượn/xếp hàng.
-- [ ] **Step 4: Chạy test & build** — `pnpm lint && pnpm test && pnpm build` xanh.
+- [x] **Step 1: Viết test API & UI hỏng** — kiểm tra màu node theo `BR-16` (xanh ≥ 6.5, đỏ < 6.5, cam kỳ tới, xanh dương đang học, xám chưa học), bấm node mở danh sách học liệu, chạy thử benchmark dữ liệu ~60 môn + ~200 học liệu `< 2s`.
+- [x] **Step 2: Chạy test** → FAIL.
+- [x] **Step 3: Cài `sigma` & `graphology` ở `apps/web`**, cài đặt endpoint `/recommendations/knowledge-map` và trang `KnowledgeMapPage.tsx` hỗ trợ thu phóng, kéo, tìm môn theo tên, bấm môn xem học liệu & chuyển sang mượn/xếp hàng.
+- [x] **Step 4: Chạy test & build** — `pnpm lint && pnpm test && pnpm build` xanh.
 - [ ] **Step 5: Commit & PR vào `dev`**.
 
 ---
@@ -124,11 +124,11 @@
 **Interfaces:**
 - Produces: `LLM_PROVIDER` token (`LlmProvider.ask(prompt, context): Promise<string>`), `POST /chat/ask` (`{ message }`) trả `{ answer, citations: { titleId, name }[], remainingToday }`.
 
-- [ ] **Step 1: Viết test unit & DB hỏng** — (a) Postgres FTS chỉ gửi tối đa 5–10 học liệu thật sang `LlmProvider`; (b) payload gửi `LlmProvider` không chứa `fullName`, `studentCode`, `email`, hay điểm (`BR-18`); (c) không tìm thấy học liệu phù hợp → trả câu mẫu `BR-17` không gọi AI; (d) vượt 20 câu/ngày → từ chối; (e) `LlmProvider` timeout > 10s hoặc throw → trả thông báo thân thiện (`NFR-08`).
-- [ ] **Step 2: Chạy test** → FAIL.
-- [ ] **Step 3: Implement `LlmProvider`, `GeminiLlmProvider` (đọc `GEMINI_API_KEY` ở env backend, timeout `AbortSignal.timeout(10_000)`), `ChatService`, `ChatController`**.
-- [ ] **Step 4: Implement `ChatPage.tsx`** (`/student/chat`) hiển thị câu trả lời kèm link `/student?q=...` tới từng học liệu được trích dẫn và bộ đếm lượt hỏi còn lại trong ngày.
-- [ ] **Step 5: Chạy `pnpm lint && pnpm test && pnpm --filter @dt06/api test:db && pnpm build`** xanh.
+- [x] **Step 1: Viết test unit & DB hỏng** — (a) Postgres FTS chỉ gửi tối đa 5–10 học liệu thật sang `LlmProvider`; (b) payload gửi `LlmProvider` không chứa `fullName`, `studentCode`, `email`, hay điểm (`BR-18`); (c) không tìm thấy học liệu phù hợp → trả câu mẫu `BR-17` không gọi AI; (d) vượt 20 câu/ngày → từ chối; (e) `LlmProvider` timeout > 10s hoặc throw → trả thông báo thân thiện (`NFR-08`).
+- [x] **Step 2: Chạy test** → FAIL.
+- [x] **Step 3: Implement `LlmProvider`, `GeminiLlmProvider` (đọc `GEMINI_API_KEY` ở env backend, timeout `AbortSignal.timeout(10_000)`), `ChatService`, `ChatController`**.
+- [x] **Step 4: Implement `ChatPage.tsx`** (`/student/chat`) hiển thị câu trả lời kèm link `/student?q=...` tới từng học liệu được trích dẫn và bộ đếm lượt hỏi còn lại trong ngày.
+- [x] **Step 5: Chạy `pnpm lint && pnpm test && pnpm --filter @dt06/api test:db && pnpm build`** xanh.
 - [ ] **Step 6: Merge vào `dev` & bàn giao cho `@khoatrandayyy`**.
 
 ---

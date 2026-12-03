@@ -28,3 +28,69 @@ export interface NextTermRecommendations {
   reviewThreshold: number;
   groups: NextTermGroup[];
 }
+
+/**
+ * TM-03 / BR-16: màu một nút môn trên bản đồ kiến thức.
+ * Dat = đã học, điểm ≥ ngưỡng (xanh lá) · ChuaDat = đã học, điểm < ngưỡng hoặc trượt (đỏ) ·
+ * KyToi = học kỳ tới (cam) · DangHoc = đang học (xanh dương) · ChuaHoc = chưa học (xám).
+ */
+export type CourseMapState = 'Dat' | 'ChuaDat' | 'KyToi' | 'DangHoc' | 'ChuaHoc';
+
+export interface CourseNode {
+  id: string;
+  code: string;
+  name: string;
+  state: CourseMapState;
+  /** Điểm tổng kết thang 10, chỉ có khi đã học. */
+  score: number | null;
+  /** Môn tiên quyết điểm dưới ngưỡng của một môn kỳ tới ("Nên ôn", BR-15). */
+  isReview: boolean;
+}
+
+/** Cạnh có hướng: phải học `from` trước khi học `to`. */
+export interface PrerequisiteEdge {
+  from: string;
+  to: string;
+}
+
+export interface MapMaterialItem {
+  title: { id: string; code: string; name: string; author: string | null };
+  kind: MaterialKind;
+  availableCopies: number;
+  totalCopies: number;
+  waitingCount: number;
+  softCopyUrl: string | null;
+}
+
+export interface KnowledgeMap {
+  /** SV có ít nhất một dòng lộ trình / bảng điểm. */
+  hasProgress: boolean;
+  reviewThreshold: number;
+  nodes: CourseNode[];
+  edges: PrerequisiteEdge[];
+  /** Học liệu theo id môn, giáo trình chính trước. */
+  materialsByCourse: Record<string, MapMaterialItem[]>;
+}
+
+/** TM-04 / BR-17: câu trả lời mẫu khi câu hỏi ngoài phạm vi hoặc không có học liệu phù hợp. */
+export const CHAT_OUT_OF_SCOPE_ANSWER = 'Mình chỉ hỗ trợ gợi ý và tóm tắt học liệu của thư viện';
+/** TM-04 / BR-18: vượt số câu hỏi trong ngày. */
+export const CHAT_LIMIT_MESSAGE = 'Bạn đã dùng hết lượt hỏi hôm nay';
+/** Độ dài tối đa một câu hỏi (ký tự). */
+export const CHAT_MAX_MESSAGE_LENGTH = 500;
+
+export interface ChatCitation {
+  titleId: string;
+  code: string;
+  name: string;
+}
+export interface ChatAnswer {
+  answer: string;
+  /** Học liệu có thật trong danh mục được nêu trong câu trả lời (BR-17). */
+  citations: ChatCitation[];
+  remainingToday: number;
+}
+export interface ChatQuota {
+  remainingToday: number;
+  dailyLimit: number;
+}

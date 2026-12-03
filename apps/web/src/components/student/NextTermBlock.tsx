@@ -18,7 +18,8 @@ const toSearchItem = (i: NextTermItem): TitleSearchItem => ({
   waitingCount: i.waitingCount,
 });
 
-function stockText(i: NextTermItem): string {
+/** Tình trạng bản cứng / bản mềm của một học liệu (dùng chung với bản đồ kiến thức – TM-03). */
+export function stockText(i: Pick<NextTermItem, 'availableCopies' | 'totalCopies' | 'waitingCount' | 'softCopyUrl'>): string {
   const parts = [i.availableCopies > 0 ? `Còn ${i.availableCopies}/${i.totalCopies} bản` : 'Hết bản cứng'];
   if (i.waitingCount > 0) parts.push(`${i.waitingCount} người đang chờ`);
   if (i.softCopyUrl) parts.push('Có bản mềm');

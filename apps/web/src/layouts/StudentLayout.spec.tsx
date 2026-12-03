@@ -40,13 +40,14 @@ function renderAt(path: string) {
 }
 
 describe('StudentLayout', () => {
-  it('has only two nav links; notifications is the bell button, not a link', () => {
+  it('has the student nav links; notifications is the bell button, not a link', () => {
     renderAt('/student');
     expect(screen.queryAllByRole('link', { name: 'Thông báo' })).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Thông báo' })).toBeInTheDocument();
     const nav = screen.getAllByRole('navigation', { name: 'Điều hướng chính' })[0]!;
     expect(within(nav).getByRole('link', { name: /Tìm học liệu/ })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: /Yêu cầu của tôi/ })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: /Bản đồ kiến thức/ })).toHaveAttribute('href', '/student/map');
   });
 
   it('marks the current link with aria-current=page', () => {

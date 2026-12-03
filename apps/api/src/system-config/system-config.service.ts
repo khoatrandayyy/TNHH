@@ -62,6 +62,12 @@ export class SystemConfigService {
     const c = config ?? (await this.getAll());
     return num(c.reviewScoreThreshold);
   }
+
+  /** Số câu hỏi chatbot tối đa mỗi SV mỗi ngày (BR-18). */
+  async chatDailyQuestionLimit(config?: SystemConfig): Promise<number> {
+    const c = config ?? (await this.getAll());
+    return num(c.chatDailyQuestionLimit);
+  }
 }
 
 function isConfigValue(value: unknown): value is ConfigValue {
