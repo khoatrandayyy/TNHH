@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App as AntApp } from 'antd';
+import { StaffCountsContext } from '../../layouts/staff-counts';
 import { ReconcilePage } from './ReconcilePage';
+
+const refresh = vi.fn();
 
 const get = vi.fn();
 const post = vi.fn();
@@ -71,5 +74,22 @@ describe('ReconcilePage (NV-04)', () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith('/history/copies/copy-1/shelve'));
     expect(await screen.findByText('Đã cất BTGT-002 về kệ')).toBeInTheDocument();
     expect(await screen.findByText('Không có bản nào chờ về kệ')).toBeInTheDocument();
+  });
+
+  it('has no orange button, no undo, and refreshes the sidebar counts after shelving', async () => {
+    get.mockResolvedValueOnce({ data: report }).mockResolvedValueOnce({ data: { ...report, reshelve: [] } });
+    post.mockResolvedValue({ data: { copyId: 'copy-1', barcode: 'BTGT-002', status: 'SanSang' } });
+    render(
+      <AntApp>
+        <StaffCountsContext.Provider value={{ pending: null, reshelve: null, refresh }}>
+          <ReconcilePage />
+        </StaffCountsContext.Provider>
+      </AntApp>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Đã cất về kệ' }));
+    expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(0);
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(await screen.findByText('Không có bản nào chờ về kệ')).toBeInTheDocument();
+    expect(screen.queryByText(/Hoàn tác/)).toBeNull();
   });
 });

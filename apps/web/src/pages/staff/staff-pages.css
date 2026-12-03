@@ -1,0 +1,35 @@
+/* Trang NV – theo docs/design/ui-ux-constraints.md và Stitch 08..13. */
+.staff-card {
+  background: #fff;
+  border: 1px solid #acbcbf;
+  border-radius: 12px;
+}
+.staff-table.ant-table-wrapper .ant-table {
+  border: 1px solid #acbcbf;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.staff-table .ant-table-tbody > tr.row-current > td {
+  background: #fff4e6;
+}
+.staff-table .ant-table-tbody > tr.row-current > td:first-child {
+  box-shadow: inset 4px 0 0 #e8833a;
+}
+.staff-muted {
+  color: #2e6f96;
+  font-size: 13px;
+}
+.row-alert {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fdecea;
+  color: #b42318;
+}
+.staff-table .ant-table-expanded-row > td {
+  background: #fff;
+}
+.reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

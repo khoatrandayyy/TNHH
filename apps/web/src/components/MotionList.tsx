@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from 'motion/react';
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { motion } from '../theme/tokens';
 
 /** Bọc danh sách để mục thêm/bớt có chuyển động (không chạy lần vẽ đầu). */
@@ -32,3 +32,32 @@ export const AnimatedItem = forwardRef<HTMLElement, { children: ReactNode; as?: 
     </Tag>
   );
 });
+
+/**
+ * Thân bảng antd có chuyển động: hàng mới hiện dần, hàng bị gỡ mờ đi rồi các hàng dưới trượt lên (layout = transform).
+ * Dùng `components={animatedTableComponents}` trên <Table>. Không dùng popLayout để <tr> không bị tách khỏi bảng.
+ */
+function AnimatedTbody({ children, ...rest }: HTMLAttributes<HTMLTableSectionElement>) {
+  return (
+    <tbody {...rest}>
+      <AnimatePresence initial={false}>{children}</AnimatePresence>
+    </tbody>
+  );
+}
+
+const AnimatedTr = forwardRef<HTMLTableRowElement, HTMLAttributes<HTMLTableRowElement>>(function AnimatedTr(props, ref) {
+  const { onAnimationStart: _a, onDrag: _d, onDragStart: _ds, onDragEnd: _de, ...rest } = props;
+  return (
+    <m.tr
+      ref={ref}
+      layout="position"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: motion.list, ease: motion.ease }}
+      {...rest}
+    />
+  );
+});
+
+export const animatedTableComponents = { body: { wrapper: AnimatedTbody, row: AnimatedTr } };

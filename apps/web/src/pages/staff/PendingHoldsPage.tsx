@@ -1,20 +1,32 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AutoComplete, Button, Flex, Skeleton, Table, Tag, Typography } from 'antd';
-import { InboxOutlined, ReloadOutlined } from '@ant-design/icons';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AutoComplete, Button, Flex, Table, Typography } from 'antd';
+import { ExclamationCircleOutlined, InboxOutlined, ReloadOutlined } from '@ant-design/icons';
 import { COPY_STATUS_LABEL, type AssignHoldResult, type PendingHoldItem } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorBanner } from '../../components/ErrorBanner';
+import { ListSkeleton } from '../../components/ListSkeleton';
+import { animatedTableComponents } from '../../components/MotionList';
 import { PageHeader } from '../../components/PageHeader';
+import { StatusTag } from '../../components/StatusTag';
+import { useStaffCounts } from '../../layouts/staff-counts';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
 import { formatDateTime } from '../../lib/time';
+import './staff-pages.css';
 
-/** NV-01: "Cần giữ bản" – trang chủ nhân viên. Xếp theo thứ tự hàng chờ (BR-04). */
+type Focusable = { focus: () => void };
+
+/** NV-01: "Cần giữ bản" – trang chủ nhân viên. Xếp theo thứ tự hàng chờ (BR-04). Hàng đầu là việc đang làm. */
 export function PendingHoldsPage() {
   const notify = useNotify();
+  const { refresh } = useStaffCounts();
   const [items, setItems] = useState<PendingHoldItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [codes, setCodes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<{ requestId: string; message: string } | null>(null);
+  const inputs = useRef<Record<string, Focusable | null>>({});
+  const focusFirstAfterLoad = useRef(false);
 
   const load = useCallback(() => {
     api
@@ -27,6 +39,13 @@ export function PendingHoldsPage() {
   }, []);
   useEffect(load, [load]);
 
+  // Quầy quét liên tục: sau khi giữ xong, ô mã của hàng kế tiếp (nay là hàng đầu) nhận focus.
+  useEffect(() => {
+    if (!focusFirstAfterLoad.current || !items?.length) return;
+    focusFirstAfterLoad.current = false;
+    inputs.current[items[0].requestId]?.focus();
+  }, [items]);
+
   const codeFor = (item: PendingHoldItem) => codes[item.requestId] ?? item.copies[0]?.barcode ?? '';
 
   const assign = async (item: PendingHoldItem) => {
@@ -36,6 +55,7 @@ export function PendingHoldsPage() {
       return;
     }
     setBusy(item.requestId);
+    setConflict(null);
     try {
       const { data } = await api.post<AssignHoldResult>('/holds/assign', { requestId: item.requestId, barcode });
       notify.success({
@@ -47,8 +67,10 @@ export function PendingHoldsPage() {
         delete next[item.requestId];
         return next;
       });
+      focusFirstAfterLoad.current = true;
+      refresh();
     } catch (err) {
-      notify.error({ title: 'Không giữ được bản', description: getErrorMessage(err) });
+      setConflict({ requestId: item.requestId, message: getErrorMessage(err) });
     } finally {
       setBusy(null);
       load();
@@ -60,7 +82,7 @@ export function PendingHoldsPage() {
       title="Cần giữ bản"
       description="Xếp theo thứ tự hàng chờ. Quét hoặc gõ mã bản sao rồi bấm Giữ bản."
       extra={
-        <Button icon={<ReloadOutlined />} onClick={load}>
+        <Button shape="round" icon={<ReloadOutlined />} onClick={load}>
           Làm mới
         </Button>
       }
@@ -71,7 +93,7 @@ export function PendingHoldsPage() {
     return (
       <>
         {header}
-        <EmptyState icon={<InboxOutlined />} title="Không tải được danh sách" hint={error} action={<Button onClick={load}>Thử lại</Button>} />
+        <ErrorBanner message={`Không tải được danh sách. ${error}`} onRetry={load} />
       </>
     );
   }
@@ -79,7 +101,7 @@ export function PendingHoldsPage() {
     return (
       <>
         {header}
-        <Skeleton active paragraph={{ rows: 5 }} />
+        <ListSkeleton variant="row" rows={4} />
       </>
     );
   }
@@ -88,22 +110,38 @@ export function PendingHoldsPage() {
     <>
       {header}
       {items.length === 0 ? (
-        <EmptyState icon={<InboxOutlined />} title="Chưa có việc cần giữ bản" hint="Khi sinh viên gửi yêu cầu cho đầu sách còn bản, việc giữ bản sẽ hiện ở đây." />
+        <div className="staff-card">
+          <EmptyState icon={<InboxOutlined />} title="Chưa có việc cần giữ bản" hint="Khi sinh viên gửi yêu cầu cho đầu sách còn bản, việc giữ bản sẽ hiện ở đây." />
+        </div>
       ) : (
         <Table<PendingHoldItem>
+          className="staff-table"
           rowKey="requestId"
           dataSource={items}
           pagination={false}
+          components={animatedTableComponents}
+          rowClassName={(_r, index) => (index === 0 ? 'row-current' : '')}
+          expandable={{
+            showExpandColumn: false,
+            expandedRowKeys: conflict ? [conflict.requestId] : [],
+            rowExpandable: (r) => conflict?.requestId === r.requestId,
+            expandedRowRender: () =>
+              conflict && (
+                <Flex role="alert" align="center" gap={8} className="row-alert">
+                  <ExclamationCircleOutlined aria-hidden />
+                  <strong>Không giữ được bản</strong>
+                  <span>{conflict.message}</span>
+                </Flex>
+              ),
+          }}
           columns={[
-            { title: '#', width: 48, render: (_v, _r, i) => i + 1 },
+            { title: '#', width: 48, render: (_v, _r, i) => <span className="num">{i + 1}</span> },
             {
               title: 'Đầu sách',
               render: (_v, r) => (
-                <Flex vertical gap={2}>
+                <Flex vertical gap={4}>
                   <Typography.Text strong>{r.title.name}</Typography.Text>
-                  <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                    {freeCopiesText(r)}
-                  </Typography.Text>
+                  <FreeCopies item={r} />
                 </Flex>
               ),
             },
@@ -112,19 +150,22 @@ export function PendingHoldsPage() {
               render: (_v, r) => (
                 <Flex vertical gap={2}>
                   <span>{r.student.fullName}</span>
-                  <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                  <span className="staff-muted num">
                     {r.student.studentCode ?? '—'} · vị trí #{r.position}
-                  </Typography.Text>
+                  </span>
                 </Flex>
               ),
             },
-            { title: 'Gửi lúc', width: 150, render: (_v, r) => formatDateTime(r.requestedAt) },
+            { title: 'Gửi lúc', width: 150, render: (_v, r) => <span className="num">{formatDateTime(r.requestedAt)}</span> },
             {
               title: 'Bản sao để giữ',
               width: 320,
               render: (_v, r, index) => (
                 <Flex gap={8}>
                   <AutoComplete
+                    ref={(el) => {
+                      inputs.current[r.requestId] = el as Focusable | null;
+                    }}
                     aria-label={`Mã bản sao cho ${r.student.fullName}`}
                     style={{ width: 170 }}
                     placeholder="Mã bản sao"
@@ -135,7 +176,13 @@ export function PendingHoldsPage() {
                       if (e.key === 'Enter') void assign(r);
                     }}
                   />
-                  <Button type={index === 0 ? 'primary' : 'default'} loading={busy === r.requestId} disabled={busy !== null && busy !== r.requestId} onClick={() => void assign(r)}>
+                  <Button
+                    type={index === 0 ? 'primary' : 'default'}
+                    shape="round"
+                    loading={busy === r.requestId}
+                    disabled={busy !== null && busy !== r.requestId}
+                    onClick={() => void assign(r)}
+                  >
                     Giữ bản
                   </Button>
                 </Flex>
@@ -148,11 +195,15 @@ export function PendingHoldsPage() {
   );
 }
 
-/** "Sẵn sàng: GT1-001, GT1-004 · Chờ về kệ: GT1-002". */
-function freeCopiesText(item: PendingHoldItem): React.ReactNode {
+/** "Sẵn sàng: GT1-001, GT1-004 · Chờ về kệ: GT1-002" – giữ nguyên câu chữ; màu theo nhóm đầu tiên. */
+function FreeCopies({ item }: { item: PendingHoldItem }) {
   const groups = (['SanSang', 'ChoVeKe'] as const)
-    .map((status) => ({ status, codes: item.copies.filter((c) => c.status === status).map((c) => c.barcode) }))
+    .map((s) => ({ status: s, codes: item.copies.filter((c) => c.status === s).map((c) => c.barcode) }))
     .filter((g) => g.codes.length > 0);
-  if (groups.length === 0) return <Tag>Hết bản rảnh</Tag>;
-  return groups.map((g) => `${COPY_STATUS_LABEL[g.status]}: ${g.codes.join(', ')}`).join(' · ');
+  if (groups.length === 0) return <StatusTag kind="neutral">Hết bản rảnh</StatusTag>;
+  return (
+    <StatusTag kind={groups[0].status === 'SanSang' ? 'success' : 'warning'}>
+      {groups.map((g) => `${COPY_STATUS_LABEL[g.status]}: ${g.codes.join(', ')}`).join(' · ')}
+    </StatusTag>
+  );
 }

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App as AntApp } from 'antd';
+import { StaffCountsContext } from '../../layouts/staff-counts';
 import { PendingHoldsPage } from './PendingHoldsPage';
 
 const get = vi.fn();
@@ -31,10 +32,13 @@ const items = [
   },
 ];
 
+const refresh = vi.fn();
 function renderPage() {
   return render(
     <AntApp>
-      <PendingHoldsPage />
+      <StaffCountsContext.Provider value={{ pending: null, reshelve: null, refresh }}>
+        <PendingHoldsPage />
+      </StaffCountsContext.Provider>
     </AntApp>,
   );
 }
@@ -43,6 +47,7 @@ describe('PendingHoldsPage (NV-01)', () => {
   beforeEach(() => {
     get.mockReset();
     post.mockReset();
+    refresh.mockReset();
   });
 
   it('lists the queue heads in order with their free copies', async () => {
@@ -81,5 +86,32 @@ describe('PendingHoldsPage (NV-01)', () => {
     get.mockResolvedValue({ data: [] });
     renderPage();
     expect(await screen.findByText('Chưa có việc cần giữ bản')).toBeInTheDocument();
+  });
+
+  it('only the current (first) row has the orange "Giữ bản"', async () => {
+    get.mockResolvedValue({ data: items });
+    renderPage();
+    await screen.findByText('Giải tích 1');
+    expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(1);
+    expect(screen.getByText('Giải tích 1').closest('tr')).toHaveClass('row-current');
+  });
+
+  it('after holding, refreshes the sidebar counts and focuses the next row code field', async () => {
+    get.mockResolvedValueOnce({ data: items }).mockResolvedValueOnce({ data: [items[1]] });
+    post.mockResolvedValue({
+      data: { requestId: 'r1', copyBarcode: 'GT1-001', holdExpiresAt: '2026-12-04T02:41:00.000Z', student: items[0].student, title: items[0].title },
+    });
+    renderPage();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Giữ bản' }))[0]);
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('aria-label', 'Mã bản sao cho Phạm Văn B'));
+  });
+
+  it('shows the conflict inline under the row (role=alert)', async () => {
+    get.mockResolvedValue({ data: items });
+    post.mockRejectedValue(new Error('Bản GT1-001 vừa được người khác giữ hoặc đang mượn. Chọn bản khác.'));
+    renderPage();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Giữ bản' }))[0]);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/vừa được người khác giữ/);
   });
 });

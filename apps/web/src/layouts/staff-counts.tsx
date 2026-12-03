@@ -11,7 +11,7 @@ export interface StaffCounts {
   refresh: () => void;
 }
 
-const StaffCountsContext = createContext<StaffCounts>({ pending: null, reshelve: null, refresh: () => undefined });
+export const StaffCountsContext = createContext<StaffCounts>({ pending: null, reshelve: null, refresh: () => undefined });
 
 /** Đếm việc tồn cho thanh bên NV: nạp khi mount, khi đổi trang và khi gọi refresh(). Lỗi → null, không báo. */
 export function StaffCountsProvider({ children }: { children: ReactNode }) {
