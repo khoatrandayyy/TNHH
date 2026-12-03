@@ -54,7 +54,9 @@ const copyTimeline = {
 };
 
 describe('HistoryLookupPage (NV-05)', () => {
-  beforeEach(() => get.mockReset());
+  beforeEach(() => {
+    get.mockReset();
+  });
 
   it('looks up title copies, waitlist and copy timeline', async () => {
     get
@@ -104,5 +106,23 @@ describe('HistoryLookupPage (NV-05)', () => {
       expect(get).toHaveBeenCalledWith('/history-lookup/timeline', { params: { mode: 'student', q: 'SV001' } }),
     );
     expect(await screen.findByText('Dòng thời gian · Nguyễn Văn A (SV001)')).toBeInTheDocument();
+  });
+
+  it('marks the selected copy and never uses the orange CTA colour for status or search', async () => {
+    get
+      .mockResolvedValueOnce({ data: { query: 'Giải tích 2', total: 1, items: [{ id: 't-1', code: 'GT2', name: 'Giải tích 2', author: null, availableCopies: 0, totalCopies: 1, waitingCount: 1 }] } })
+      .mockResolvedValueOnce({ data: titleDetail })
+      .mockResolvedValueOnce({ data: copyTimeline });
+    render(
+      <MemoryRouter>
+        <HistoryLookupPage />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByLabelText('Tên đầu sách (VD: Giải tích 1)'), { target: { value: 'Giải tích 2' } });
+    fireEvent.click(screen.getByRole('button', { name: /Tra cứu/ }));
+    await screen.findByText('Dòng thời gian · GT2-001');
+    expect(screen.getByText('GT2-001').closest('tr')).toHaveAttribute('aria-selected', 'true');
+    expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(0);
+    expect(document.querySelector('[style*="rgb(242, 165, 65)"]')).toBeNull();
   });
 });

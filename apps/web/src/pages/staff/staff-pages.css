@@ -142,3 +142,22 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* NV-05 Tra lịch sử: hàng bản sao đang chọn */
+.staff-table--select .ant-table-tbody > tr.row-selected > td {
+  background: #dcebf5;
+}
+.staff-table--select .ant-table-tbody > tr.row-selected > td:first-child {
+  box-shadow: inset 4px 0 0 #2e6f96;
+}
+
+/* NV-06: ô xem trước mã bản sao sẽ tạo */
+.code-preview {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #dcebf5;
+}
+.code-preview .ant-typography {
+  color: #2e6f96;
+  font-weight: 600;
+}

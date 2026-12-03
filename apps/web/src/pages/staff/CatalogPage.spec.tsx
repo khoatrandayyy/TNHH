@@ -58,4 +58,13 @@ describe('CatalogPage (NV-06)', () => {
     expect(await within(dialog).findByText('Mã đầu sách GT1 đã có')).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith('/catalog/titles', { code: 'GT1', name: 'Giải tích 1', author: undefined });
   });
+
+  it('keeps one orange button on the page and a navy confirm in the add-copies dialog', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Thêm bản sao' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Thêm 1 bản' })).not.toHaveClass('ant-btn-primary');
+    expect(within(dialog).getByRole('button', { name: 'Thêm 1 bản' })).toHaveClass('btn-navy');
+    expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(1);
+  });
 });

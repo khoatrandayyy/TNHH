@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Form, Input, InputNumber, Modal, Skeleton, Table, Typography } from 'antd';
+import { Button, Form, Input, InputNumber, Modal, Table, Typography } from 'antd';
 import { BookOutlined, PlusOutlined } from '@ant-design/icons';
 import type { AddCopiesResult, CreatedTitle, TitleSearchItem, TitleSearchResult } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorBanner } from '../../components/ErrorBanner';
+import { ListSkeleton } from '../../components/ListSkeleton';
 import { PageHeader } from '../../components/PageHeader';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
+import './staff-pages.css';
 
 interface TitleForm {
   code: string;
@@ -41,7 +44,7 @@ export function CatalogPage() {
         title="Danh mục"
         description="Thêm đầu sách và bản sao."
         extra={
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setTitleOpen(true)}>
+          <Button type="primary" shape="round" icon={<PlusOutlined />} onClick={() => setTitleOpen(true)}>
             Thêm đầu sách
           </Button>
         }
@@ -50,19 +53,23 @@ export function CatalogPage() {
         aria-label="Lọc theo tên đầu sách"
         placeholder="Lọc theo tên đầu sách"
         allowClear
-        style={{ maxWidth: 420, marginBottom: 16 }}
+        size="large"
+        style={{ maxWidth: 480, marginBottom: 16 }}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
 
       {error && !result ? (
-        <EmptyState icon={<BookOutlined />} title="Không tải được danh mục" hint={error} action={<Button onClick={load}>Thử lại</Button>} />
+        <ErrorBanner message={`Không tải được danh mục. ${error}`} onRetry={load} />
       ) : !result ? (
-        <Skeleton active paragraph={{ rows: 5 }} />
+        <ListSkeleton variant="row" rows={4} />
       ) : result.items.length === 0 ? (
-        <EmptyState icon={<BookOutlined />} title={debounced ? `Không tìm thấy “${debounced}”` : 'Chưa có đầu sách nào'} />
+        <div className="staff-card">
+          <EmptyState icon={<BookOutlined />} title={debounced ? `Không tìm thấy “${debounced}”` : 'Chưa có đầu sách nào'} />
+        </div>
       ) : (
         <Table<TitleSearchItem>
+          className="staff-table"
           rowKey="id"
           dataSource={result.items}
           pagination={false}
@@ -70,11 +77,15 @@ export function CatalogPage() {
             { title: 'Mã', width: 110, render: (_v, t) => <Typography.Text strong>{t.code}</Typography.Text> },
             { title: 'Đầu sách', render: (_v, t) => t.name },
             { title: 'Tác giả', render: (_v, t) => t.author ?? '—' },
-            { title: 'Bản sao', width: 90, render: (_v, t) => t.totalCopies },
+            { title: 'Bản sao', width: 90, align: 'right', render: (_v, t) => <span className="num">{t.totalCopies}</span> },
             {
               title: '',
               width: 150,
-              render: (_v, t) => <Button onClick={() => setCopyTarget(t)}>Thêm bản sao</Button>,
+              render: (_v, t) => (
+                <Button shape="round" onClick={() => setCopyTarget(t)}>
+                  Thêm bản sao
+                </Button>
+              ),
             },
           ]}
         />
@@ -205,6 +216,8 @@ function AddCopiesModal({ title, onClose, onAdded }: { title: TitleSearchItem | 
       title={title ? `Thêm bản sao · ${title.name}` : ''}
       open={title !== null}
       okText={`Thêm ${count} bản`}
+      okButtonProps={{ type: 'default', className: 'btn-navy', shape: 'round' }}
+      cancelButtonProps={{ shape: 'round' }}
       cancelText="Hủy"
       confirmLoading={saving}
       onOk={() => void submit()}
@@ -215,7 +228,9 @@ function AddCopiesModal({ title, onClose, onAdded }: { title: TitleSearchItem | 
           <InputNumber aria-label="Số bản thêm" min={1} max={50} value={count} onChange={(v) => setCount(v ?? 1)} />
         </Form.Item>
       </Form>
-      <Typography.Text type="secondary">Mã sẽ tạo: {preview.length ? preview.join(', ') : '…'}</Typography.Text>
+      <div className="code-preview">
+        <Typography.Text className="num">Mã sẽ tạo: {preview.length ? preview.join(', ') : '…'}</Typography.Text>
+      </div>
       {error && (
         <div style={{ marginTop: 8 }}>
           <Typography.Text type="danger">{error}</Typography.Text>
