@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ĐT06 – Mượn &amp; xếp hàng chờ học liệu</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="#du-an"><span class="logo">ĐT06</span> Thư viện học liệu</a>
+  <nav aria-label="Các phần thuyết trình">
+    <a href="#du-an">Dự án &amp; nhóm</a>
+    <a href="#luong">Luồng dự án</a>
+    <a href="#cong-nghe">Công nghệ</a>
+    <a href="#quy-tac">Business rule</a>
+  </nav>
+</header>
+
+<main>
+  <!-- 1. Dự án & nhóm -->
+  <section id="du-an" class="screen dark">
+    <div class="wrap">
+      <p class="kicker">Đề tài ĐT06 · Hệ thống web</p>
+      <h1>Mượn &amp; xếp hàng chờ học liệu</h1>
+      <p class="lead">Sinh viên tìm sách, gửi yêu cầu và tự xếp hàng khi hết bản. Nhân viên thư viện giữ đúng bản sao, bàn giao, nhận trả và chuyển lượt cho người kế tiếp <strong>đúng thứ tự</strong>.</p>
+      <div class="cols-3">
+        <article class="card">
+          <h3>Mục tiêu</h3>
+          <ul>
+            <li>Theo dõi từng bản sao và hạn giữ</li>
+            <li>Hàng chờ công bằng: ai gửi trước được trước</li>
+            <li>Thông báo kịp thời, tra được ai đang mượn, được giữ, đang chờ</li>
+          </ul>
+        </article>
+        <article class="card danger">
+          <h3>Không được phép xảy ra</h3>
+          <ul>
+            <li>Một bản sao giữ hoặc cho mượn cho hai người cùng lúc</li>
+            <li>Người đến sau được giữ trước người đến trước</li>
+            <li>Lượt hết hạn mà không chuyển cho ai và không ai biết</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Người dùng</h3>
+          <ul>
+            <li><b>Sinh viên:</b> tìm, yêu cầu, xem vị trí, hỏi trợ lý</li>
+            <li><b>Nhân viên:</b> giữ bản, bàn giao, nhận trả, đối chiếu</li>
+            <li><b>Quản trị viên:</b> quản lý tài khoản</li>
+            <li><b>Hệ thống:</b> tự hết hạn giữ, chuyển lượt, nhắc hạn</li>
+          </ul>
+        </article>
+      </div>
+      <h2 class="team-title">Nhóm thực hiện</h2>
+      <ul class="team">
+        <li><span class="avatar">L</span><span><b>Phạm Trương Long</b><small>SE180728</small></span></li>
+        <li><span class="avatar">H</span><span><b>Lê Gia Huy</b></span></li>
+        <li><span class="avatar">K</span><span><b>Trần Lê Đăng Khoa</b></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 2. Luồng dự án -->
+  <section id="luong" class="screen">
+    <div class="wrap">
+      <p class="kicker">Luồng dự án</p>
+      <h2>Một yêu cầu đi từ lúc gửi đến lúc chuyển lượt</h2>
+      <ol class="flow">
+        <li><span class="who sv">Sinh viên</span><b>Gửi yêu cầu</b><p>Tìm theo tên, xem số bản còn, gửi yêu cầu mượn.</p></li>
+        <li><span class="who ht">Hệ thống</span><b>Xếp hàng chờ</b><p>Theo thời điểm gửi; sinh viên thấy vị trí của mình.</p></li>
+        <li><span class="who nv">Nhân viên</span><b>Giữ bản</b><p>Chọn đúng cuốn theo mã, ghi hạn giữ (2 ngày).</p></li>
+        <li><span class="who nv">Nhân viên</span><b>Bàn giao</b><p>Đúng người, đúng cuốn, còn hạn. Tạo lượt mượn (14 ngày).</p></li>
+        <li><span class="who nv">Nhân viên</span><b>Nhận trả</b><p>Ghi nhận theo mã bản sao; đánh dấu nếu trả trễ.</p></li>
+        <li><span class="who ht">Hệ thống</span><b>Chuyển lượt</b><p>Giữ cho người đầu hàng và báo trong app, qua email.</p></li>
+      </ol>
+
+      <div class="cols-3 branches">
+        <article class="card warn">
+          <h3>Không đến nhận đúng hạn</h3>
+          <p>Hệ thống tự chuyển yêu cầu sang <b>Quá hạn nhận</b>, ghi một lần bỏ lỡ và chuyển bản cho người kế tiếp.</p>
+        </article>
+        <article class="card warn">
+          <h3>Sinh viên hủy</h3>
+          <p>Đang chờ thì rời hàng, người sau tiến lên. Đang được giữ thì bản chuyển ngay cho người kế tiếp.</p>
+        </article>
+        <article class="card">
+          <h3>Không còn ai chờ</h3>
+          <p>Trả tại quầy: bản về <b>Sẵn sàng</b>. Đang ở kệ giữ: <b>Chờ về kệ</b> đến khi nhân viên cất lại.</p>
+        </article>
+      </div>
+
+      <div class="states" aria-label="Vòng đời của một bản sao">
+        <span class="states-label">Một bản sao luôn ở đúng một trạng thái</span>
+        <span class="state ok">Sẵn sàng</span><i>→</i>
+        <span class="state info">Đang giữ</span><i>→</i>
+        <span class="state info">Đang mượn</span><i>→</i>
+        <span class="state wait">Chờ về kệ</span><i>→</i>
+        <span class="state ok">Sẵn sàng</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Công nghệ -->
+  <section id="cong-nghe" class="screen">
+    <div class="wrap">
+      <p class="kicker">Công nghệ</p>
+      <h2>Các thành phần kết nối với nhau thế nào</h2>
+      <div class="stage-box">
+        <div class="stage" id="stage">
+          <svg class="wires" viewBox="0 0 1200 520" aria-hidden="true">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker>
+            </defs>
+            <g class="wire" data-ends="web api"><path id="w-rest" d="M300 250H456"/><text x="378" y="236">REST + token</text><text x="378" y="272" class="sub">mọi thao tác nghiệp vụ</text></g>
+            <g class="wire" data-ends="web supa"><path id="w-auth" d="M170 150C170 45 990 45 990 126"/><text x="580" y="90">Đăng nhập (Supabase Auth)</text></g>
+            <g class="wire live" data-ends="web supa"><path id="w-rt" d="M1070 130C1070 -12 90 -12 90 146"/><text x="580" y="17">Realtime: đẩy thông báo về trình duyệt</text></g>
+            <g class="wire" data-ends="api supa"><path id="w-db" d="M710 250H876"/><text x="794" y="236">Prisma</text><text x="794" y="272" class="sub">giao dịch + khóa dòng</text></g>
+            <g class="wire" data-ends="api mail"><path id="w-smtp" d="M520 370 468 418"/><text x="446" y="392">SMTP</text></g>
+            <g class="wire" data-ends="api ai"><path id="w-llm" d="M650 370 706 418"/><text x="758" y="392">LlmProvider</text></g>
+            <g class="wire dashed" data-ends="supa backup"><path id="w-sync" d="M1030 340V412"/><text x="1118" y="382">sao chép một chiều</text></g>
+            <g class="dots">
+              <circle r="5"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#w-rest"/></animateMotion></circle>
+              <circle r="5"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#w-auth"/></animateMotion></circle>
+              <circle r="5" class="amber"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#w-rt"/></animateMotion></circle>
+              <circle r="5"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#w-db"/></animateMotion></circle>
+              <circle r="4"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#w-smtp"/></animateMotion></circle>
+              <circle r="4"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#w-llm"/></animateMotion></circle>
+            </g>
+          </svg>
+
+          <button type="button" class="node" data-node="web" style="left:20px;top:150px;width:280px;height:220px"
+            data-info="Giao diện chạy trên trình duyệt: React dựng màn hình, Vite đóng gói, Ant Design cho bảng và form, Sigma.js vẽ bản đồ kiến thức. Chỉ đọc ghi nghiệp vụ qua API.">
+            <span class="node-title">Trình duyệt · Web</span>
+            <span class="techs">
+              <span><img src="assets/icons/react.svg" alt="">React 19</span>
+              <span><img src="assets/icons/vite.svg" alt="">Vite</span>
+              <span><img src="assets/icons/antdesign.svg" alt="">Ant Design</span>
+              <span><i class="mono">Σ</i>Sigma.js</span>
+            </span>
+          </button>
+
+          <button type="button" class="node core" data-node="api" style="left:460px;top:150px;width:250px;height:220px"
+            data-info="NestJS là nơi duy nhất ghi dữ liệu nghiệp vụ: kiểm tra token và vai trò, chuyển trạng thái trong giao dịch, và cứ 30 giây tự hết hạn giữ, chuyển lượt, nhắc hạn.">
+            <span class="node-title">Máy chủ · API</span>
+            <span class="techs">
+              <span><img src="assets/icons/nestjs.svg" alt="">NestJS 11</span>
+              <span><img src="assets/icons/prisma.svg" alt="">Prisma 6</span>
+            </span>
+            <span class="note">Tác vụ định kỳ mỗi 30 giây</span>
+          </button>
+
+          <button type="button" class="node" data-node="supa" style="left:880px;top:130px;width:300px;height:210px"
+            data-info="Supabase cung cấp PostgreSQL (tìm tiếng Việt bằng unaccent và pg_trgm), đăng nhập và kênh Realtime. Bật RLS nên khóa công khai không đọc ghi được dữ liệu nghiệp vụ.">
+            <span class="node-title">Supabase · chính</span>
+            <span class="techs">
+              <span><img src="assets/icons/supabase.svg" alt="">Supabase</span>
+              <span><img src="assets/icons/postgresql.svg" alt="">PostgreSQL</span>
+            </span>
+            <span class="note">Auth · Realtime · RLS</span>
+          </button>
+
+          <button type="button" class="node small" data-node="backup" style="left:900px;top:416px;width:280px;height:92px"
+            data-info="Dự án Supabase thứ hai để dự phòng khi demo: sao chép một chiều từ dự án chính, đổi bằng file cấu hình khác.">
+            <span class="techs"><span><img src="assets/icons/supabase.svg" alt="">Supabase dự phòng</span></span>
+          </button>
+
+          <button type="button" class="node small" data-node="mail" style="left:330px;top:420px;width:200px;height:88px"
+            data-info="Mailpit là hộp thư giả lập chạy bằng Docker: nhận email nhắc hạn, thông báo giữ bản, link đặt mật khẩu và xem được trên trình duyệt.">
+            <span class="techs"><span><i class="mono">@</i>Mailpit</span></span>
+            <span class="note">hộp thư demo</span>
+          </button>
+
+          <button type="button" class="node small" data-node="ai" style="left:610px;top:420px;width:240px;height:88px"
+            data-info="Gemini bản miễn phí, chỉ được gọi khi trợ lý không hiểu câu gõ tự do hoặc viết tóm tắt lần đầu. Không gửi họ tên, mã SV, email, điểm; mỗi sinh viên 20 lượt một ngày.">
+            <span class="techs"><span><img src="assets/icons/googlegemini.svg" alt="">Gemini</span></span>
+            <span class="note">trợ lý học liệu</span>
+          </button>
+        </div>
+      </div>
+      <p class="node-info" id="info" aria-live="polite">Rê chuột hoặc bấm vào một khối để xem vai trò và các đường nối của nó.</p>
+      <ul class="tools">
+        <li><img src="assets/icons/typescript.svg" alt="">TypeScript <small>cả web và API</small></li>
+        <li><img src="assets/icons/pnpm.svg" alt="">pnpm workspaces <small>một repo</small></li>
+        <li><img src="assets/icons/docker.svg" alt="">Docker <small>Mailpit, CSDL test</small></li>
+        <li><img src="assets/icons/jest.svg" alt="">Jest <small>test API</small></li>
+        <li><img src="assets/icons/vitest.svg" alt="">Vitest <small>test web</small></li>
+        <li><img src="assets/icons/github.svg" alt="">GitHub <small>nhánh theo tính năng</small></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 4. Business rule -->
+  <section id="quy-tac" class="screen">
+    <div class="wrap">
+      <p class="kicker">Business rule</p>
+      <h2>Quy tắc giữ cho hàng chờ đúng và công bằng</h2>
+      <p class="legend"><span class="must-mark"></span> Phần bắt buộc của đề: theo dõi từng bản sao, hạn giữ, chuyển lượt đúng thứ tự</p>
+      <div class="rules">
+        <div>
+          <h3>Bản sao</h3>
+          <dl>
+            <div class="must"><dt>BR-01</dt><dd>Mỗi bản ở đúng một trạng thái, gắn tối đa một người. Hai thao tác đồng thời chỉ một cái thành công.</dd></div>
+            <div><dt>BR-10</dt><dd>Chỉ bàn giao đúng sinh viên, đúng bản đang giữ, còn hạn giữ.</dd></div>
+            <div><dt>BR-11</dt><dd>Nhận trả theo mã bản sao; trả trễ được đánh dấu, không phạt tiền.</dd></div>
+            <div><dt>BR-12</dt><dd>Mọi thay đổi trạng thái đều ghi nhật ký để đối chiếu.</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h3>Hàng chờ</h3>
+          <dl>
+            <div class="must"><dt>BR-02</dt><dd>Xếp theo thời điểm gửi: ai trước được trước.</dd></div>
+            <div class="must"><dt>BR-03</dt><dd>Bản vừa được giải phóng thì giữ ngay cho người đầu hàng và báo họ.</dd></div>
+            <div><dt>BR-04</dt><dd>Có bản rảnh và có người chờ thì vào danh sách “Cần giữ bản” của nhân viên.</dd></div>
+            <div><dt>BR-07</dt><dd>Hủy khi đang chờ thì người sau tiến lên; hủy khi được giữ thì chuyển lượt ngay.</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h3>Thời hạn &amp; nhắc</h3>
+          <dl>
+            <div><dt>BR-05</dt><dd>Giữ 2 ngày, mượn 14 ngày (chế độ demo tính bằng phút).</dd></div>
+            <div class="must"><dt>BR-06</dt><dd>Kiểm tra ít nhất mỗi phút; quá hạn giữ thì mất lượt, chuyển người kế tiếp.</dd></div>
+            <div><dt>BR-13</dt><dd>Nhắc trước hạn nhận 4 giờ và trước hạn trả 1 ngày.</dd></div>
+            <div><dt>BR-20</dt><dd>Quá hạn trả thì nhắc mỗi ngày; nhân viên bấm “Nhắc trả” tối đa một lần mỗi ngày.</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h3>Giới hạn</h3>
+          <dl>
+            <div><dt>BR-08</dt><dd>Tối đa 3 cuốn đang giữ hoặc mượn, 5 yêu cầu đang chờ.</dd></div>
+            <div><dt>BR-09</dt><dd>Không có hai yêu cầu cho cùng một đầu sách, hay yêu cầu cuốn đang mượn.</dd></div>
+            <div><dt>BR-21</dt><dd>Chặn yêu cầu mới khi đang quá hạn trả, hoặc trả trễ từ 3 lần (khóa 7 ngày).</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="main.js"></script>
+</body>
+</html>
