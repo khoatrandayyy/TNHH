@@ -1,5 +1,5 @@
 // Kiểu dữ liệu trả về của REST API, dùng chung cho apps/api và apps/web.
-import type { BorrowRequestStatus, LoanStatus } from './status';
+import type { BorrowRequestStatus, CopyStatus, LoanStatus } from './status';
 
 /** Yêu cầu đang hoạt động của chính SV với một đầu sách (gắn vào kết quả tìm kiếm). */
 export interface MyTitleState {
@@ -82,4 +82,39 @@ export interface MyRequestsOverview {
   loans: MyLoan[];
   quota: RequestQuota;
   pickupLocation: string;
+}
+
+/** Sinh viên như nhân viên thấy ở các màn quầy (NV-01 → NV-04). */
+export interface StaffStudentRef {
+  id: string;
+  fullName: string;
+  studentCode: string | null;
+}
+
+/** Một bản sao còn rảnh (Sẵn sàng / Chờ về kệ) có thể chọn để giữ (BR-04). */
+export interface HoldableCopy {
+  id: string;
+  barcode: string;
+  status: CopyStatus;
+}
+
+/** GET /holds/pending – một việc "Cần giữ bản" (NV-01, BR-04). */
+export interface PendingHoldItem {
+  requestId: string;
+  requestedAt: string;
+  /** Vị trí của yêu cầu trong hàng chờ của đầu sách (BR-02). */
+  position: number;
+  student: StaffStudentRef;
+  title: { id: string; code: string; name: string };
+  /** Bản rảnh của đúng đầu sách này. */
+  copies: HoldableCopy[];
+}
+
+/** POST /holds/assign – kết quả giữ bản (NV-01). */
+export interface AssignHoldResult {
+  requestId: string;
+  copyBarcode: string;
+  holdExpiresAt: string;
+  student: StaffStudentRef;
+  title: { id: string; code: string; name: string };
 }
