@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ConfirmSheet } from './ConfirmSheet';
+import { ConfirmSheet, SHEET_Z_INDEX } from './ConfirmSheet';
 
 const base = { open: true, title: 'Hủy yêu cầu?', okText: 'Hủy yêu cầu', cancelText: 'Giữ yêu cầu', tone: 'danger' as const };
 
@@ -20,12 +20,24 @@ describe('ConfirmSheet', () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
+  it('desktop: Escape calls onCancel', async () => {
+    const onCancel = vi.fn();
+    render(<ConfirmSheet {...base} onOk={() => undefined} onCancel={onCancel} />);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.keyDown(dialog, { key: 'Escape', code: 'Escape', keyCode: 27 });
+    expect(onCancel).toHaveBeenCalled();
+  });
+
   it('mobile: renders in bottom drawer', async () => {
     window.matchMedia = ((q: string) =>
       ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false }) as unknown as MediaQueryList) as typeof window.matchMedia;
     render(<ConfirmSheet {...base} onOk={() => undefined} onCancel={() => undefined} />);
     const dialog = await screen.findByRole('dialog');
     expect(dialog.closest('.ant-drawer-bottom')).not.toBeNull();
+    const root = dialog.closest('.ant-drawer') as HTMLElement;
+    const z = Number(root.style.zIndex);
+    expect(z).toBe(SHEET_Z_INDEX);
+    expect(z).toBeGreaterThan(10); // .sv-tabbar z-index
   });
 
   it('pending onOk shows loading', async () => {

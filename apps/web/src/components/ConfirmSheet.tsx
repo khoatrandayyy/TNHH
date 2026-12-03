@@ -1,6 +1,8 @@
 import { Button, Drawer, Flex, Grid, Modal } from 'antd';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { color, radius } from '../theme/tokens';
+
+export const SHEET_Z_INDEX = 1100;
 
 type Tone = 'primary' | 'navy' | 'danger';
 
@@ -22,12 +24,10 @@ export function ConfirmSheet({ open, title, children, okText, cancelText, onOk, 
   const [loading, setLoading] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  // Nút an toàn được focus sẵn khi hộp mở (sau khi Ant Design đặt focus vào hộp).
-  useEffect(() => {
-    if (!open || tone !== 'danger') return;
-    const t = window.setTimeout(() => cancelRef.current?.focus(), 30);
-    return () => window.clearTimeout(t);
-  }, [open, tone, wide]);
+  // Nút an toàn được focus sẵn khi hộp mở xong.
+  const focusSafe = (opened: boolean) => {
+    if (opened && tone === 'danger') cancelRef.current?.focus();
+  };
 
   const handleOk = async () => {
     setLoading(true);
@@ -41,7 +41,7 @@ export function ConfirmSheet({ open, title, children, okText, cancelText, onOk, 
   const okButton =
     tone === 'danger' ? (
       <Button shape="round" size="large" loading={loading} onClick={handleOk} block={!wide}
-        style={{ background: '#B42318', borderColor: '#B42318', color: '#fff' }}>
+        className="btn-danger">
         {okText}
       </Button>
     ) : tone === 'navy' ? (
@@ -82,6 +82,7 @@ export function ConfirmSheet({ open, title, children, okText, cancelText, onOk, 
         open={open}
         title={title}
         onCancel={onCancel}
+        afterOpenChange={focusSafe}
         width={460}
         centered
         destroyOnHidden
@@ -104,8 +105,9 @@ export function ConfirmSheet({ open, title, children, okText, cancelText, onOk, 
       placement="bottom"
       title={title}
       onClose={onCancel}
+      afterOpenChange={focusSafe}
       height="auto"
-      zIndex={1100}
+      zIndex={SHEET_Z_INDEX}
       destroyOnHidden
       styles={{
         wrapper: { borderRadius: `${radius.dialog}px ${radius.dialog}px 0 0`, overflow: 'hidden' },

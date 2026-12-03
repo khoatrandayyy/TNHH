@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
+import { LazyMotion, MotionConfig, domMax } from 'motion/react';
 
 /**
  * Cấu hình chuyển động toàn app: tôn trọng prefers-reduced-motion, nạp tính năng lười.
@@ -8,7 +8,7 @@ import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 export function MotionProvider({ children }: { children: ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
-      <LazyMotion features={domAnimation} strict>
+      <LazyMotion features={domMax} strict>
         {children}
       </LazyMotion>
     </MotionConfig>

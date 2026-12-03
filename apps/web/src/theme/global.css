@@ -88,8 +88,7 @@ body {
   border-radius: 999px;
 }
 .ant-btn.btn-danger-soft:not(:disabled):hover {
-  background: #fbd9d5;
-  border-color: #fbd9d5;
+  opacity: 0.9;
   color: #b42318;
 }
 
@@ -101,4 +100,17 @@ h1.ant-typography.page-title {
   h1.ant-typography.page-title {
     font-size: 24px;
   }
+}
+
+.ant-btn.btn-danger {
+  background: #b42318;
+  border-color: #b42318;
+  color: #fff;
+  border-radius: 999px;
+}
+.ant-btn.btn-danger:not(:disabled):hover {
+  background: #b42318;
+  border-color: #b42318;
+  color: #fff;
+  opacity: 0.9;
 }
