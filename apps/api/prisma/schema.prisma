@@ -80,33 +80,37 @@ model User {
   studentCode String?  @unique @map("student_code")
   /// Số lần bỏ lỡ lượt giữ (BR-06, D7) – chưa phạt trong MVP.
   missedCount Int      @default(0) @map("missed_count")
+  /// Ngành đang học (khung chương trình); NULL = chưa gán ngành, bản đồ dùng các môn chung.
+  majorId     String?  @map("major_id") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  requests      BorrowRequest[]
-  loans         Loan[]
-  notifications Notification[]
+  requests       BorrowRequest[]
+  loans          Loan[]
+  notifications  Notification[]
   courseProgress StudentCourseProgress[]
   chatUsage      ChatDailyUsage[]
+  major          Major?                  @relation(fields: [majorId], references: [id])
 
+  @@index([majorId])
   @@map("users")
 }
 
 /// Đầu sách (học liệu), ví dụ "Giải tích 1".
 model Title {
-  id         String   @id @default(uuid()) @db.Uuid
-  code       String   @unique
-  name       String
-  author     String?
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  name        String
+  author      String?
   /// GĐ2 – link bản mềm bên ngoài (BR-14); hệ thống không lưu nội dung.
   softCopyUrl String?  @map("soft_copy_url")
   /// lower(unaccent(name)), do trigger titles_name_search điền – phục vụ tìm có/không dấu (SV-01).
-  nameSearch String   @default("") @map("name_search")
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  nameSearch  String   @default("") @map("name_search")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  copies   Copy[]
-  requests BorrowRequest[]
+  copies          Copy[]
+  requests        BorrowRequest[]
   courseMaterials CourseMaterial[]
 
   @@index([nameSearch(ops: raw("gin_trgm_ops"))], type: Gin, map: "titles_name_search_trgm_idx")
@@ -265,14 +269,19 @@ model Course {
   requiredBy    CoursePrerequisite[]    @relation("PrerequisiteOf")
   progress      StudentCourseProgress[]
   materials     CourseMaterial[]
+  curricula     CurriculumCourse[]
 
   @@map("courses")
 }
 
 /// GĐ2 – quan hệ tiên quyết: muốn học `course` phải học `prerequisite` trước.
 model CoursePrerequisite {
-  courseId       String @map("course_id") @db.Uuid
-  prerequisiteId String @map("prerequisite_id") @db.Uuid
+  courseId         String @map("course_id") @db.Uuid
+  prerequisiteId   String @map("prerequisite_id") @db.Uuid
+  /// Điểm tối thiểu môn tiên quyết (VD 4); NULL = chỉ cần đạt.
+  minScore         Float? @map("min_score")
+  /// Các dòng cùng nhóm của một môn thay thế nhau (đạt một môn là đủ); NULL = bắt buộc.
+  alternativeGroup Int?   @map("alternative_group")
 
   course       Course @relation("CourseRequires", fields: [courseId], references: [id])
   prerequisite Course @relation("PrerequisiteOf", fields: [prerequisiteId], references: [id])
@@ -329,4 +338,39 @@ model ChatDailyUsage {
 
   @@id([userId, day])
   @@map("chat_daily_usage")
+}
+
+/// Ngành đào tạo có khung chương trình (VD SE, SS).
+model Major {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  courses  CurriculumCourse[]
+  students User[]
+
+  @@map("majors")
+}
+
+/// Môn trong khung chương trình của một ngành.
+model CurriculumCourse {
+  majorId         String   @map("major_id") @db.Uuid
+  courseId        String   @map("course_id") @db.Uuid
+  /// Kỳ trong khung: 0 = kỳ dự bị, 1–9.
+  semester        Int
+  /// Số thứ tự trong khung.
+  position        Int
+  /// Môn tổ hợp (chọn trong nhóm).
+  isElectiveGroup Boolean  @default(false) @map("is_elective_group")
+  /// Mã môn tương đương.
+  equivalentCodes String[] @default([]) @map("equivalent_codes")
+
+  major  Major  @relation(fields: [majorId], references: [id])
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@id([majorId, courseId])
+  @@index([courseId])
+  @@map("curriculum_courses")
 }
