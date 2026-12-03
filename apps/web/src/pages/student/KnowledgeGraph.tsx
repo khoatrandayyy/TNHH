@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type Graph from 'graphology';
-import Sigma from 'sigma';
+import type Sigma from 'sigma';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { color, font } from '../../theme/tokens';
 import type { MapNodeAttributes } from './knowledge-map-graph';
@@ -20,6 +20,9 @@ interface Props {
   label: string;
 }
 
+/** Khung nhìn ban đầu: lùi nhẹ và lệch phải để nhãn cột cuối (vẽ bên phải nút) không bị cắt. */
+const HOME_VIEW = { x: 0.56, y: 0.5, angle: 0, ratio: 1.15 };
+
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** ≤ 300ms; tắt khi người dùng bật giảm chuyển động. */
 const duration = () => (reducedMotion() ? 0 : 250);
@@ -30,37 +33,44 @@ export const KnowledgeGraph = forwardRef<KnowledgeGraphHandle, Props>(function K
   const sigma = useRef<Sigma<MapNodeAttributes> | null>(null);
   const clickRef = useRef(onClickNode);
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(0);
 
   useEffect(() => {
     clickRef.current = onClickNode;
   }, [onClickNode]);
 
   useEffect(() => {
-    if (!container.current) return;
-    let renderer: Sigma<MapNodeAttributes>;
-    try {
-      renderer = new Sigma(graph, container.current, {
-        defaultEdgeType: 'arrow',
-        renderEdgeLabels: false,
-        labelFont: font,
-        labelSize: 13,
-        labelWeight: '500',
-        labelColor: { color: color.text },
-        labelRenderedSizeThreshold: 0,
-        zIndex: true,
-        minCameraRatio: 0.08,
-        maxCameraRatio: 4,
-      });
-    } catch {
-      setFailed(true);
-      return;
-    }
-    renderer.on('clickNode', ({ node }) => clickRef.current(node, graph.getNodeAttributes(node)));
-    renderer.on('enterNode', () => container.current && (container.current.style.cursor = 'pointer'));
-    renderer.on('leaveNode', () => container.current && (container.current.style.cursor = 'grab'));
-    sigma.current = renderer;
+    const el = container.current;
+    if (!el) return;
+    let renderer: Sigma<MapNodeAttributes> | null = null;
+    let cancelled = false;
+    // Nạp Sigma (WebGL) khi cần: tách khỏi bundle chính, trình duyệt không có WebGL chỉ hỏng ô bản đồ.
+    import('sigma')
+      .then(({ default: SigmaCtor }) => {
+        if (cancelled) return;
+        renderer = new SigmaCtor(graph, el, {
+          defaultEdgeType: 'arrow',
+          renderEdgeLabels: false,
+          labelFont: font,
+          labelSize: 13,
+          labelWeight: '500',
+          labelColor: { color: color.text },
+          labelRenderedSizeThreshold: 0,
+          zIndex: true,
+          minCameraRatio: 0.08,
+          maxCameraRatio: 4,
+        });
+        renderer.getCamera().setState(HOME_VIEW);
+        renderer.on('clickNode', ({ node }) => clickRef.current(node, graph.getNodeAttributes(node)));
+        renderer.on('enterNode', () => (el.style.cursor = 'pointer'));
+        renderer.on('leaveNode', () => (el.style.cursor = 'grab'));
+        sigma.current = renderer;
+        setReady((n) => n + 1);
+      })
+      .catch(() => !cancelled && setFailed(true));
     return () => {
-      renderer.kill();
+      cancelled = true;
+      renderer?.kill();
       sigma.current = null;
     };
   }, [graph]);
@@ -70,12 +80,12 @@ export const KnowledgeGraph = forwardRef<KnowledgeGraphHandle, Props>(function K
     const s = sigma.current;
     if (!s) return;
     s.setSetting('nodeReducer', (node, data) => (node === selected ? { ...data, size: (data.size ?? 9) * 1.4, highlighted: true, zIndex: 2 } : data));
-  }, [selected, graph]);
+  }, [selected, graph, ready]);
 
   useImperativeHandle(ref, () => ({
     zoomIn: () => sigma.current?.getCamera().animatedZoom({ duration: duration() }),
     zoomOut: () => sigma.current?.getCamera().animatedUnzoom({ duration: duration() }),
-    reset: () => sigma.current?.getCamera().animatedReset({ duration: duration() }),
+    reset: () => sigma.current?.getCamera().animate(HOME_VIEW, { duration: duration() }),
     focus: (nodeKey) => {
       const s = sigma.current;
       const pos = s?.getNodeDisplayData(nodeKey);

@@ -49,9 +49,13 @@ export function KnowledgeMapPage() {
   const onClickNode = useCallback(
     (_key: string, attrs: MapNodeAttributes) => {
       if (attrs.kind === 'material' && attrs.titleName) navigate(detailPath(attrs.titleName));
-      else setSelected((cur) => (cur === attrs.courseId ? null : attrs.courseId));
+      else if (selected === attrs.courseId) setSelected(null);
+      else {
+        setSelected(attrs.courseId);
+        graphRef.current?.focus(attrs.courseId);
+      }
     },
-    [navigate],
+    [navigate, selected],
   );
 
   const courseOptions = useMemo(

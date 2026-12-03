@@ -106,7 +106,7 @@ export function createCourseGraph(map: KnowledgeMap): Graph<MapNodeAttributes> {
   }
   for (const e of map.edges) {
     if (graph.hasNode(e.from) && graph.hasNode(e.to) && !graph.hasEdge(e.from, e.to)) {
-      graph.addDirectedEdge(e.from, e.to, { size: 1.5, color: color.border, type: 'arrow' });
+      graph.addDirectedEdge(e.from, e.to, { size: 2, color: color.neutral, type: 'arrow' });
     }
   }
   return graph;
@@ -129,10 +129,10 @@ export function showMaterials(graph: Graph<MapNodeAttributes>, map: KnowledgeMap
     items.forEach((m, i) => {
       const key = materialKey(courseId, m.title.id);
       if (graph.hasNode(key)) return;
-      const angle = items.length === 1 ? 0 : -Math.PI / 3 + ((2 * Math.PI) / 3) * (i / (items.length - 1));
+      // Một cột gọn bên phải môn, nằm trong khoảng trống giữa hai lớp môn.
       graph.addNode(key, {
-        x: x + Math.cos(angle) * 1.2,
-        y: y + Math.sin(angle) * 1.2,
+        x: x + 1.2,
+        y: y + ((items.length - 1) / 2 - i) * 0.3,
         label: materialLabel(m),
         size: MATERIAL_SIZE,
         color: m.availableCopies > 0 ? status.success.fg : status.warning.fg,

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { KnowledgeMap } from '@dt06/shared';
 import { KnowledgeMapPage } from './KnowledgeMapPage';
@@ -12,10 +12,12 @@ vi.mock('../../lib/api', () => ({
 // jsdom không có WebGL: thay Sigma bằng bản giả ghi lại handler để giả lập bấm nút.
 type Handler = (payload: { node: string }) => void;
 const sigmas: { handlers: Record<string, Handler>; graph: { order: number } }[] = [];
+const webgl = { broken: false };
 vi.mock('sigma', () => ({
   default: class FakeSigma {
     handlers: Record<string, Handler> = {};
     constructor(public graph: { order: number }) {
+      if (webgl.broken) throw new Error('WebGL2 không có');
       sigmas.push(this);
     }
     on(event: string, handler: Handler) {
@@ -27,7 +29,7 @@ vi.mock('sigma', () => ({
       return { x: 0.5, y: 0.5 };
     }
     getCamera() {
-      return { animate: vi.fn(), animatedZoom: vi.fn(), animatedUnzoom: vi.fn(), animatedReset: vi.fn() };
+      return { setState: vi.fn(), animate: vi.fn(), animatedZoom: vi.fn(), animatedUnzoom: vi.fn(), animatedReset: vi.fn() };
     }
   },
 }));
@@ -78,18 +80,34 @@ const renderPage = () =>
     </MemoryRouter>,
   );
 
+/** Đợi bản đồ tải và Sigma (nạp động) được tạo. */
+const ready = async () => {
+  await screen.findByRole('img', { name: /Bản đồ kiến thức/ });
+  await waitFor(() => expect(sigmas.length).toBeGreaterThan(0));
+};
+
 const clickNode = (node: string) => act(() => sigmas.at(-1)!.handlers.clickNode({ node }));
 
 describe('KnowledgeMapPage (TM-03)', () => {
   beforeEach(() => {
     get.mockReset();
     sigmas.length = 0;
+    webgl.broken = false;
+  });
+
+  it('keeps the page usable when the browser cannot draw WebGL', async () => {
+    webgl.broken = true;
+    get.mockResolvedValue({ data });
+    renderPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trình duyệt không vẽ được bản đồ');
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
   });
 
   it('loads the map of the student and shows the BR-16 legend', async () => {
     get.mockResolvedValue({ data });
     renderPage();
     expect(await screen.findByRole('img', { name: /Bản đồ kiến thức gồm 3 môn/ })).toBeInTheDocument();
+    await waitFor(() => expect(sigmas).toHaveLength(1));
     expect(get).toHaveBeenCalledWith('/recommendations/knowledge-map');
     const legend = screen.getByRole('list', { name: 'Chú thích màu' });
     for (const text of ['Đạt (≥ 6,5)', 'Dưới 6,5 / trượt', 'Kỳ tới', 'Đang học', 'Chưa học']) {
@@ -101,7 +119,7 @@ describe('KnowledgeMapPage (TM-03)', () => {
   it('opens the materials of a course when its node is clicked, with copy status', async () => {
     get.mockResolvedValue({ data });
     renderPage();
-    await screen.findByRole('img', { name: /Bản đồ kiến thức/ });
+    await ready();
     clickNode('gt2');
     const panel = screen.getByRole('region', { name: 'Học liệu môn Giải tích 2' });
     expect(within(panel).getByRole('heading', { name: 'Giải tích 2' })).toBeInTheDocument();
@@ -117,7 +135,7 @@ describe('KnowledgeMapPage (TM-03)', () => {
   it('offers the soft copy only when no hard copy is available (BR-14)', async () => {
     get.mockResolvedValue({ data });
     renderPage();
-    await screen.findByRole('img', { name: /Bản đồ kiến thức/ });
+    await ready();
     clickNode('gt2');
     const links = screen.getAllByRole('link', { name: 'Đọc bản mềm' });
     expect(links).toHaveLength(1);
@@ -129,7 +147,7 @@ describe('KnowledgeMapPage (TM-03)', () => {
   it('goes to the search page to request a material from the panel or the graph', async () => {
     get.mockResolvedValue({ data });
     renderPage();
-    await screen.findByRole('img', { name: /Bản đồ kiến thức/ });
+    await ready();
     clickNode('gt2');
     clickNode('m:gt2:t2');
     expect(screen.getByTestId('where')).toHaveTextContent('/student?q=B%C3%A0i%20t%E1%BA%ADp%20Gi%E1%BA%A3i%20t%C3%ADch%202');
@@ -138,7 +156,7 @@ describe('KnowledgeMapPage (TM-03)', () => {
   it('marks a weak prerequisite as "Nên ôn" and shows its score', async () => {
     get.mockResolvedValue({ data });
     renderPage();
-    await screen.findByRole('img', { name: /Bản đồ kiến thức/ });
+    await ready();
     clickNode('xs');
     const panel = screen.getByRole('region', { name: 'Học liệu môn Xác suất thống kê' });
     expect(within(panel).getByText('Nên ôn')).toBeInTheDocument();
@@ -149,7 +167,7 @@ describe('KnowledgeMapPage (TM-03)', () => {
   it('finds a course by name without accents', async () => {
     get.mockResolvedValue({ data });
     renderPage();
-    await screen.findByRole('img', { name: /Bản đồ kiến thức/ });
+    await ready();
     const search = screen.getByRole('combobox');
     fireEvent.change(search, { target: { value: 'xac suat' } });
     fireEvent.click(await screen.findByTitle('Xác suất thống kê'));
