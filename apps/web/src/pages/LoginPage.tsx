@@ -7,6 +7,7 @@ import { FullPageSpin } from '../auth/FullPageSpin';
 import { homePathFor } from '../auth/roles';
 import { BrandMark } from '../components/BrandMark';
 import { SUPABASE_NOT_CONFIGURED, supabase } from '../lib/supabase';
+import { ForgotPasswordForm } from './ForgotPasswordForm';
 import { color, motion } from '../theme/tokens';
 import './login.css';
 
@@ -15,13 +16,14 @@ interface LoginForm {
   password: string;
 }
 
-/** Đăng nhập bằng tài khoản được thư viện cấp sẵn (không có đăng ký). */
+/** Đăng nhập bằng tài khoản thư viện cấp (không tự đăng ký); quên mật khẩu thì nhận link qua email. */
 export function LoginPage() {
   const { status, profile, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   if (status === 'loading') return <FullPageSpin />;
   if (status === 'authenticated' && profile) return <Navigate to={homePathFor(profile.role)} replace />;
@@ -58,38 +60,47 @@ export function LoginPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: motion.base, ease: motion.ease }}
         >
-          <Typography.Title level={1} style={{ fontSize: 28, margin: 0 }}>
-            Đăng nhập
-          </Typography.Title>
-          <Typography.Paragraph type="secondary" style={{ margin: '4px 0 24px' }}>
-            Dùng email trường cấp cho bạn.
-          </Typography.Paragraph>
+          {forgot ? (
+            <ForgotPasswordForm onBack={() => setForgot(false)} />
+          ) : (
+            <>
+            <Typography.Title level={1} style={{ fontSize: 28, margin: 0 }}>
+              Đăng nhập
+            </Typography.Title>
+            <Typography.Paragraph type="secondary" style={{ margin: '4px 0 24px' }}>
+              Dùng email trường cấp cho bạn.
+            </Typography.Paragraph>
 
-          {!supabase && <Alert type="warning" showIcon message={SUPABASE_NOT_CONFIGURED} style={{ marginBottom: 16 }} />}
+            {!supabase && <Alert type="warning" showIcon message={SUPABASE_NOT_CONFIGURED} style={{ marginBottom: 16 }} />}
 
-          <Form<LoginForm> layout="vertical" requiredMark={false} onFinish={onFinish} disabled={submitting}>
-            <Form.Item
-              label="Email"
-              name="email"
-              rules={[
-                { required: true, message: 'Nhập email trường cấp, ví dụ sv.a@dt06.test' },
-                { type: 'email', message: 'Email cần có dạng ten@truong' },
-              ]}
-            >
-              <Input placeholder="sv.a@dt06.test" autoComplete="username" inputMode="email" autoFocus />
-            </Form.Item>
-            <Form.Item label="Mật khẩu" name="password" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
-              <Input.Password autoComplete="current-password" />
-            </Form.Item>
-            {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} role="alert" />}
-            <Button type="primary" htmlType="submit" block loading={submitting} style={{ height: 48 }}>
-              {submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
+            <Form<LoginForm> layout="vertical" requiredMark={false} onFinish={onFinish} disabled={submitting}>
+              <Form.Item
+                label="Email"
+                name="email"
+                rules={[
+                  { required: true, message: 'Nhập email trường cấp, ví dụ sv.a@dt06.test' },
+                  { type: 'email', message: 'Email cần có dạng ten@truong' },
+                ]}
+              >
+                <Input placeholder="sv.a@dt06.test" autoComplete="username" inputMode="email" autoFocus />
+              </Form.Item>
+              <Form.Item label="Mật khẩu" name="password" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
+                <Input.Password autoComplete="current-password" />
+              </Form.Item>
+              {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} role="alert" />}
+              <Button type="primary" htmlType="submit" block loading={submitting} style={{ height: 48 }}>
+                {submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
+              </Button>
+            </Form>
+
+            <Button type="link" block onClick={() => setForgot(true)} style={{ marginTop: 8 }}>
+              Quên mật khẩu?
             </Button>
-          </Form>
-
-          <p className="login__help" style={{ color: color.textMuted }}>
-            Tài khoản do thư viện cấp. Quên mật khẩu? Liên hệ quầy thư viện.
-          </p>
+            <p className="login__help" style={{ color: color.textMuted }}>
+              Tài khoản do thư viện cấp.
+            </p>
+            </>
+          )}
         </m.div>
       </main>
     </div>

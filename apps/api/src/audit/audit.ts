@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 
-export type AuditEntity = 'Copy' | 'BorrowRequest' | 'Loan';
+export type AuditEntity = 'Copy' | 'BorrowRequest' | 'Loan' | 'User';
 
 export interface AuditEntry {
   entityType: AuditEntity;

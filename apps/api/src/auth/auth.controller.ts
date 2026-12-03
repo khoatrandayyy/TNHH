@@ -6,7 +6,8 @@ import type { AuthUser } from './auth.types';
 export class AuthController {
   /** Hồ sơ người đang đăng nhập (frontend dùng để điều hướng theo vai trò). */
   @Get('me')
-  me(@CurrentUser() user: AuthUser): AuthUser {
-    return user;
+  me(@CurrentUser() user: AuthUser): Omit<AuthUser, 'disabled'> {
+    const { id, email, fullName, role, studentCode } = user;
+    return { id, email, fullName, role, studentCode };
   }
 }

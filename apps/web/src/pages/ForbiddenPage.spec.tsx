@@ -26,4 +26,15 @@ describe('ForbiddenPage (403)', () => {
     expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(1);
     expect(screen.getByRole('button', { name: /Về trang của tôi/ })).toHaveClass('ant-btn-primary');
   });
+
+  it('names the admin area when a student opens it', () => {
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={['/admin']}>
+          <ForbiddenPage />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+    expect(screen.getByText('Trang này dành cho quản trị viên. Bạn đang đăng nhập là sinh viên.')).toBeInTheDocument();
+  });
 });

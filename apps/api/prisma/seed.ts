@@ -16,7 +16,7 @@ const prisma = new PrismaClient();
 interface SeedAccount {
   email: string;
   fullName: string;
-  role: 'SV' | 'NV';
+  role: 'SV' | 'NV' | 'AD';
   studentCode: string | null;
 }
 
@@ -26,6 +26,7 @@ const ACCOUNTS: SeedAccount[] = [
   { email: 'sv.c@dt06.test', fullName: 'Lê Văn C', role: 'SV', studentCode: 'SV003' },
   { email: 'sv.d@dt06.test', fullName: 'Phạm Thị D', role: 'SV', studentCode: 'SV004' },
   { email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null },
+  { email: 'admin@dt06.test', fullName: 'Quản trị viên', role: 'AD', studentCode: null },
 ];
 
 const TITLES = [

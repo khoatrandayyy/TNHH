@@ -100,3 +100,15 @@ describe('AUTH-01 – xác thực & phân quyền', () => {
   });
 
 });
+
+describe('AD-05 – tài khoản bị khoá', () => {
+  it('rejects a disabled account with 403 AUTH_ACCOUNT_DISABLED', async () => {
+    const prisma = createPrismaMock();
+    prisma.user.findUnique.mockResolvedValue({ ...svA, disabledAt: new Date() });
+    const { app } = await createTestApp(prisma);
+    const res = await request(app.getHttpServer()).get('/auth/me').set(await bearer(svA.id));
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({ code: 'AUTH_ACCOUNT_DISABLED', message: 'Tài khoản đã bị khoá, vui lòng liên hệ thư viện' });
+    await app.close();
+  });
+});

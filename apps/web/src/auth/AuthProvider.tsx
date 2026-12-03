@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, getErrorMessage } from '../lib/api';
+import { openedFromRecoveryLink } from '../lib/recovery-link';
 import { SUPABASE_NOT_CONFIGURED, supabase } from '../lib/supabase';
 import { AuthContext, type AuthContextValue, type AuthProfile, type AuthStatus } from './auth-context';
 
@@ -7,6 +8,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Chưa cấu hình Supabase thì không có phiên nào để khôi phục.
   const [status, setStatus] = useState<AuthStatus>(() => (supabase ? 'loading' : 'anonymous'));
   const [profile, setProfile] = useState<AuthProfile | null>(null);
+  const [recovering, setRecovering] = useState(openedFromRecoveryLink);
 
   const loadProfile = useCallback(async (): Promise<AuthProfile> => {
     try {
@@ -31,7 +33,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       else setStatus('anonymous');
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecovering(true);
+        loadProfile().catch(() => undefined);
+      }
       if (event === 'SIGNED_OUT') {
+        setRecovering(false);
         setProfile(null);
         setStatus('anonymous');
       }
@@ -69,6 +76,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('anonymous');
   }, []);
 
-  const value = useMemo<AuthContextValue>(() => ({ status, profile, signIn, signOut }), [status, profile, signIn, signOut]);
+  const finishRecovery = useCallback(() => setRecovering(false), []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({ status, profile, signIn, signOut, recovering, finishRecovery }),
+    [status, profile, signIn, signOut, recovering, finishRecovery],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { ChatModule } from './chat/chat.module';
@@ -33,6 +34,7 @@ import { UsersModule } from './users/users.module';
     HistoryLookupModule,
     RecommendationsModule,
     ChatModule,
+    AdminModule,
   ],
   controllers: [HealthController],
 })

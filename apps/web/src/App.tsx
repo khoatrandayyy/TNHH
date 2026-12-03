@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './auth/ProtectedRoute';
+import { AdminLayout } from './layouts/AdminLayout';
 import { STAFF_NAV, STUDENT_NOTIFICATIONS_PATH } from './layouts/nav';
 import { StaffLayout } from './layouts/StaffLayout';
 import { StudentLayout } from './layouts/StudentLayout';
+import { UsersPage } from './pages/admin/UsersPage';
 import { HomeRedirect } from './pages/HomeRedirect';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { SetPasswordPage } from './pages/SetPasswordPage';
 import { CatalogPage } from './pages/staff/CatalogPage';
 import { HandoverPage } from './pages/staff/HandoverPage';
 import { HistoryLookupPage } from './pages/staff/HistoryLookupPage';
@@ -36,6 +39,7 @@ export function App() {
     <Routes>
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/set-password" element={<SetPasswordPage />} />
       <Route path="/status" element={<SystemStatusPage />} />
 
       <Route element={<ProtectedRoute role="SV" />}>
@@ -59,6 +63,12 @@ export function App() {
               <Route key="index" index element={element} />
             );
           })}
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute role="AD" />}>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<UsersPage />} />
         </Route>
       </Route>
 

@@ -5,4 +5,8 @@ describe('homePathFor', () => {
     expect(homePathFor('SV')).toBe('/student');
     expect(homePathFor('NV')).toBe('/staff');
   });
+
+  it('sends the admin to /admin', () => {
+    expect(homePathFor('AD')).toBe('/admin');
+  });
 });
