@@ -371,3 +371,32 @@ export interface ShelveResult { copyId; barcode; status }
 - [x] **Step 7:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
 
 **Ngoài phạm vi:** nút "Hoàn tác 5 giây" trong wireframe – SRS không có chuyển trạng thái `SanSang → ChoVeKe` nên chưa làm.
+
+---
+
+### Task 13: NV-06 – Danh mục tối giản (issue #13)
+
+Nhánh `feature/nv-06-catalog`, tạo từ `feature/nv-04-reconcile` (#13 phụ thuộc #9).
+
+**Produces:**
+```ts
+// @dt06/shared
+export function isValidTitleCode(code: string): boolean;            // 2–10 chữ/số
+export function copyBarcodeSeq(titleCode: string, barcode: string): number | null;  // "GT1-012" → 12
+export interface CreatedTitle { id; code; name; author }
+export interface AddCopiesResult { title; barcodes: string[]; pendingHolds: number }
+// ErrorCode: TITLE_CODE_DUPLICATE (409), COPY_BARCODE_DUPLICATE (409)
+// apps/api/src/catalog: CatalogService.createTitle(), nextBarcodes(), addCopies()
+// API (NV): POST /catalog/titles { code, name, author? } ; GET /catalog/titles/:id/next-barcodes?count= ;
+//           POST /catalog/titles/:id/copies { count } | { barcode }
+// Danh sách dùng lại GET /catalog/titles?q= (SV-01).
+```
+
+- [x] **Step 1: Test CSDL hỏng** – `test/db/catalog-admin.db-spec.ts`: đầu sách mới hiện trong tìm kiếm SV-01; mã đầu sách trùng → 409; mã bản sao tự sinh nối sau số lớn nhất của đầu sách, bản mới `SanSang` + audit `COPY_CREATED`; nhập một mã cụ thể, mã trùng → 409 và không thêm gì; thêm bản cho đầu sách có hàng chờ → yêu cầu đầu hàng vào "Cần giữ bản" (BR-04); hai NV thêm cùng lúc không trùng mã; đầu sách không tồn tại → 404.
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** `addCopies()` trong `prisma.$transaction`, khóa dòng `titles` (`SELECT … FOR UPDATE`) để sinh mã không trùng; trả `pendingHolds` = min(số yêu cầu Đang chờ, số bản rảnh).
+- [x] **Step 4:** test e2e `test/catalog-admin.e2e-spec.ts` (401, SV → 403, đầu vào sai → 400, id sai → 404); test `barcode.spec.ts` cho 2 hàm mới.
+- [x] **Step 5: Web** – `pages/staff/CatalogPage.tsx` (`/staff/catalog`): bảng Mã / Đầu sách / Tác giả / Bản sao, lọc theo tên, nút "Thêm đầu sách" (hộp thoại), "Thêm bản sao" (số bản, xem trước "Mã sẽ tạo: …"); thông báo sau khi thêm nói rõ có yêu cầu mới ở "Cần giữ bản". Không có sửa / xóa.
+- [x] **Step 6:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
+
+**Ghi chú:** ô lọc dùng lại tìm kiếm SV-01 nên chỉ lọc theo tên (không theo mã) và hiện tối đa 20 đầu sách khớp.
