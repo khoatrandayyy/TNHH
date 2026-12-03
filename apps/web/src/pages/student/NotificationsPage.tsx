@@ -1,18 +1,24 @@
-import { BellOutlined } from '@ant-design/icons';
-import { Button, Card, Flex, Skeleton, Typography } from 'antd';
+import { BellOutlined, BookOutlined, ExclamationCircleOutlined, WarningOutlined } from '@ant-design/icons';
+import { Button, Flex, Typography } from 'antd';
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { NotificationItem } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorBanner } from '../../components/ErrorBanner';
+import { ListSkeleton } from '../../components/ListSkeleton';
+import { AnimatedItem, AnimatedList } from '../../components/MotionList';
 import { PageHeader } from '../../components/PageHeader';
 import { formatDateTime } from '../../lib/time';
 import { useNotifications } from '../../notifications/notifications-context';
-import { color, radius } from '../../theme/tokens';
+import { status } from '../../theme/tokens';
+import './notifications.css';
 
-const DOT_COLOR: Record<string, string> = {
-  HOLD_READY: color.info,
-  HOLD_REMINDER: color.warning,
-  LOAN_DUE_REMINDER: color.warning,
-  HOLD_EXPIRED: color.error,
+/** Icon theo loại thông báo (màu trạng thái, luôn kèm chữ ở tiêu đề). */
+const TYPE_ICON: Record<string, ReactNode> = {
+  HOLD_READY: <BookOutlined style={{ color: status.info.fg }} />,
+  HOLD_REMINDER: <WarningOutlined style={{ color: status.warning.fg }} />,
+  LOAN_DUE_REMINDER: <WarningOutlined style={{ color: status.warning.fg }} />,
+  HOLD_EXPIRED: <ExclamationCircleOutlined style={{ color: status.error.fg }} />,
 };
 
 /** SV-04 & SV-06: trang danh sách thông báo (chưa đọc có chấm + nền nhạt + chữ đậm). */
@@ -26,7 +32,9 @@ export function NotificationsPage() {
       description="Báo đến lượt nhận bản giữ, quá hạn nhận và nhắc hạn trả."
       extra={
         unreadCount > 0 ? (
-          <Button onClick={() => void markAllRead()}>Đánh dấu đã đọc tất cả</Button>
+          <Button type="link" onClick={() => void markAllRead()}>
+            Đánh dấu đã đọc tất cả
+          </Button>
         ) : undefined
       }
     />
@@ -36,12 +44,7 @@ export function NotificationsPage() {
     return (
       <>
         {header}
-        <EmptyState
-          icon={<BellOutlined />}
-          title="Không tải được thông báo"
-          hint={error}
-          action={<Button onClick={reload}>Thử lại</Button>}
-        />
+        <ErrorBanner message={`Không tải được thông báo. ${error}`} onRetry={reload} />
       </>
     );
   }
@@ -50,7 +53,7 @@ export function NotificationsPage() {
     return (
       <>
         {header}
-        <Skeleton active paragraph={{ rows: 5 }} />
+        <ListSkeleton variant="row" rows={4} />
       </>
     );
   }
@@ -76,55 +79,35 @@ export function NotificationsPage() {
   return (
     <>
       {header}
-      <Flex vertical gap={8} style={{ maxWidth: 860 }}>
-        {items.map((item) => {
-          const unread = !item.readAt;
-          return (
-            <Card
-              key={item.id}
-              size="small"
-              style={{
-                borderRadius: radius.card,
-                borderColor: color.line,
-                background: unread ? color.bgAlt : color.bg,
-              }}
-              styles={{ body: { padding: 16 } }}
-            >
-              <Flex align="flex-start" justify="space-between" gap={12}>
-                <Flex align="flex-start" gap={10} style={{ flex: 1, minWidth: 0 }}>
-                  {unread && (
-                    <span
-                      aria-label="Chưa đọc"
-                      style={{
-                        width: 8,
-                        height: 8,
-                        marginTop: 7,
-                        borderRadius: '50%',
-                        flex: 'none',
-                        background: DOT_COLOR[item.type] ?? color.navy,
-                      }}
-                    />
-                  )}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <Typography.Text strong={unread} style={{ fontSize: 15, display: 'block' }}>
-                      {item.title}
-                    </Typography.Text>
-                    <Typography.Paragraph type="secondary" style={{ margin: '4px 0 8px' }}>
-                      {item.body}
-                    </Typography.Paragraph>
-                    <Button size="small" onClick={() => void openTarget(item)}>
+      <ul className="notice-list">
+        <AnimatedList>
+          {items.map((item) => {
+            const unread = !item.readAt;
+            return (
+              <AnimatedItem key={item.id} as="li">
+                <div className="notice-item" data-unread={unread ? 'true' : 'false'}>
+                  <span className="notice-item__dot" aria-label={unread ? 'Chưa đọc' : undefined} aria-hidden={unread ? undefined : true} />
+                  <span className="notice-item__icon" aria-hidden="true">
+                    {TYPE_ICON[item.type] ?? <BellOutlined />}
+                  </span>
+                  <div className="notice-item__body">
+                    <Flex justify="space-between" gap={12} align="baseline">
+                      <Typography.Text strong={unread} className="notice-item__title">
+                        {item.title}
+                      </Typography.Text>
+                      <span className="notice-item__time num">{formatDateTime(item.createdAt)}</span>
+                    </Flex>
+                    <p className="notice-item__text">{item.body}</p>
+                    <Button className="btn-navy" shape="round" size="small" onClick={() => void openTarget(item)}>
                       Xem yêu cầu
                     </Button>
                   </div>
-                </Flex>
-                <Typography.Text type="secondary" className="num" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-                  {formatDateTime(item.createdAt)}
-                </Typography.Text>
-              </Flex>
-            </Card>
-          );
-        })}
-      </Flex>
+                </div>
+              </AnimatedItem>
+            );
+          })}
+        </AnimatedList>
+      </ul>
     </>
   );
 }

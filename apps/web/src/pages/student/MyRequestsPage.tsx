@@ -1,19 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import { App, Button, Card, Flex, Skeleton, Tabs, Tag, Typography } from 'antd';
+import { Button, Flex, Tabs, Typography } from 'antd';
 import { BookOutlined, InboxOutlined, ReadOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import type { MyLoan, MyRequest, MyRequestsOverview } from '@dt06/shared';
+import { ConfirmSheet } from '../../components/ConfirmSheet';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorBanner } from '../../components/ErrorBanner';
+import { ListSkeleton } from '../../components/ListSkeleton';
+import { AnimatedItem, AnimatedList } from '../../components/MotionList';
+import { StatusTag, type StatusKind } from '../../components/StatusTag';
 import { PageHeader } from '../../components/PageHeader';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
-import { color, radius } from '../../theme/tokens';
+import { color, status } from '../../theme/tokens';
+import './my-requests.css';
 
 const ACTIVE = new Set(['DangCho', 'DuocGiu']);
-const ENDED_LABEL: Record<string, { text: string; color?: string }> = {
-  DaNhan: { text: 'Đã nhận sách', color: 'success' },
-  DaHuy: { text: 'Đã hủy' },
-  QuaHanNhan: { text: 'Quá hạn nhận', color: 'error' },
+const ENDED_LABEL: Record<string, { text: string; kind: StatusKind }> = {
+  DaNhan: { text: 'Đã nhận sách', kind: 'success' },
+  DaHuy: { text: 'Đã hủy', kind: 'neutral' },
+  QuaHanNhan: { text: 'Quá hạn nhận', kind: 'error' },
 };
 const SOON_MS = 4 * 3600e3;
 
@@ -43,12 +49,12 @@ function useNow(intervalMs = 30_000): number {
 
 /** SV-03 + SV-05: yêu cầu, bản đang giữ, lượt mượn của tôi; hủy yêu cầu. */
 export function MyRequestsPage() {
-  const { modal } = App.useApp();
   const notify = useNotify();
   const navigate = useNavigate();
   const now = useNow();
   const [data, setData] = useState<MyRequestsOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<MyRequest | null>(null);
 
   const load = useCallback(() => {
     api
@@ -61,42 +67,45 @@ export function MyRequestsPage() {
   }, []);
   useEffect(load, [load]);
 
-  const cancel = (r: MyRequest) => {
-    const held = r.status === 'DuocGiu';
-    modal.confirm({
-      icon: null,
-      width: 460,
-      title: held ? `Hủy giữ bản “${r.title.name}”?` : `Hủy yêu cầu “${r.title.name}”?`,
-      content: (
-        <Typography.Paragraph type="secondary" style={{ marginTop: 8 }}>
+  const confirmCancel = async (r: MyRequest) => {
+    try {
+      await api.post(`/requests/${r.id}/cancel`);
+      notify.success({ title: 'Đã hủy yêu cầu', description: r.title.name });
+    } catch (err) {
+      notify.error({ title: 'Không hủy được yêu cầu', description: getErrorMessage(err) });
+    } finally {
+      setCancelling(null);
+      load();
+    }
+  };
+  const cancel = (r: MyRequest) => setCancelling(r);
+  const held = cancelling?.status === 'DuocGiu';
+  const cancelSheet = (
+    <ConfirmSheet
+      open={cancelling !== null}
+      tone="danger"
+      title={cancelling ? (held ? `Hủy giữ bản “${cancelling.title.name}”?` : `Hủy yêu cầu “${cancelling.title.name}”?`) : ''}
+      okText="Hủy yêu cầu"
+      cancelText="Giữ yêu cầu"
+      onCancel={() => setCancelling(null)}
+      onOk={() => (cancelling ? confirmCancel(cancelling) : undefined)}
+    >
+      {cancelling && (
+        <Typography.Paragraph style={{ marginTop: 8 }}>
           {held
-            ? `Bản ${r.copyBarcode} sẽ được chuyển ngay cho người kế tiếp trong hàng chờ. Không hoàn tác được.`
+            ? `Bản ${cancelling.copyBarcode} sẽ được chuyển ngay cho người kế tiếp trong hàng chờ. Không hoàn tác được.`
             : 'Bạn sẽ rời hàng chờ; muốn mượn lại phải gửi yêu cầu mới và xếp cuối hàng.'}
         </Typography.Paragraph>
-      ),
-      okText: 'Hủy yêu cầu',
-      okButtonProps: { danger: true, type: 'primary' },
-      cancelText: 'Giữ yêu cầu',
-      autoFocusButton: 'cancel',
-      onOk: async () => {
-        try {
-          await api.post(`/requests/${r.id}/cancel`);
-          notify.success({ title: 'Đã hủy yêu cầu', description: r.title.name });
-        } catch (err) {
-          notify.error({ title: 'Không hủy được yêu cầu', description: getErrorMessage(err) });
-        } finally {
-          load();
-        }
-      },
-    });
-  };
+      )}
+    </ConfirmSheet>
+  );
 
   const header = <PageHeader title="Yêu cầu của tôi" description="Yêu cầu đang chờ, bản đang giữ cho bạn và sách đang mượn." />;
   if (error && !data) {
     return (
       <>
         {header}
-        <EmptyState icon={<InboxOutlined />} title="Không tải được yêu cầu" hint={error} action={<Button onClick={load}>Thử lại</Button>} />
+        <ErrorBanner message={`Không tải được yêu cầu. ${error}`} onRetry={load} />
       </>
     );
   }
@@ -104,7 +113,7 @@ export function MyRequestsPage() {
     return (
       <>
         {header}
-        <Skeleton active paragraph={{ rows: 6 }} />
+        <ListSkeleton variant="card" />
       </>
     );
   }
@@ -125,19 +134,22 @@ export function MyRequestsPage() {
     <>
       {header}
       <Tabs
+        className="seg-tabs"
         items={[
           {
             key: 'active',
             label: `Đang hoạt động (${active.length})`,
             children: active.length ? (
               <List>
-                {active.map((r) =>
-                  r.status === 'DuocGiu' ? (
-                    <HeldCard key={r.id} r={r} now={now} pickupLocation={data.pickupLocation} onCancel={() => cancel(r)} />
-                  ) : (
-                    <WaitingCard key={r.id} r={r} onCancel={() => cancel(r)} />
-                  ),
-                )}
+                {active.map((r) => (
+                  <AnimatedItem key={r.id}>
+                    {r.status === 'DuocGiu' ? (
+                      <HeldCard r={r} now={now} pickupLocation={data.pickupLocation} onCancel={() => cancel(r)} />
+                    ) : (
+                      <WaitingCard r={r} onCancel={() => cancel(r)} />
+                    )}
+                  </AnimatedItem>
+                ))}
               </List>
             ) : (
               <EmptyState icon={<BookOutlined />} title="Bạn chưa có yêu cầu nào đang hoạt động" hint="Tìm học liệu rồi gửi yêu cầu hoặc xếp hàng chờ." action={searchButton} />
@@ -171,6 +183,7 @@ export function MyRequestsPage() {
           },
         ]}
       />
+      {cancelSheet}
     </>
   );
 }
@@ -178,30 +191,28 @@ export function MyRequestsPage() {
 function List({ children }: { children: React.ReactNode }) {
   return (
     <Flex vertical gap={12} style={{ maxWidth: 860 }}>
-      {children}
+      <AnimatedList>{children}</AnimatedList>
     </Flex>
   );
 }
 
-function RowCard({ lead, children, action, highlight }: { lead?: React.ReactNode; children: React.ReactNode; action?: React.ReactNode; highlight?: string }) {
+function RowCard({ lead, children, action, variant }: { lead?: React.ReactNode; children: React.ReactNode; action?: React.ReactNode; variant?: 'held' | 'soon' | 'overdue' }) {
   return (
-    <Card
-      size="small"
-      style={{ borderRadius: radius.card, borderColor: highlight ?? color.line, borderWidth: highlight ? 2 : 1 }}
-      styles={{ body: { padding: 16 } }}
-    >
-      <Flex gap={16} align="center" wrap>
-        {lead}
-        <div style={{ flex: '1 1 260px', minWidth: 0 }}>{children}</div>
-        {action}
-      </Flex>
-    </Card>
+    <div className={`request-card${variant ? ` request-card--${variant}` : ''}${variant === 'soon' ? ' request-card--held' : ''}`}>
+      <div className="request-card__body">{children}</div>
+      {(lead || action) && (
+        <Flex align="center" gap={16} className="request-card__side">
+          {lead}
+          {action}
+        </Flex>
+      )}
+    </div>
   );
 }
 
 function CancelButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button danger size="small" onClick={onClick}>
+    <Button className="btn-danger-soft" shape="round" onClick={onClick}>
       Hủy yêu cầu
     </Button>
   );
@@ -209,12 +220,14 @@ function CancelButton({ onClick }: { onClick: () => void }) {
 
 function Title({ text, extra }: { text: string; extra?: React.ReactNode }) {
   return (
-    <Flex gap={8} align="center" wrap>
-      <Typography.Text strong style={{ fontSize: 16 }}>
-        {text}
-      </Typography.Text>
-      {extra}
-    </Flex>
+    <>
+      {extra && (
+        <Flex gap={8} align="center" wrap className="request-card__tags">
+          {extra}
+        </Flex>
+      )}
+      <span className="request-card__title">{text}</span>
+    </>
   );
 }
 
@@ -222,14 +235,14 @@ function HeldCard({ r, now, pickupLocation, onCancel }: { r: MyRequest; now: num
   const left = r.holdExpiresAt ? new Date(r.holdExpiresAt).getTime() - now : 0;
   const soon = left < SOON_MS;
   return (
-    <RowCard highlight={soon ? color.warning : color.navy} action={<CancelButton onClick={onCancel} />}>
-      <Title text={r.title.name} extra={<Tag color="processing">Được giữ</Tag>} />
-      <Typography.Text type="secondary">Bản {r.copyBarcode}</Typography.Text>
+    <RowCard variant={soon ? 'soon' : 'held'} action={<CancelButton onClick={onCancel} />}>
+      <Title text={r.title.name} extra={<StatusTag kind="info">Được giữ</StatusTag>} />
+      <span className="request-card__meta">Bản {r.copyBarcode}</span>
       <div style={{ marginTop: 6 }}>
         Đến lấy tại <strong>{pickupLocation}</strong>
         {r.holdExpiresAt && <> trước <strong className="num">{formatDateTime(r.holdExpiresAt)}</strong></>}
         {' · '}
-        <Typography.Text strong style={{ color: soon ? color.warning : color.navy }}>
+        <Typography.Text strong style={{ color: soon ? status.warning.fg : color.text }}>
           {soon && left > 0 ? `Sắp hết hạn · ${formatRemaining(left).toLowerCase()}` : formatRemaining(left)}
         </Typography.Text>
       </div>
@@ -243,7 +256,7 @@ function WaitingCard({ r, onCancel }: { r: MyRequest; onCancel: () => void }) {
     <RowCard
       lead={
         <Flex vertical align="center" style={{ width: 56 }} aria-label={`Vị trí ${position}`}>
-          <span className="num" style={{ fontSize: 28, fontWeight: 700, lineHeight: 1, color: color.navy }}>
+          <span className="num" style={{ fontSize: 32, fontWeight: 700, lineHeight: 1, color: color.link }}>
             #{position}
           </span>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -253,8 +266,8 @@ function WaitingCard({ r, onCancel }: { r: MyRequest; onCancel: () => void }) {
       }
       action={<CancelButton onClick={onCancel} />}
     >
-      <Title text={r.title.name} extra={<Tag color="warning">Đang chờ</Tag>} />
-      <Typography.Text type="secondary">
+      <Title text={r.title.name} extra={<StatusTag kind="warning">Đang chờ</StatusTag>} />
+      <Typography.Text className="request-card__meta">
         {r.awaitingHold ? 'Đang chờ thư viện giữ bản' : position > 1 ? `${position - 1} người đứng trước bạn` : 'Bạn đứng đầu hàng, chờ có bản trả về'}
         {' · gửi lúc '}
         <span className="num">{formatDateTime(r.requestedAt)}</span>
@@ -266,9 +279,9 @@ function WaitingCard({ r, onCancel }: { r: MyRequest; onCancel: () => void }) {
 function LoanCard({ l, now }: { l: MyLoan; now: number }) {
   const overdue = l.isOverdue || new Date(l.dueAt).getTime() < now;
   return (
-    <RowCard highlight={overdue ? color.error : undefined}>
-      <Title text={l.title.name} extra={overdue ? <Tag color="error">Quá hạn trả</Tag> : <Tag color="success">Đang mượn</Tag>} />
-      <Typography.Text type="secondary">
+    <RowCard variant={overdue ? 'overdue' : undefined}>
+      <Title text={l.title.name} extra={overdue ? <StatusTag kind="error">Quá hạn trả</StatusTag> : <StatusTag kind="neutral">Đang mượn</StatusTag>} />
+      <Typography.Text className="request-card__meta">
         Bản {l.copyBarcode} · hạn trả <strong className="num">{formatDateTime(l.dueAt)}</strong>
       </Typography.Text>
     </RowCard>
@@ -276,11 +289,11 @@ function LoanCard({ l, now }: { l: MyLoan; now: number }) {
 }
 
 function EndedCard({ r }: { r: MyRequest }) {
-  const label = ENDED_LABEL[r.status] ?? { text: r.status };
+  const label = ENDED_LABEL[r.status] ?? { text: r.status, kind: 'neutral' as const };
   return (
     <RowCard>
-      <Title text={r.title.name} extra={<Tag color={label.color}>{label.text}</Tag>} />
-      <Typography.Text type="secondary">
+      <Title text={r.title.name} extra={<StatusTag kind={label.kind}>{label.text}</StatusTag>} />
+      <Typography.Text className="request-card__meta">
         Gửi lúc <span className="num">{formatDateTime(r.requestedAt)}</span>
         {r.closedAt && (
           <>

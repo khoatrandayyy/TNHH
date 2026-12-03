@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App as AntApp } from 'antd';
 import { MemoryRouter } from 'react-router-dom';
 import { formatRemaining, MyRequestsPage } from './MyRequestsPage';
@@ -76,5 +76,21 @@ describe('MyRequestsPage (SV-03/SV-05)', () => {
     expect(formatRemaining(0)).toBe('Đã hết hạn');
     expect(formatRemaining(45 * 60e3)).toBe('Còn 45 phút');
     expect(formatRemaining(3 * 3600e3 + 5 * 60e3)).toBe('Còn 3 giờ 5 phút');
+  });
+
+  it('cancel opens a danger confirm with the safe button focused', async () => {
+    renderPage();
+    const cancelButtons = await screen.findAllByRole('button', { name: 'Hủy yêu cầu' });
+    fireEvent.click(cancelButtons[0]);
+    const dialog = await screen.findByRole('dialog');
+    const ok = within(dialog).getByRole('button', { name: 'Hủy yêu cầu' });
+    expect(ok).toHaveClass('btn-danger');
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Giữ yêu cầu' })));
+  });
+
+  it('marks the held card for emphasis', async () => {
+    renderPage();
+    const held = await screen.findByText('Giải tích 1');
+    expect(held.closest('.request-card')).toHaveClass('request-card--held');
   });
 });

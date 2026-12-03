@@ -114,3 +114,36 @@ h1.ant-typography.page-title {
   color: #fff;
   opacity: 0.9;
 }
+
+/* Tabs dạng phân đoạn trên dải #DCEBF5 (SV-03, NV-04) – giữ vai trò tab cho trợ năng. */
+.seg-tabs > .ant-tabs-nav {
+  margin-bottom: 16px;
+}
+.seg-tabs > .ant-tabs-nav::before {
+  display: none;
+}
+.seg-tabs > .ant-tabs-nav .ant-tabs-nav-list {
+  padding: 4px;
+  gap: 4px;
+  background: #dcebf5;
+  border-radius: 999px;
+}
+.seg-tabs > .ant-tabs-nav .ant-tabs-tab {
+  margin: 0 !important;
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: #2e6f96;
+  font-weight: 500;
+  transition: background-color 0.15s ease-out;
+}
+.seg-tabs > .ant-tabs-nav .ant-tabs-tab-active {
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(36, 60, 76, 0.12);
+}
+.seg-tabs > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #243c4c;
+  font-weight: 600;
+}
+.seg-tabs > .ant-tabs-nav .ant-tabs-ink-bar {
+  display: none;
+}

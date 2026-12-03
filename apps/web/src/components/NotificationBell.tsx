@@ -5,14 +5,8 @@ import { m } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { formatDateTime } from '../lib/time';
 import { useNotifications } from '../notifications/notifications-context';
-import { color, motion, radius, status } from '../theme/tokens';
+import { color, motion, radius } from '../theme/tokens';
 
-const DOT_COLOR: Record<string, string> = {
-  HOLD_READY: status.info.fg,
-  HOLD_REMINDER: status.warning.fg,
-  LOAN_DUE_REMINDER: status.warning.fg,
-  HOLD_EXPIRED: status.error.fg,
-};
 
 /** Chuông thông báo ở thanh đầu cổng SV: badge số chưa đọc + popover 5 tin mới nhất (wireframe 6b). */
 export function NotificationBell() {
@@ -69,7 +63,7 @@ export function NotificationBell() {
                       marginTop: 6,
                       borderRadius: '50%',
                       flex: 'none',
-                      background: unread ? DOT_COLOR[n.type] ?? color.text : 'transparent',
+                      background: unread ? color.cta : 'transparent',
                     }}
                   />
                   <div style={{ minWidth: 0, flex: 1 }}>

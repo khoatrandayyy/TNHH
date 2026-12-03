@@ -80,4 +80,11 @@ describe('NotificationsPage (SV-04)', () => {
     renderWithCtx({ items: [], unreadCount: 0 });
     expect(screen.getByText('Bạn chưa có thông báo nào')).toBeInTheDocument();
   });
+
+  it('flags unread items and has no orange button', () => {
+    renderWithCtx();
+    const unread = screen.getByText('Đã có bản giữ cho “Giải tích 1”').closest('[data-unread]');
+    expect(unread).toHaveAttribute('data-unread', 'true');
+    expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(0);
+  });
 });
