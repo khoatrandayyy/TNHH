@@ -62,7 +62,7 @@ export const KnowledgeGraph = forwardRef<KnowledgeGraphHandle, Props>(function K
         });
         renderer.getCamera().setState(HOME_VIEW);
         renderer.on('clickNode', ({ node }) => clickRef.current(node, graph.getNodeAttributes(node)));
-        renderer.on('enterNode', () => (el.style.cursor = 'pointer'));
+        renderer.on('enterNode', ({ node }) => (el.style.cursor = graph.getNodeAttribute(node, 'kind') === 'header' ? 'grab' : 'pointer'));
         renderer.on('leaveNode', () => (el.style.cursor = 'grab'));
         sigma.current = renderer;
         setReady((n) => n + 1);

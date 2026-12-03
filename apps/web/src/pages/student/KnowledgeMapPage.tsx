@@ -48,6 +48,7 @@ export function KnowledgeMapPage() {
 
   const onClickNode = useCallback(
     (_key: string, attrs: MapNodeAttributes) => {
+      if (attrs.kind === 'header') return;
       if (attrs.kind === 'material' && attrs.titleName) navigate(detailPath(attrs.titleName));
       else if (selected === attrs.courseId) setSelected(null);
       else {
@@ -71,7 +72,7 @@ export function KnowledgeMapPage() {
     graphRef.current?.focus(courseId);
   };
 
-  const header = <PageHeader title="Bản đồ kiến thức" description="Mỗi môn là một nút, mũi tên chỉ từ môn cần học trước. Bấm vào môn để xem học liệu." />;
+  const header = <PageHeader title="Bản đồ kiến thức" description="Mỗi cột là một học kỳ trong lộ trình của bạn, mũi tên chỉ từ môn cần học trước. Bấm vào môn để xem học liệu." />;
 
   if (error && !data) {
     return (
@@ -144,6 +145,7 @@ export function KnowledgeMapPage() {
           <span className="kmap-legend__dot kmap-legend__dot--focus" aria-hidden="true" />
           Nút to: môn kỳ tới / nên ôn
         </li>
+        <li>Nhãn môn: còn bao nhiêu bản giữ được ngay, hoặc hết bản và số người chờ</li>
       </ul>
 
       <KnowledgeGraph
