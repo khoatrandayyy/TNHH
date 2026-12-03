@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { EditOutlined, LockOutlined, MailOutlined, PlusOutlined, UnlockOutlined } from '@ant-design/icons';
+import { useCallback, useEffect, useState } from 'react';
+import { EditOutlined, LockOutlined, MailOutlined, PlusOutlined, UnlockOutlined, UploadOutlined } from '@ant-design/icons';
 import { Button, Flex, Input, Select, Table, Tooltip, Typography } from 'antd';
 import {
   USER_ROLE_LABEL,
@@ -17,14 +17,16 @@ import { StatusTag } from '../../components/StatusTag';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
+import { ImportUsersModal } from './ImportUsersModal';
 import { UserFormModal } from './UserFormModal';
 import '../staff/staff-pages.css';
 import './admin-pages.css';
 
 type Status = 'active' | 'disabled';
 
-/** AD-01…AD-06: danh sách tài khoản và các thao tác quản lý. `extraActions` dành cho nút nhập CSV. */
-export function UsersPage({ extraActions }: { extraActions?: (reload: () => void) => ReactNode }) {
+/** AD-01…AD-06: danh sách tài khoản và các thao tác quản lý. */
+export function UsersPage() {
+  const [importing, setImporting] = useState(false);
   const notify = useNotify();
   const [query, setQuery] = useState('');
   const [role, setRole] = useState<UserRole | undefined>();
@@ -137,7 +139,9 @@ export function UsersPage({ extraActions }: { extraActions?: (reload: () => void
         description="Tạo tài khoản cho sinh viên, nhân viên. Người dùng tự đặt mật khẩu qua link gửi email."
         extra={
           <Flex gap={8} wrap>
-            {extraActions?.(reload)}
+            <Button shape="round" icon={<UploadOutlined aria-hidden="true" />} onClick={() => setImporting(true)}>
+              Nhập CSV
+            </Button>
             <Button type="primary" shape="round" icon={<PlusOutlined aria-hidden="true" />} onClick={() => setForm({ open: true, user: null })}>
               Thêm tài khoản
             </Button>
@@ -222,6 +226,8 @@ export function UsersPage({ extraActions }: { extraActions?: (reload: () => void
           notify.success({ title: `Đã lưu thông tin ${user.email}` });
         }}
       />
+
+      <ImportUsersModal open={importing} onClose={() => setImporting(false)} onImported={reload} />
 
       <ConfirmSheet
         open={locking !== null}
