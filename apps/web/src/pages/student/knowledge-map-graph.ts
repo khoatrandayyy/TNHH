@@ -34,9 +34,24 @@ const COURSE_SIZE = 9;
 const FOCUS_SIZE = 14;
 const MATERIAL_SIZE = 6;
 const LAYER_GAP = 4;
-const ROW_GAP = 1;
+const ROW_GAP = 2.4;
+/** Số ký tự tối đa một dòng tên môn dưới nút, đủ hẹp để hai cột cạnh nhau không đè nhãn. */
+const LABEL_LINE = 18;
 
 export const formatScore = (score: number) => score.toFixed(1).replace('.', ',');
+
+/** Nhãn dưới nút: tên môn tối đa hai dòng (cắt bằng …), phần điểm / tình trạng sách ở dòng riêng. */
+export function labelLines(label: string): { name: string[]; meta: string } {
+  const [title, ...rest] = label.split(' · ');
+  const name: string[] = [];
+  for (const word of title.split(' ')) {
+    const last = name[name.length - 1];
+    if (last !== undefined && `${last} ${word}`.length <= LABEL_LINE) name[name.length - 1] = `${last} ${word}`;
+    else name.push(word);
+  }
+  if (name.length > 2) name.splice(1, name.length - 1, `${name[1].slice(0, LABEL_LINE - 1)}…`);
+  return { name, meta: rest.join(' · ') };
+}
 
 /** Bỏ dấu tiếng Việt, chữ thường – để tìm môn theo tên có dấu hay không dấu. */
 export function normalize(text: string): string {
@@ -138,10 +153,11 @@ export function courseStockText(items: MapMaterialItem[] | undefined): string | 
 const HEADER_GAP = 1.4;
 
 /** Đồ thị môn học: mỗi môn một nút tô màu BR-16, cạnh có hướng là quan hệ tiên quyết, cột theo học kỳ. */
-export function createCourseGraph(map: KnowledgeMap): Graph<MapNodeAttributes> {
+export function createCourseGraph(map: KnowledgeMap, { showUnplanned = true } = {}): Graph<MapNodeAttributes> {
   const graph = new Graph<MapNodeAttributes>({ type: 'directed', multi: false });
-  const { pos, columns } = semesterLayout(map.nodes, map.edges);
-  for (const n of map.nodes) {
+  const nodes = showUnplanned ? map.nodes : map.nodes.filter((n) => n.term);
+  const { pos, columns } = semesterLayout(nodes, map.edges);
+  for (const n of nodes) {
     const focus = n.state === 'KyToi' || n.isReview;
     const parts = [n.name, n.score === null ? null : formatScore(n.score), courseStockText(map.materialsByCourse[n.id])];
     graph.addNode(n.id, {
@@ -187,8 +203,8 @@ export function showMaterials(graph: Graph<MapNodeAttributes>, map: KnowledgeMap
       if (graph.hasNode(key)) return;
       // Một cột gọn bên phải môn, nằm trong khoảng trống giữa hai lớp môn.
       graph.addNode(key, {
-        x: x + 1.2,
-        y: y + ((items.length - 1) / 2 - i) * 0.3,
+        x: x + 1.6,
+        y: y + ((items.length - 1) / 2 - i) * 0.6,
         label: materialLabel(m),
         size: MATERIAL_SIZE,
         color: m.availableCopies > 0 ? status.success.fg : status.warning.fg,
