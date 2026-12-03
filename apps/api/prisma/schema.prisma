@@ -16,6 +16,7 @@ datasource db {
 enum UserRole {
   SV
   NV
+  AD
 }
 
 /// SRS §4.1 – trạng thái bản sao
@@ -72,18 +73,20 @@ enum MaterialKind {
 
 /// Hồ sơ người dùng; id trùng auth.users.id của Supabase. Vai trò chỉ đọc từ đây.
 model User {
-  id          String   @id @db.Uuid
-  email       String   @unique
-  fullName    String   @map("full_name")
+  id          String    @id @db.Uuid
+  email       String    @unique
+  fullName    String    @map("full_name")
   role        UserRole
   /// Mã sinh viên (NV-02 tìm theo mã SV); NULL với NV.
-  studentCode String?  @unique @map("student_code")
+  studentCode String?   @unique @map("student_code")
   /// Số lần bỏ lỡ lượt giữ (BR-06, D7) – chưa phạt trong MVP.
-  missedCount Int      @default(0) @map("missed_count")
+  missedCount Int       @default(0) @map("missed_count")
   /// Ngành đang học (khung chương trình); NULL = chưa gán ngành, bản đồ dùng các môn chung.
-  majorId     String?  @map("major_id") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  majorId     String?   @map("major_id") @db.Uuid
+  /// Thời điểm Admin khoá tài khoản; NULL = đang hoạt động.
+  disabledAt  DateTime? @map("disabled_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   requests       BorrowRequest[]
   loans          Loan[]

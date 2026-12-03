@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { PrismaService } from '../../src/prisma/prisma.service';
 import { SystemConfigService } from '../../src/system-config/system-config.service';
 import { createStudent, createTestPrisma, createTitle, resetDb } from './db-helpers';
@@ -81,5 +82,12 @@ describe('GĐ2 – lược đồ dữ liệu nền (CSDL thật)', () => {
     ]);
     const prerequisite = await prisma.coursePrerequisite.findFirstOrThrow({ where: { courseId: pro.id } });
     expect(prerequisite).toMatchObject({ minScore: 4, alternativeGroup: null });
+  });
+
+  it('accepts the AD role and a disabled date on users', async () => {
+    const admin = await prisma.user.create({
+      data: { id: randomUUID(), email: `ad-${randomUUID().slice(0, 6)}@dt06.test`, fullName: 'Admin', role: 'AD', disabledAt: new Date('2026-12-05') },
+    });
+    expect(admin).toMatchObject({ role: 'AD', disabledAt: new Date('2026-12-05') });
   });
 });

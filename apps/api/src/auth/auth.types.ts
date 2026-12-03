@@ -8,6 +8,8 @@ export interface AuthUser {
   fullName: string;
   role: UserRole;
   studentCode: string | null;
+  /** Tài khoản bị Admin khoá (AD-05); guard từ chối. */
+  disabled?: boolean;
 }
 
 export interface RequestWithUser extends Request {

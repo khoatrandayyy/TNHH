@@ -9,7 +9,14 @@ export class UsersService {
   async findAuthUser(id: string): Promise<AuthUser | null> {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) return null;
-    return { id: user.id, email: user.email, fullName: user.fullName, role: user.role, studentCode: user.studentCode };
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role,
+      studentCode: user.studentCode,
+      disabled: Boolean(user.disabledAt),
+    };
   }
 
   async findStudentProfile(id: string) {

@@ -1,7 +1,7 @@
 // Giá trị enum khớp đúng SRS §4 và enum trong apps/api/prisma/schema.prisma
 // (được kiểm tra bởi apps/api/src/prisma/enum-parity.spec.ts).
 
-export const UserRole = { SV: 'SV', NV: 'NV' } as const;
+export const UserRole = { SV: 'SV', NV: 'NV', AD: 'AD' } as const;
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 
 export const CopyStatus = {
@@ -33,6 +33,7 @@ export const ACTIVE_REQUEST_STATUSES: readonly BorrowRequestStatus[] = [
 export const USER_ROLE_LABEL: Record<UserRole, string> = {
   SV: 'Sinh viên',
   NV: 'Nhân viên thư viện',
+  AD: 'Quản trị viên',
 };
 
 export const COPY_STATUS_LABEL: Record<CopyStatus, string> = {

@@ -1,20 +1,27 @@
 import { ArrowLeftOutlined, LockOutlined } from '@ant-design/icons';
 import { Button, Flex } from 'antd';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { USER_ROLE_LABEL, type UserRole } from '@dt06/shared';
 import { useAuth } from '../auth/auth-context';
 import { homePathFor } from '../auth/roles';
 import { color } from '../theme/tokens';
+
+/** Khu của trang đang bị chặn, theo đường dẫn. */
+function audienceOf(pathname: string, role: UserRole): string {
+  if (pathname.startsWith('/admin')) return 'quản trị viên';
+  if (pathname.startsWith('/student')) return 'sinh viên';
+  if (pathname.startsWith('/staff')) return 'nhân viên thư viện';
+  return role === 'SV' ? 'nhân viên thư viện' : 'sinh viên';
+}
 
 /** 403 – theo Stitch t3-403: số 403 lớn, ổ khoá, câu giải thích theo vai trò, một nút cam. */
 export function ForbiddenPage() {
   const { profile } = useAuth();
   const navigate = useNavigate();
-  const roleHint =
-    profile?.role === 'SV'
-      ? 'Trang này dành cho nhân viên thư viện. Bạn đang đăng nhập là sinh viên.'
-      : profile?.role === 'NV'
-        ? 'Trang này dành cho sinh viên. Bạn đang đăng nhập là nhân viên thư viện.'
-        : undefined;
+  const { pathname } = useLocation();
+  const roleHint = profile
+    ? `Trang này dành cho ${audienceOf(pathname, profile.role)}. Bạn đang đăng nhập là ${USER_ROLE_LABEL[profile.role].toLowerCase()}.`
+    : undefined;
   return (
     <Flex vertical align="center" justify="center" gap={12} style={{ minHeight: '80vh', padding: '48px 16px', textAlign: 'center' }}>
       <span className="num" style={{ fontSize: 72, fontWeight: 700, lineHeight: 1, color: color.accentSky }}>

@@ -45,6 +45,9 @@ export class SupabaseJwtGuard implements CanActivate {
         'Tài khoản chưa có hồ sơ trong hệ thống, vui lòng liên hệ thư viện',
       );
     }
+    if (user.disabled) {
+      throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.AUTH_ACCOUNT_DISABLED, 'Tài khoản đã bị khoá, vui lòng liên hệ thư viện');
+    }
     req.user = user;
     return true;
   }
