@@ -14,7 +14,7 @@ interface GeminiResponse {
 export class GeminiLlmProvider implements LlmProvider {
   constructor(
     private readonly apiKey: string | undefined,
-    private readonly model: string = 'gemini-2.5-flash',
+    private readonly model: string = 'gemini-3.5-flash-lite',
     private readonly fetchFn: typeof fetch = fetch,
   ) {}
 
