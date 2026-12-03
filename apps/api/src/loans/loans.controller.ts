@@ -24,11 +24,12 @@ export class LoansController {
   @Post('handover')
   @HttpCode(HttpStatus.OK)
   handover(@CurrentUser() user: AuthUser, @Body() body: unknown): Promise<HandoverResult> {
-    const { requestId, studentId, barcode } = (body ?? {}) as { requestId?: unknown; studentId?: unknown; barcode?: unknown };
+    const { requestId, studentId, barcode, via } = (body ?? {}) as { requestId?: unknown; studentId?: unknown; barcode?: unknown; via?: unknown };
     if (typeof requestId !== 'string' || !UUID.test(requestId)) throw bad('Thiếu hoặc sai mã yêu cầu');
     if (typeof studentId !== 'string' || !UUID.test(studentId)) throw bad('Thiếu hoặc sai mã sinh viên');
     if (typeof barcode !== 'string' || barcode.trim() === '') throw bad('Thiếu mã bản sao');
-    return this.loans.handover(user, { requestId, studentId, barcode });
+    if (via !== undefined && via !== 'pickupCode') throw bad('Giá trị via không hợp lệ');
+    return this.loans.handover(user, { requestId, studentId, barcode, ...(via === 'pickupCode' ? { via } : {}) });
   }
 
   /** NV-03: xem trước lượt mượn của một bản sao (BR-11). */

@@ -1,5 +1,6 @@
 import type { NotifyInput } from '@dt06/shared';
 import type { AuthUser } from '../../src/auth/auth.types';
+import { AppException } from '../../src/common/app.exception';
 import { HoldExpiryService } from '../../src/holds/hold-expiry.service';
 import { HoldsService } from '../../src/holds/holds.service';
 import { LoansService } from '../../src/loans/loans.service';
@@ -8,7 +9,7 @@ import { RequestsService } from '../../src/requests/requests.service';
 import { SystemConfigService } from '../../src/system-config/system-config.service';
 import { createStaff, createStudent, createTestPrisma, createTitle, resetDb } from './db-helpers';
 
-describe('Mã nhận sách – sinh, hiện và xóa (CSDL thật)', () => {
+describe('Mã nhận sách (CSDL thật)', () => {
   let prisma: PrismaService;
   let requests: RequestsService;
   let holds: HoldsService;
@@ -88,5 +89,36 @@ describe('Mã nhận sách – sinh, hiện và xóa (CSDL thật)', () => {
     await expect(
       prisma.borrowRequest.update({ where: { id: rb.id }, data: { pickupCode: await codeOf(requestId) } }),
     ).rejects.toThrow();
+  });
+
+  describe('tra và bàn giao bằng mã nhận', () => {
+    it('finds exactly the hold of that code, even when the student has others', async () => {
+      const { requestId } = await heldForA();
+      const other = await createTitle(prisma, 'VL', 'Vật lý', 1);
+      const ro = (await requests.create(a, other.id)).request;
+      await holds.assign(nv, ro.id, 'VL-001');
+
+      const found = await loans.holdsLookup((await codeOf(requestId))!);
+      expect(found.matchedBy).toBe('pickupCode');
+      expect(found.student.id).toBe(a.id);
+      expect(found.holds.map((h) => h.requestId)).toEqual([requestId]);
+    });
+
+    it('says an old code is no longer valid', async () => {
+      const { requestId } = await heldForA();
+      const old = (await codeOf(requestId))!;
+      await loans.handover(nv, { requestId, studentId: a.id, barcode: 'GT-001' });
+      const err = await loans.holdsLookup(old).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(AppException);
+      expect((err as AppException).getResponse()).toMatchObject({ code: 'HANDOVER_LOOKUP_NOT_FOUND' });
+      expect(JSON.stringify((err as AppException).getResponse())).toContain('không còn hiệu lực');
+    });
+
+    it('records that the handover was confirmed with the pickup code', async () => {
+      const { requestId } = await heldForA();
+      await loans.handover(nv, { requestId, studentId: a.id, barcode: 'GT-001', via: 'pickupCode' });
+      const log = await prisma.auditLog.findFirstOrThrow({ where: { entityId: requestId, action: 'REQUEST_PICKED_UP' } });
+      expect(log.metadata).toMatchObject({ via: 'pickupCode' });
+    });
   });
 });
