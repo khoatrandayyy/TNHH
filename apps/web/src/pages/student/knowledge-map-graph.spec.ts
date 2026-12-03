@@ -1,6 +1,6 @@
 import type { KnowledgeMap } from '@dt06/shared';
 import { color, status } from '../../theme/tokens';
-import { courseStockText, createCourseGraph, layeredLayout, normalize, semesterLayout, showMaterials } from './knowledge-map-graph';
+import { courseStockText, createCourseGraph, labelLines, layeredLayout, normalize, semesterLayout, showMaterials } from './knowledge-map-graph';
 
 const material = (id: string, name: string, availableCopies = 1) => ({
   title: { id, code: id, name, author: null },
@@ -119,6 +119,21 @@ describe('knowledge map graph (TM-03 / BR-16)', () => {
     expect(courseStockText([material('t1', 'A', 2), material('t2', 'B', 1)])).toBe('còn 3 bản');
     expect(courseStockText([{ ...material('t1', 'A', 0), waitingCount: 2 }, { ...material('t2', 'B', 0), waitingCount: 1 }])).toBe('hết bản · 3 chờ');
     expect(courseStockText([material('t1', 'A', 0)])).toBe('hết bản');
+  });
+
+  it('can leave courses outside the plan off the map so the terms stay readable', () => {
+    const g = createCourseGraph(map, { showUnplanned: false });
+    expect(g.hasNode('ml')).toBe(false);
+    expect(g.filterNodes((_, a) => a.kind === 'course')).toHaveLength(4);
+    expect(g.filterNodes((_, a) => a.kind === 'header').map((h) => g.getNodeAttribute(h, 'label'))).not.toContain('Ngoài lộ trình');
+  });
+
+  it('wraps a node label into at most two name lines plus the score and stock line', () => {
+    expect(labelLines('Giải tích 1 · 7,5 · còn 3 bản')).toEqual({ name: ['Giải tích 1'], meta: '7,5 · còn 3 bản' });
+    const long = labelLines('Phân tích yêu cầu phần mềm hướng đối tượng nâng cao');
+    expect(long.name).toHaveLength(2);
+    expect(long.name[1].endsWith('…')).toBe(true);
+    expect(long.name.every((l) => l.length <= 18)).toBe(true);
   });
 
   it('finds courses with or without Vietnamese accents', () => {

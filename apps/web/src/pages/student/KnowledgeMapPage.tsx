@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AimOutlined, ApartmentOutlined, MinusOutlined, PlusOutlined, ReadOutlined } from '@ant-design/icons';
-import { Button, Flex, Select, Skeleton, Typography } from 'antd';
+import { Button, Flex, Select, Skeleton, Typography, Switch } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import type { KnowledgeMap } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
@@ -22,7 +22,9 @@ export function KnowledgeMapPage() {
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  const [showUnplanned, setShowUnplanned] = useState(false);
   const graphRef = useRef<KnowledgeGraphHandle>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -39,12 +41,22 @@ export function KnowledgeMapPage() {
     };
   }, [retry]);
 
-  const graph = useMemo(() => (data ? createCourseGraph(data) : null), [data]);
+  const unplannedCount = useMemo(() => data?.nodes.filter((n) => !n.term).length ?? 0, [data]);
+  // Lộ trình trống hoàn toàn thì luôn vẽ mọi môn, nếu không bản đồ sẽ trắng.
+  const onlyUnplanned = !!data && unplannedCount === data.nodes.length;
+  const graph = useMemo(() => (data ? createCourseGraph(data, { showUnplanned: showUnplanned || onlyUnplanned }) : null), [data, showUnplanned, onlyUnplanned]);
 
   // Bấm môn → mở rộng nút học liệu của môn đó ngay trên đồ thị.
   useEffect(() => {
     if (graph && data) showMaterials(graph, data, selected ? [selected] : []);
   }, [graph, data, selected]);
+
+  // Khung học liệu nằm dưới bản đồ: chọn môn thì cuộn cho thấy, kẻo tưởng bấm không có gì.
+  useEffect(() => {
+    if (!selected) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    panelRef.current?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+  }, [selected]);
 
   const onClickNode = useCallback(
     (_key: string, attrs: MapNodeAttributes) => {
@@ -68,6 +80,7 @@ export function KnowledgeMapPage() {
   );
 
   const pick = (courseId: string) => {
+    if (!data?.nodes.find((n) => n.id === courseId)?.term) setShowUnplanned(true);
     setSelected(courseId);
     graphRef.current?.focus(courseId);
   };
@@ -134,6 +147,13 @@ export function KnowledgeMapPage() {
         </Flex>
       </Flex>
 
+      {unplannedCount > 0 && !onlyUnplanned && (
+        <label className="kmap-toggle">
+          <Switch checked={showUnplanned} onChange={setShowUnplanned} />
+          <span>Hiện {unplannedCount} môn ngoài lộ trình</span>
+        </label>
+      )}
+
       <ul className="kmap-legend" aria-label="Chú thích màu">
         {MAP_STATE_ORDER.map((state) => (
           <li key={state}>
@@ -156,7 +176,7 @@ export function KnowledgeMapPage() {
         label={`Bản đồ kiến thức gồm ${data.nodes.length} môn. Dùng ô Tìm môn để chọn môn bằng bàn phím.`}
       />
 
-      <section className="kmap-panel" aria-live="polite" aria-label={course ? `Học liệu môn ${course.name}` : 'Học liệu'}>
+      <section ref={panelRef} className="kmap-panel" aria-live="polite" aria-label={course ? `Học liệu môn ${course.name}` : 'Học liệu'}>
         {!course ? (
           <Typography.Text style={{ color: 'inherit' }}>Bấm vào một môn trên bản đồ hoặc tìm môn để xem học liệu.</Typography.Text>
         ) : (
