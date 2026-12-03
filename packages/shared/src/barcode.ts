@@ -4,6 +4,18 @@ export const BARCODE_SEQ_LENGTH = 3;
 
 const TITLE_CODE_PATTERN = /^[A-Z0-9]{2,10}$/;
 
+/** Mã đầu sách hợp lệ: 2–10 chữ in hoa hoặc số (sau khi viết hoa), VD "GT1". */
+export function isValidTitleCode(code: string): boolean {
+  return TITLE_CODE_PATTERN.test(code.trim().toUpperCase());
+}
+
+/** Số thứ tự của mã bản sao theo định dạng <MÃ>-<số>, VD ("GT1", "GT1-012") → 12; không khớp → null. */
+export function copyBarcodeSeq(titleCode: string, barcode: string): number | null {
+  const code = titleCode.trim().toUpperCase();
+  const match = new RegExp(`^${code}-(\\d{${BARCODE_SEQ_LENGTH}})$`).exec(barcode);
+  return match ? Number(match[1]) : null;
+}
+
 export function formatCopyBarcode(titleCode: string, seq: number): string {
   const code = titleCode.trim().toUpperCase();
   if (!TITLE_CODE_PATTERN.test(code)) {

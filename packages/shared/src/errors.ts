@@ -35,6 +35,9 @@ export const ErrorCode = {
   // Đối chiếu (NV-04)
   COPY_NOT_FOUND: 'COPY_NOT_FOUND',
   SHELVE_NOT_PENDING: 'SHELVE_NOT_PENDING',
+  // Danh mục tối giản (NV-06)
+  TITLE_CODE_DUPLICATE: 'TITLE_CODE_DUPLICATE',
+  COPY_BARCODE_DUPLICATE: 'COPY_BARCODE_DUPLICATE',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 
