@@ -1,13 +1,15 @@
+import { useEffect, useState, type ReactNode } from 'react';
 import { BellOutlined, BookOutlined, ExclamationCircleOutlined, WarningOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';
-import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { NotificationItem } from '@dt06/shared';
+import type { MyRequestsOverview, NotificationItem } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { ListSkeleton } from '../../components/ListSkeleton';
 import { AnimatedItem, AnimatedList } from '../../components/MotionList';
 import { PageHeader } from '../../components/PageHeader';
+import { PickupCode } from '../../components/PickupCode';
+import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/time';
 import { useNotifications } from '../../notifications/notifications-context';
 import { status } from '../../theme/tokens';
@@ -25,6 +27,21 @@ const TYPE_ICON: Record<string, ReactNode> = {
 export function NotificationsPage() {
   const navigate = useNavigate();
   const { items, unreadCount, loading, error, reload, markRead, markAllRead } = useNotifications();
+  // Mã nhận còn hiệu lực = mã của các lượt đang Được giữ (requestId → mã).
+  const [activeCodes, setActiveCodes] = useState<Map<string, string> | null>(null);
+  useEffect(() => {
+    let active = true;
+    api
+      .get<MyRequestsOverview>('/requests/me')
+      .then((res) => {
+        if (!active) return;
+        setActiveCodes(new Map(res.data.requests.filter((r) => r.status === 'DuocGiu' && r.pickupCode).map((r) => [r.id, r.pickupCode!])));
+      })
+      .catch(() => active && setActiveCodes(new Map()));
+    return () => {
+      active = false;
+    };
+  }, [items]);
 
   const header = (
     <PageHeader
@@ -83,6 +100,7 @@ export function NotificationsPage() {
         <AnimatedList>
           {items.map((item) => {
             const unread = !item.readAt;
+            const pickup = pickupOf(item);
             return (
               <AnimatedItem key={item.id} as="li">
                 <div className="notice-item" data-unread={unread ? 'true' : 'false'}>
@@ -98,6 +116,11 @@ export function NotificationsPage() {
                       <span className="notice-item__time num">{formatDateTime(item.createdAt)}</span>
                     </Flex>
                     <p className="notice-item__text">{item.body}</p>
+                    {pickup && activeCodes && (
+                      <div style={{ margin: '0 0 10px' }}>
+                        <PickupCode code={pickup.code} expired={activeCodes.get(pickup.requestId) !== pickup.code} />
+                      </div>
+                    )}
                     <Button className="btn-navy" shape="round" size="small" onClick={() => void openTarget(item)}>
                       Xem yêu cầu
                     </Button>
@@ -110,4 +133,12 @@ export function NotificationsPage() {
       </ul>
     </>
   );
+}
+
+/** Mã nhận trong thông báo đến lượt, nếu có. */
+function pickupOf(item: NotificationItem): { code: string; requestId: string } | null {
+  const p = item.payload;
+  return item.type === 'HOLD_READY' && typeof p?.pickupCode === 'string' && typeof p?.requestId === 'string'
+    ? { code: p.pickupCode, requestId: p.requestId }
+    : null;
 }

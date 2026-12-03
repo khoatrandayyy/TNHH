@@ -52,6 +52,7 @@ describe('ReturnsPage (NV-03)', () => {
     scan('GT2-001');
     expect(await screen.findByText('Nguyễn Văn A · SV001')).toBeInTheDocument();
     expect(screen.getByText('Quá hạn 3 ngày')).toBeInTheDocument();
+    expect(screen.getByText('Nhấn Enter lần nữa để ghi nhận trả')).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('/loans/return-lookup', { params: { barcode: 'GT2-001' } });
     expect(post).not.toHaveBeenCalled();
   });
@@ -77,6 +78,23 @@ describe('ReturnsPage (NV-03)', () => {
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(await screen.findByText('Đưa về kệ sách')).toBeInTheDocument();
     expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows loading below the search box, not on the Xem button, and ignores a repeated Enter', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    get.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderPage();
+    scan('GT2-001');
+    scan('GT2-001');
+
+    expect(screen.getByRole('status', { name: 'Đang tìm lượt mượn' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Xem' })).not.toHaveClass('ant-btn-loading');
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(post).not.toHaveBeenCalled();
+
+    finish({ data: preview });
+    expect(await screen.findByText('Nguyễn Văn A · SV001')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Đang tìm lượt mượn' })).not.toBeInTheDocument();
   });
 
   it('explains why a copy cannot be returned', async () => {

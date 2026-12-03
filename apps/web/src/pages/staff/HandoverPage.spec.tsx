@@ -17,6 +17,7 @@ const lookup = {
     { requestId: 'r2', title: { id: 't2', code: 'VL', name: 'Vật lý đại cương' }, copyBarcode: 'VLDC-001', holdExpiresAt: '2026-12-01T02:30:00.000Z', expired: true },
   ],
   dueAtIfNow: '2026-12-16T02:30:00.000Z',
+  matchedBy: 'studentCode' as const,
 };
 
 function renderPage() {
@@ -28,7 +29,7 @@ function renderPage() {
 }
 
 async function scan(code: string) {
-  const input = screen.getByRole('searchbox', { name: 'Mã sinh viên hoặc mã bản sao' });
+  const input = screen.getByRole('searchbox', { name: 'Mã nhận sách, mã sinh viên hoặc mã bản sao' });
   fireEvent.change(input, { target: { value: code } });
   fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13 });
 }
@@ -62,6 +63,40 @@ describe('HandoverPage (NV-02)', () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith('/loans/handover', { requestId: 'r1', studentId: 'a', barcode: 'GT1-003' }));
     expect(await screen.findByText('Đã bàn giao GT1-003 cho Nguyễn Văn A')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Nguyễn Văn A · SV001')).not.toBeInTheDocument());
+  });
+
+  it('after a pickup-code scan shows which copy to take and focuses the hand-over button for Enter', async () => {
+    get.mockResolvedValue({ data: { ...lookup, holds: [lookup.holds[0]], matchedBy: 'pickupCode' } });
+    post.mockResolvedValue({
+      data: { loanId: 'l1', requestId: 'r1', copyBarcode: 'GT1-003', dueAt: lookup.dueAtIfNow, student, title: lookup.holds[0].title },
+    });
+    renderPage();
+    await scan('4827');
+
+    expect(await screen.findByText('Mã 4827 khớp – lấy bản GT1-003 trên kệ giữ rồi nhấn Enter')).toBeInTheDocument();
+    const confirm = screen.getByRole('button', { name: /Bàn giao 1 cuốn/ });
+    await waitFor(() => expect(confirm).toHaveFocus());
+
+    fireEvent.click(confirm); // Enter trên nút đang focus = bấm nút
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/loans/handover', { requestId: 'r1', studentId: 'a', barcode: 'GT1-003', via: 'pickupCode' }),
+    );
+  });
+
+  it('shows loading below the search box, not on the Tìm button, and ignores a repeated Enter', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    get.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderPage();
+    await scan('4827');
+    await scan('4827');
+
+    expect(screen.getByRole('status', { name: 'Đang tìm lượt giữ' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tìm' })).not.toHaveClass('ant-btn-loading');
+    expect(get).toHaveBeenCalledTimes(1);
+
+    finish({ data: lookup });
+    expect(await screen.findByText('Nguyễn Văn A · SV001')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Đang tìm lượt giữ' })).not.toBeInTheDocument();
   });
 
   it('shows why nothing was found', async () => {

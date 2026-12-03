@@ -56,6 +56,20 @@ enum ReminderKind {
   LOAN_DUE
 }
 
+/// GĐ2 – tình trạng một môn trong lộ trình của SV (SRS §1.4)
+enum CourseProgressStatus {
+  DaHoc
+  DangHoc
+  KyToi
+  SauNay
+}
+
+/// GĐ2 – vai trò của đầu sách với môn học (SRS §5)
+enum MaterialKind {
+  GiaoTrinhChinh
+  ThamKhao
+}
+
 /// Hồ sơ người dùng; id trùng auth.users.id của Supabase. Vai trò chỉ đọc từ đây.
 model User {
   id          String   @id @db.Uuid
@@ -72,6 +86,8 @@ model User {
   requests      BorrowRequest[]
   loans         Loan[]
   notifications Notification[]
+  courseProgress StudentCourseProgress[]
+  chatUsage      ChatDailyUsage[]
 
   @@map("users")
 }
@@ -82,6 +98,8 @@ model Title {
   code       String   @unique
   name       String
   author     String?
+  /// GĐ2 – link bản mềm bên ngoài (BR-14); hệ thống không lưu nội dung.
+  softCopyUrl String?  @map("soft_copy_url")
   /// lower(unaccent(name)), do trigger titles_name_search điền – phục vụ tìm có/không dấu (SV-01).
   nameSearch String   @default("") @map("name_search")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -89,6 +107,7 @@ model Title {
 
   copies   Copy[]
   requests BorrowRequest[]
+  courseMaterials CourseMaterial[]
 
   @@index([nameSearch(ops: raw("gin_trgm_ops"))], type: Gin, map: "titles_name_search_trgm_idx")
   @@map("titles")
@@ -127,6 +146,8 @@ model BorrowRequest {
   closedAt      DateTime?           @map("closed_at") @db.Timestamptz(6)
   /// BR-09: "<userId>:<titleId>" khi DangCho/DuocGiu, NULL khi kết thúc → unique chặn trùng yêu cầu hoạt động.
   activeKey     String?             @unique @map("active_key")
+  /// Mã nhận sách 4 số (NV-02): có khi Được giữ, NULL khi lượt giữ kết thúc → unique chỉ chặn trùng giữa các lượt đang giữ.
+  pickupCode    String?             @unique @map("pickup_code")
   createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -228,4 +249,84 @@ model SystemConfig {
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("system_configs")
+}
+
+/// GĐ2 – môn học trong chương trình đào tạo (nạp sẵn, không có màn nhập liệu).
+model Course {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  /// Các môn phải học trước môn này.
+  prerequisites CoursePrerequisite[]    @relation("CourseRequires")
+  /// Các môn nhận môn này làm tiên quyết.
+  requiredBy    CoursePrerequisite[]    @relation("PrerequisiteOf")
+  progress      StudentCourseProgress[]
+  materials     CourseMaterial[]
+
+  @@map("courses")
+}
+
+/// GĐ2 – quan hệ tiên quyết: muốn học `course` phải học `prerequisite` trước.
+model CoursePrerequisite {
+  courseId       String @map("course_id") @db.Uuid
+  prerequisiteId String @map("prerequisite_id") @db.Uuid
+
+  course       Course @relation("CourseRequires", fields: [courseId], references: [id])
+  prerequisite Course @relation("PrerequisiteOf", fields: [prerequisiteId], references: [id])
+
+  @@id([courseId, prerequisiteId])
+  @@index([prerequisiteId])
+  @@map("course_prerequisites")
+}
+
+/// GĐ2 – lộ trình và bảng điểm: mỗi SV một dòng cho mỗi môn.
+model StudentCourseProgress {
+  id        String               @id @default(uuid()) @db.Uuid
+  userId    String               @map("user_id") @db.Uuid
+  courseId  String               @map("course_id") @db.Uuid
+  /// Kỳ học, VD "2026-2".
+  term      String
+  status    CourseProgressStatus
+  /// Điểm tổng kết thang 10, chỉ có khi DaHoc.
+  score     Float?
+  createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user   User   @relation(fields: [userId], references: [id])
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+  @@index([userId, status])
+  @@map("student_course_progress")
+}
+
+/// GĐ2 – đầu sách dùng cho môn nào (giáo trình chính / tham khảo).
+model CourseMaterial {
+  courseId String       @map("course_id") @db.Uuid
+  titleId  String       @map("title_id") @db.Uuid
+  kind     MaterialKind
+
+  course Course @relation(fields: [courseId], references: [id])
+  title  Title  @relation(fields: [titleId], references: [id])
+
+  @@id([courseId, titleId])
+  @@index([titleId])
+  @@map("course_materials")
+}
+
+/// GĐ2 – số câu hỏi chatbot của SV trong một ngày (BR-18). Chỉ đếm, không lưu nội dung.
+model ChatDailyUsage {
+  userId    String   @map("user_id") @db.Uuid
+  /// Ngày theo giờ Việt Nam.
+  day       DateTime @db.Date
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([userId, day])
+  @@map("chat_daily_usage")
 }

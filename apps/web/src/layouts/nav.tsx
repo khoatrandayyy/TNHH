@@ -32,7 +32,7 @@ export const STUDENT_NAV: NavItem[] = [
 /** Cổng nhân viên – thanh bên trái (6 mục). */
 export const STAFF_NAV: NavItem[] = [
   { path: '', label: 'Cần giữ bản', icon: <InboxOutlined />, story: 'NV-01', description: 'Xếp theo thứ tự hàng chờ. Quét hoặc gõ mã bản sao rồi bấm Giữ bản.' },
-  { path: 'handover', label: 'Bàn giao', icon: <SwapOutlined />, story: 'NV-02', description: 'Quét thẻ sinh viên hoặc mã bản sao trên kệ giữ.' },
+  { path: 'handover', label: 'Bàn giao', icon: <SwapOutlined />, story: 'NV-02', description: 'Quét mã nhận sách, thẻ sinh viên hoặc mã bản sao trên kệ giữ.' },
   { path: 'returns', label: 'Ghi nhận trả', icon: <RollbackOutlined />, story: 'NV-03', description: 'Quét mã bản sao.' },
   { path: 'reconcile', label: 'Đối chiếu', icon: <AuditOutlined />, story: 'NV-04', description: 'Lượt giữ vừa kết thúc, bản chờ về kệ và lượt mượn quá hạn trả.' },
   { path: 'history', label: 'Tra lịch sử', icon: <HistoryOutlined />, story: 'NV-05', description: 'Theo đầu sách, bản sao hoặc sinh viên.' },

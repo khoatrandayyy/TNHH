@@ -56,7 +56,10 @@ describe('NV-02 – bàn giao bản sao, BR-10 (CSDL thật)', () => {
     expect(byStudent.holds).toEqual([expect.objectContaining({ requestId, copyBarcode: 'GT-001', expired: false })]);
     expect(new Date(byStudent.dueAtIfNow).getTime() - Date.now()).toBeGreaterThan(14 * 864e5 - 60e3);
 
-    expect((await loans.holdsLookup(' gt-001 ')).student.id).toBe(a.id);
+    expect(byStudent.matchedBy).toBe('studentCode');
+    const byCopy = await loans.holdsLookup(' gt-001 ');
+    expect(byCopy.student.id).toBe(a.id);
+    expect(byCopy.matchedBy).toBe('copyBarcode');
     expect((await failure(loans.holdsLookup('KHONGCO'))).code).toBe('HANDOVER_LOOKUP_NOT_FOUND');
   });
 

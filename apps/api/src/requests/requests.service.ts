@@ -2,7 +2,6 @@ import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   ErrorCode,
-  NotificationType,
   type CreateRequestResult,
   type MyLoan,
   type MyRequest,
@@ -13,6 +12,7 @@ import {
 import type { AuthUser } from '../auth/auth.types';
 import { writeAudit } from '../audit/audit';
 import { AppException } from '../common/app.exception';
+import { holdReadyNotice } from '../holds/hold-ready-notice';
 import { releaseCopy, type ReleaseResult } from '../holds/release-copy';
 import { NOTIFICATIONS_PORT, type NotificationsPort } from '../notifications/notifications.port';
 import { PrismaService } from '../prisma/prisma.service';
@@ -175,7 +175,7 @@ export class RequestsService {
 
       await tx.borrowRequest.update({
         where: { id: requestId },
-        data: { status: 'DaHuy', closedAt: new Date(), activeKey: null },
+        data: { status: 'DaHuy', closedAt: new Date(), activeKey: null, pickupCode: null },
       });
       await writeAudit(tx, {
         entityType: 'BorrowRequest',
@@ -202,13 +202,7 @@ export class RequestsService {
   async notifyHeld(result: ReleaseResult): Promise<void> {
     if (result.kind !== 'held') return;
     try {
-      await this.notifications.notify({
-        userId: result.userId,
-        type: NotificationType.HOLD_READY,
-        title: `Đã có bản giữ cho “${result.titleName}”`,
-        body: `Đến nhận trước ${result.holdExpiresAt.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}.`,
-        payload: { requestId: result.requestId, holdExpiresAt: result.holdExpiresAt.toISOString() },
-      });
+      await this.notifications.notify(holdReadyNotice(result, await this.config.pickupLocation()));
     } catch (err) {
       this.logger.error(`HOLD_READY notify failed for request ${result.requestId}`, err as Error);
     }
@@ -298,6 +292,7 @@ function toMyRequest(r: RequestRow, queue: QueueInfo | undefined): MyRequest {
     awaitingHold: waiting ? queue.position <= queue.freeCopies : false,
     copyBarcode: r.copy?.barcode ?? null,
     holdExpiresAt: r.holdExpiresAt?.toISOString() ?? null,
+    pickupCode: r.status === 'DuocGiu' ? r.pickupCode : null,
     closedAt: r.closedAt?.toISOString() ?? null,
   };
 }

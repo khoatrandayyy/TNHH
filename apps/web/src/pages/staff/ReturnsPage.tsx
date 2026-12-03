@@ -5,6 +5,7 @@ import { m } from 'motion/react';
 import type { ReturnPreview, ReturnResult } from '@dt06/shared';
 import { EmptyState } from '../../components/EmptyState';
 import { PageHeader } from '../../components/PageHeader';
+import { ListSkeleton } from '../../components/ListSkeleton';
 import { StatusTag } from '../../components/StatusTag';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
@@ -26,6 +27,10 @@ export function ReturnsPage() {
   const [result, setResult] = useState<ReturnResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [looking, setLooking] = useState(false);
+  /** Mã đang tra và số thứ tự lượt tra mới nhất. */
+  const pendingRef = useRef<string | null>(null);
+  const latestRef = useRef(0);
 
   const look = async (value: string) => {
     const barcode = value.trim();
@@ -35,17 +40,29 @@ export function ReturnsPage() {
       await record();
       return;
     }
-    setBusy(true);
+    // Nhấn Enter hai lần khi chưa có kết quả: không tra lại.
+    const key = barcode.toUpperCase();
+    if (key === pendingRef.current) return;
+    pendingRef.current = key;
+    const seq = ++latestRef.current;
+    setLooking(true);
+    // Bỏ thẻ cũ để Enter trong lúc chờ không ghi nhận trả cuốn đang bị che.
+    setPreview(null);
+    setError(null);
     setResult(null);
     try {
       const { data } = await api.get<ReturnPreview>('/loans/return-lookup', { params: { barcode } });
+      if (seq !== latestRef.current) return;
       setPreview(data);
       setError(null);
     } catch (err) {
-      setPreview(null);
+      if (seq !== latestRef.current) return;
       setError(getErrorMessage(err));
     } finally {
-      setBusy(false);
+      if (seq === latestRef.current) {
+        pendingRef.current = null;
+        setLooking(false);
+      }
     }
   };
 
@@ -90,12 +107,17 @@ export function ReturnsPage() {
         className="scan-field"
         style={{ maxWidth: 560 }}
         value={code}
-        loading={busy && !preview}
         onChange={(e) => setCode(e.target.value)}
         onSearch={(v) => void look(v)}
       />
 
       <div style={{ marginTop: 24, maxWidth: 720 }}>
+        {looking && (
+          <div className="staff-card" role="status" aria-label="Đang tìm lượt mượn" style={{ padding: 16 }}>
+            <ListSkeleton variant="row" rows={3} />
+          </div>
+        )}
+
         {error && <EmptyState icon={<RollbackOutlined />} title="Không ghi nhận trả được bản này" hint={error} />}
 
         {preview && (
@@ -127,7 +149,8 @@ export function ReturnsPage() {
                 </dd>
               </div>
             </dl>
-            <Flex justify="flex-end" style={{ marginTop: 16 }}>
+            <Flex justify="flex-end" align="center" gap={16} wrap style={{ marginTop: 16 }}>
+              <span className="staff-muted">Nhấn Enter lần nữa để ghi nhận trả</span>
               <Button type="primary" shape="round" size="large" loading={busy} onClick={() => void record()}>
                 Ghi nhận trả
               </Button>

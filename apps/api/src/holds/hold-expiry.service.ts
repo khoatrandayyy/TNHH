@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { NotificationType } from '@dt06/shared';
 import { writeAudit } from '../audit/audit';
+import { holdReadyNotice } from './hold-ready-notice';
 import { releaseCopy, type ReleaseResult } from './release-copy';
 import { NOTIFICATIONS_PORT, type NotificationsPort } from '../notifications/notifications.port';
 import { PrismaService } from '../prisma/prisma.service';
@@ -95,7 +96,7 @@ export class HoldExpiryService {
 
       await tx.borrowRequest.update({
         where: { id: locked.id },
-        data: { status: 'QuaHanNhan', closedAt: now, activeKey: null },
+        data: { status: 'QuaHanNhan', closedAt: now, activeKey: null, pickupCode: null },
       });
       await tx.user.update({
         where: { id: locked.user_id },
@@ -140,14 +141,7 @@ export class HoldExpiryService {
     });
 
     if (outcome.released?.kind === 'held') {
-      const { released } = outcome;
-      await this.safeNotify({
-        userId: released.userId,
-        type: NotificationType.HOLD_READY,
-        title: `Đã có bản giữ cho “${released.titleName}”`,
-        body: `Đến nhận tại ${pickupLocation} trước ${released.holdExpiresAt.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}.`,
-        payload: { requestId: released.requestId, holdExpiresAt: released.holdExpiresAt.toISOString() },
-      });
+      await this.safeNotify(holdReadyNotice(outcome.released, pickupLocation));
     }
   }
 

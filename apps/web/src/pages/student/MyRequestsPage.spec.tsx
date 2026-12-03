@@ -11,11 +11,11 @@ vi.mock('../../lib/api', () => ({
 }));
 
 const title = (code: string, name: string) => ({ id: code, code, name, author: null });
-const base = { requestedAt: '2026-12-02T02:41:00.000Z', awaitingHold: false, copyBarcode: null, holdExpiresAt: null, closedAt: null, position: null };
+const base = { requestedAt: '2026-12-02T02:41:00.000Z', awaitingHold: false, copyBarcode: null, holdExpiresAt: null, closedAt: null, position: null, pickupCode: null };
 const overview = {
   requests: [
     { ...base, id: 'w', status: 'DangCho', title: title('GT2', 'Giải tích 2'), position: 5 },
-    { ...base, id: 'h', status: 'DuocGiu', title: title('GT1', 'Giải tích 1'), copyBarcode: 'GT1-003', holdExpiresAt: new Date(Date.now() + 47 * 3600e3 + 120e3).toISOString() },
+    { ...base, id: 'h', status: 'DuocGiu', title: title('GT1', 'Giải tích 1'), copyBarcode: 'GT1-003', pickupCode: '4827', holdExpiresAt: new Date(Date.now() + 47 * 3600e3 + 120e3).toISOString() },
     { ...base, id: 'x', status: 'DaHuy', title: title('DS', 'Đại số'), closedAt: '2026-12-02T03:00:00.000Z' },
   ],
   loans: [{ id: 'l', status: 'DangMuon', title: title('VL', 'Vật lý'), copyBarcode: 'VL-001', borrowedAt: base.requestedAt, dueAt: '2020-01-01T00:00:00.000Z', returnedAt: null, isOverdue: false }],
@@ -50,6 +50,11 @@ describe('MyRequestsPage (SV-03/SV-05)', () => {
     expect(screen.getByText(/4 người đứng trước bạn/)).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Đang hoạt động (2)' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Đang mượn (1)' })).toBeInTheDocument();
+  });
+
+  it('shows the pickup code and barcode on the held card', async () => {
+    renderPage();
+    expect(await screen.findByLabelText('Mã nhận sách 4827')).toBeInTheDocument();
   });
 
   it('flags an overdue loan', async () => {

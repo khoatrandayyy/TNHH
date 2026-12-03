@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   COPY_STATUS_LABEL,
   ErrorCode,
+  isPickupCode,
   type CopyStatus,
   type HandoverLookup,
   type HandoverResult,
@@ -29,6 +30,7 @@ export interface HandoverInput {
   requestId: string;
   studentId: string;
   barcode: string;
+  via?: 'pickupCode';
 }
 
 @Injectable()
@@ -157,20 +159,35 @@ export class LoansService {
     if (!q) throw notFound();
 
     const select = { id: true, fullName: true, studentCode: true, email: true } as const;
-    let student = await this.prisma.user.findFirst({ where: { role: 'SV', studentCode: { equals: q, mode: 'insensitive' } }, select });
-    if (!student) {
-      const held = await this.prisma.borrowRequest.findFirst({
-        where: { status: 'DuocGiu', copy: { barcode: normalizeBarcode(q) } },
-        select: { user: { select } },
-      });
-      student = held?.user ?? null;
+    let matchedBy: HandoverLookup['matchedBy'] = 'studentCode';
+    let onlyRequestId: string | null = null;
+    let student: { id: string; fullName: string; studentCode: string | null; email: string } | null = null;
+
+    if (isPickupCode(q)) {
+      const held = await this.prisma.borrowRequest.findUnique({ where: { pickupCode: q }, select: { id: true, status: true, user: { select } } });
+      if (!held || held.status !== 'DuocGiu') {
+        throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.HANDOVER_LOOKUP_NOT_FOUND, `Mã nhận ${q} không còn hiệu lực hoặc không đúng`);
+      }
+      student = held.user;
+      onlyRequestId = held.id;
+      matchedBy = 'pickupCode';
+    } else {
+      student = await this.prisma.user.findFirst({ where: { role: 'SV', studentCode: { equals: q, mode: 'insensitive' } }, select });
+      if (!student) {
+        const held = await this.prisma.borrowRequest.findFirst({
+          where: { status: 'DuocGiu', copy: { barcode: normalizeBarcode(q) } },
+          select: { user: { select } },
+        });
+        student = held?.user ?? null;
+        matchedBy = 'copyBarcode';
+      }
     }
     if (!student) throw notFound();
 
     const now = new Date();
     const [holds, loanDurationMinutes] = await Promise.all([
       this.prisma.borrowRequest.findMany({
-        where: { userId: student.id, status: 'DuocGiu' },
+        where: { userId: student.id, status: 'DuocGiu', ...(onlyRequestId ? { id: onlyRequestId } : {}) },
         orderBy: { holdExpiresAt: 'asc' },
         select: {
           id: true,
@@ -183,6 +200,7 @@ export class LoansService {
     ]);
 
     return {
+      matchedBy,
       student,
       holds: holds.map((h) => ({
         requestId: h.id,
@@ -233,7 +251,7 @@ export class LoansService {
       const dueAt = new Date(now.getTime() + loanDurationMinutes * 60_000);
       const updated = await tx.borrowRequest.update({
         where: { id: request.id },
-        data: { status: 'DaNhan', closedAt: now, activeKey: null },
+        data: { status: 'DaNhan', closedAt: now, activeKey: null, pickupCode: null },
         select: { user: { select: { id: true, fullName: true, studentCode: true } } },
       });
       await tx.copy.update({ where: { id: copy.id }, data: { status: 'DangMuon', version: { increment: 1 } } });
@@ -250,7 +268,7 @@ export class LoansService {
           fromStatus: 'DuocGiu',
           toStatus: 'DaNhan',
           actorId: staff.id,
-          metadata: { copyId: copy.id, loanId: loan.id },
+          metadata: { copyId: copy.id, loanId: loan.id, ...(input.via ? { via: input.via } : {}) },
         },
         {
           entityType: 'Copy',

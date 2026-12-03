@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import type { CreateRequestResult, RequestQuota, TitleSearchItem } from '@dt06/shared';
 import { ConfirmSheet } from '../../components/ConfirmSheet';
 import { StatusTag } from '../../components/StatusTag';
+import { NextTermBlock } from '../../components/student/NextTermBlock';
 import { api, getErrorMessage } from '../../lib/api';
 import { useNotify } from '../../lib/notify';
 import { SearchPage } from './SearchPage';
@@ -84,7 +85,12 @@ export function StudentSearchPage() {
 
   return (
     <>
-      <SearchPage renderAction={renderAction} aside={aside} reloadKey={reloadKey} />
+      <SearchPage
+        renderAction={renderAction}
+        aside={aside}
+        reloadKey={reloadKey}
+        intro={<NextTermBlock reloadKey={reloadKey} renderAction={renderAction} />}
+      />
       <ConfirmSheet
         open={pending !== null}
         tone="primary"

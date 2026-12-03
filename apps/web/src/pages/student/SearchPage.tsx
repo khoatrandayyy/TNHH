@@ -19,10 +19,12 @@ export interface SearchPageProps {
   aside?: ReactNode;
   /** Đổi giá trị này để tải lại kết quả (VD sau khi gửi yêu cầu). */
   reloadKey?: number;
+  /** Nội dung hiện giữa ô tìm kiếm và danh sách khi chưa gõ từ khóa (VD gợi ý trước kỳ – TM-02). */
+  intro?: ReactNode;
 }
 
 /** SV-01: tìm học liệu theo một phần tên, có dấu hay không dấu. Kết quả là danh sách thẻ ở mọi cỡ màn. */
-export function SearchPage({ renderAction, aside, reloadKey = 0 }: SearchPageProps) {
+export function SearchPage({ renderAction, aside, intro, reloadKey = 0 }: SearchPageProps) {
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(() => params.get('q') ?? '');
   const query = useDebouncedValue(text.trim(), 300);
@@ -77,6 +79,7 @@ export function SearchPage({ renderAction, aside, reloadKey = 0 }: SearchPagePro
       </Flex>
 
       {error && <ErrorBanner message={error} onRetry={() => setRetryKey((k) => k + 1)} />}
+      {!query && intro}
 
       {loading && !result ? (
         <ListSkeleton variant="card" />

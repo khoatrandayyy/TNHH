@@ -14,6 +14,7 @@ export const CONFIG_KEYS = {
   demoHoldReminderBeforeMinutes: 'demoHoldReminderBeforeMinutes',
   demoLoanReminderBeforeMinutes: 'demoLoanReminderBeforeMinutes',
   pickupLocation: 'pickupLocation',
+  reviewScoreThreshold: 'reviewScoreThreshold',
 } as const;
 export type ConfigKey = (typeof CONFIG_KEYS)[keyof typeof CONFIG_KEYS];
 export type ConfigValue = string | number | boolean;
@@ -27,7 +28,7 @@ export const DEFAULT_SYSTEM_CONFIG: Record<ConfigKey, SystemConfigEntry> = {
   demoMode: { value: false, description: 'Chế độ demo: hạn giữ / hạn mượn / mốc nhắc tính theo phút (NFR-06)' },
   holdDurationMinutes: { value: 2 * 24 * 60, description: 'Hạn giữ mặc định: 2 ngày (BR-05)' },
   loanDurationMinutes: { value: 14 * 24 * 60, description: 'Hạn mượn mặc định: 14 ngày (BR-05)' },
-  demoHoldDurationMinutes: { value: 2, description: 'Hạn giữ khi bật chế độ demo (phút)' },
+  demoHoldDurationMinutes: { value: 5, description: 'Hạn giữ khi bật chế độ demo (phút)' },
   demoLoanDurationMinutes: { value: 10, description: 'Hạn mượn khi bật chế độ demo (phút)' },
   maxActiveHoldsAndLoans: { value: 3, description: 'Tối đa yêu cầu Được giữ + lượt Đang mượn mỗi SV (BR-08)' },
   maxWaitingRequests: { value: 5, description: 'Tối đa yêu cầu Đang chờ mỗi SV (BR-08)' },
@@ -36,4 +37,5 @@ export const DEFAULT_SYSTEM_CONFIG: Record<ConfigKey, SystemConfigEntry> = {
   demoHoldReminderBeforeMinutes: { value: 1, description: 'Nhắc trước hạn giữ khi demo (phút)' },
   demoLoanReminderBeforeMinutes: { value: 2, description: 'Nhắc trước hạn trả khi demo (phút)' },
   pickupLocation: { value: 'Quầy mượn trả – Tầng 1, Thư viện', description: 'Nơi nhận sách ghi trong thông báo (SV-04)' },
+  reviewScoreThreshold: { value: 6.5, description: 'Môn tiên quyết điểm dưới ngưỡng này được gợi ý "Nên ôn" (BR-15, GĐ2)' },
 };

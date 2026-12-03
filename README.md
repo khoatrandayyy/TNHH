@@ -144,7 +144,7 @@ SV đăng nhập vào `/student`, NV vào `/staff`. Không có trang đăng ký.
 
 ## 7. Chế độ demo (NFR-06)
 
-Hạn giữ / hạn mượn / mốc nhắc nằm trong bảng `system_configs`. Bật chế độ demo để các hạn tính bằng **phút** (giữ 2 phút, mượn 10 phút, nhắc trước 1–2 phút):
+Hạn giữ / hạn mượn / mốc nhắc nằm trong bảng `system_configs`. Bật chế độ demo để các hạn tính bằng **phút** (giữ 5 phút, mượn 10 phút, nhắc trước 1–2 phút):
 
 - Cách 1: `pnpm db:studio` → bảng `SystemConfig` → dòng `demoMode` → đổi `value` thành `true` → *Save*.
 - Cách 2: Supabase Dashboard → **SQL Editor**:
