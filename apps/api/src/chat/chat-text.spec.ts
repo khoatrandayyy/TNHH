@@ -31,7 +31,11 @@ describe('ruleIntent', () => {
     ['tóm tắt cuốn này', 1, { intent: 'summary', index: 0, query: null }],
     ['chốt cuốn 1', 3, { intent: 'choose', index: 0, query: null }],
     ['mình đặt cuốn đầu tiên nhé', 3, { intent: 'choose', index: 0, query: null }],
-    ['sách cho môn tiếng Nhật', 0, { intent: 'find', index: null, query: 'tieng nhat' }],
+    ['sách cho môn tiếng Nhật', 0, { intent: 'find', index: null, query: 'tiếng Nhật' }],
+    ['Có sách cho môn cơ sở dữ liệu không?', 0, { intent: 'find', index: null, query: 'cơ sở dữ liệu' }],
+    ['tìm giáo trình về môn Quản trị hàng không nhé', 0, { intent: 'find', index: null, query: 'Quản trị hàng không' }],
+    ['học kì tới cần sách nào', 0, { intent: 'next-term', index: null, query: null }],
+    ['chào bạn ơi', 0, { intent: 'greet', index: null, query: null }],
     ['xin chào', 0, { intent: 'greet', index: null, query: null }],
   ])('%s', (message, count, expected) => expect(ruleIntent(message, count)).toEqual(expected));
 

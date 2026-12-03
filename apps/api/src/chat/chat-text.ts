@@ -29,6 +29,14 @@ export interface RuleIntent { intent: AssistantIntent; index: number | null; que
 
 const ORDINAL: Record<string, number> = { '1': 0, mot: 0, 'dau tien': 0, dau: 0, '2': 1, hai: 1, '3': 2, ba: 2 };
 
+/** Lấy lại chữ có dấu SV đã gõ cho đoạn `folded` (đoạn từ của câu đã bỏ dấu `t`). */
+function originalWords(message: string, t: string, folded: string): string {
+  const words = message.normalize('NFC').split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => /[a-z0-9]/.test(foldVietnamese(w)));
+  if (words.map(foldVietnamese).join(' ') !== t.trim()) return folded;
+  const start = t.slice(0, t.lastIndexOf(` ${folded} `)).split(' ').filter(Boolean).length;
+  return words.slice(start, start + folded.split(' ').length).join(' ');
+}
+
 /**
  * Nhận ý định bằng luật (0 token). null = không chắc, để AI phân loại.
  * index: thứ tự cuốn (0-based) trong các sách đang hiện, nếu câu có nói rõ.
@@ -44,10 +52,14 @@ export function ruleIntent(message: string, candidateCount: number): RuleIntent 
   if (/ (?:tom tat|tom luoc|noi dung|gioi thieu) /.test(t)) return result('summary');
   if (/ (?:chot|chon|dat|lay|muon) /.test(t) && (ord || / (?:cuon|quyen|sach) (?:nay|do|kia) /.test(t))) return result('choose');
   if (/ (?:xem them|mon khac|mon tiep|tiep theo|xem tiep) /.test(t)) return result('more');
-  if (/ ky (?:toi|sau|tiep|moi) /.test(t)) return result('next-term');
-  const find = t.match(/ (?:sach|giao trinh|tai lieu) (?:cho |cua |ve |hoc )?mon (.+?) (?:voi |nhe |nha |a |di )?$/);
-  if (find) return result('find', find[1].trim());
-  if (/^ (?:xin chao|chao|hello|hi|alo)(?: ban| tro ly| ad)? $/.test(t)) return result('greet');
+  if (/ (?:ky|ki) (?:toi|sau|tiep|moi) /.test(t)) return result('next-term');
+  const find = t.match(/ (?:sach|giao trinh|tai lieu) (?:cho |cua |ve |hoc )?mon (.+?) (?:(?:voi|nhe|nha|a|di) )*$/);
+  if (find) {
+    // "Có sách … không?": chữ "không" cuối câu hỏi không thuộc tên môn.
+    const topic = /^ (?:ban )?co /.test(t) ? find[1].replace(/ khong$/, '') : find[1];
+    return result('find', originalWords(message, t, topic));
+  }
+  if (/^ (?:xin chao|chao|hello|hi|alo)(?: ban| tro ly| ad)?(?: oi| a| nhe)? $/.test(t)) return result('greet');
   return null;
 }
 
