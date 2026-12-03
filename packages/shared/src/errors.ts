@@ -30,6 +30,9 @@ export const ErrorCode = {
   // Ghi nhận trả (NV-03)
   RETURN_COPY_NOT_FOUND: 'RETURN_COPY_NOT_FOUND',
   RETURN_NOT_ON_LOAN: 'RETURN_NOT_ON_LOAN',
+  // Đối chiếu (NV-04)
+  COPY_NOT_FOUND: 'COPY_NOT_FOUND',
+  SHELVE_NOT_PENDING: 'SHELVE_NOT_PENDING',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

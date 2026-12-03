@@ -173,3 +173,53 @@ export interface ReturnResult {
   /** Bản đi đâu: giữ cho người đầu hàng, hoặc về kệ (Sẵn sàng). */
   next: { kind: 'held'; requestId: string; student: StaffStudentRef; holdExpiresAt: string } | { kind: 'shelf' };
 }
+
+/** Bản đang Chờ về kệ – việc NV cần làm (NV-04). */
+export interface ReshelveItem {
+  copyId: string;
+  barcode: string;
+  title: { id: string; code: string; name: string };
+  /** Lượt giữ vừa kết thúc khiến bản về kệ giữ (nếu tìm được). */
+  lastEnded: { requestId: string; status: BorrowRequestStatus; student: StaffStudentRef; closedAt: string } | null;
+}
+
+/** Lượt giữ đã kết thúc (Quá hạn nhận / Đã hủy) trong khoảng thời gian, kèm việc hệ thống đã làm (NV-04). */
+export interface EndedHoldItem {
+  requestId: string;
+  status: BorrowRequestStatus;
+  student: StaffStudentRef;
+  title: { id: string; code: string; name: string };
+  copyBarcode: string;
+  closedAt: string;
+  /** "Đã chuyển cho [SV]" hoặc "Chờ về kệ" (BR-03). */
+  outcome: { kind: 'held'; student: StaffStudentRef } | { kind: 'shelf' } | { kind: 'unknown' };
+}
+
+/** Lượt mượn quá hạn trả (NV-04). */
+export interface OverdueLoanItem {
+  loanId: string;
+  copyBarcode: string;
+  title: { id: string; code: string; name: string };
+  student: StaffStudentRef;
+  dueAt: string;
+  overdueDays: number;
+}
+
+/** GET /history/reconciliation?from=&to= (NV-04). */
+export interface ReconciliationReport {
+  from: string;
+  to: string;
+  /** Mọi bản đang Chờ về kệ (việc tồn, không lọc theo thời gian). */
+  reshelve: ReshelveItem[];
+  /** Lượt giữ kết thúc trong khoảng from → to. */
+  endedHolds: EndedHoldItem[];
+  /** Mọi lượt mượn đang quá hạn trả. */
+  overdueLoans: OverdueLoanItem[];
+}
+
+/** POST /history/copies/:id/shelve – bản đã cất về kệ (NV-04). */
+export interface ShelveResult {
+  copyId: string;
+  barcode: string;
+  status: CopyStatus;
+}
