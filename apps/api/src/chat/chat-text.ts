@@ -1,4 +1,5 @@
-import type { ChatIntent } from './llm.provider';
+/** Loại câu hỏi chatbot hỗ trợ (TM-04). */
+type ChatIntent = 'goi-y' | 'tom-tat';
 
 /** Bỏ dấu tiếng Việt (gồm đ → d), chữ thường – khớp với name_search = lower(unaccent(name)) trong CSDL. */
 export function foldVietnamese(text: string): string {
