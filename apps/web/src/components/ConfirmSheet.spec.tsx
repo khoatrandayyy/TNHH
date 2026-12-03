@@ -46,4 +46,10 @@ describe('ConfirmSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hủy yêu cầu' }));
     expect(await screen.findByRole('button', { name: /Hủy yêu cầu/ })).toHaveClass('ant-btn-loading');
   });
+
+  it('wraps a very long title (no horizontal scroll in the sheet)', async () => {
+    const long = 'GiaiTichNangCaoChoSinhVienNamNhatKhoaCongNgheThongTin2026';
+    render(<ConfirmSheet open title={`Hủy yêu cầu “${long}”?`} okText="OK" cancelText="Thôi" tone="navy" onOk={() => undefined} onCancel={() => undefined} />);
+    expect(await screen.findByText(`Hủy yêu cầu “${long}”?`)).toHaveClass('sheet-title');
+  });
 });

@@ -114,4 +114,20 @@ describe('PendingHoldsPage (NV-01)', () => {
     fireEvent.click((await screen.findAllByRole('button', { name: 'Giữ bản' }))[0]);
     expect(await screen.findByRole('alert')).toHaveTextContent(/vừa được người khác giữ/);
   });
+
+  it('free-copies tag wraps so the action column is never pushed out of view', async () => {
+    get.mockResolvedValue({ data: items });
+    renderPage();
+    expect((await screen.findByText('Sẵn sàng: GT1-001 · Chờ về kệ: GT1-002')).parentElement).toHaveStyle({ whiteSpace: 'normal' });
+  });
+
+  it('falls back to a toast when the conflicting row disappears after reload', async () => {
+    get.mockResolvedValueOnce({ data: items }).mockResolvedValueOnce({ data: [items[1]] });
+    post.mockRejectedValue(new Error('Yêu cầu không còn chờ giữ bản'));
+    renderPage();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Giữ bản' }))[0]);
+    await waitFor(() => expect(screen.queryByText('Giải tích 1')).not.toBeInTheDocument());
+    expect(await screen.findByText('Không giữ được bản')).toBeInTheDocument();
+    expect(screen.getByText('Yêu cầu không còn chờ giữ bản')).toBeInTheDocument();
+  });
 });

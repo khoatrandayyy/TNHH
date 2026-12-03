@@ -13,4 +13,9 @@ describe('StatusTag', () => {
     const { container } = render(<StatusTag kind="neutral">Đã trả</StatusTag>);
     expect(container.querySelector('.anticon')).toBeNull();
   });
+
+  it('can wrap long content instead of forcing one line', () => {
+    render(<StatusTag kind="success" wrap>Sẵn sàng: GT1-001, GT1-002, GT1-003</StatusTag>);
+    expect(screen.getByText('Sẵn sàng: GT1-001, GT1-002, GT1-003').parentElement).toHaveStyle({ whiteSpace: 'normal' });
+  });
 });

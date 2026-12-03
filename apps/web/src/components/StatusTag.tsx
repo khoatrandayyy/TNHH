@@ -13,7 +13,8 @@ const defaultIcon: Record<StatusKind, ReactNode> = {
 };
 
 /** Nhãn trạng thái: icon + chữ (không chỉ dựa vào màu), nền nhạt, bo tròn. */
-export function StatusTag({ kind, children, icon }: { kind: StatusKind; children: ReactNode; icon?: ReactNode }) {
+/** `wrap` cho nội dung dài (VD danh sách mã bản sao) xuống dòng thay vì đẩy bảng rộng ra. */
+export function StatusTag({ kind, children, icon, wrap = false }: { kind: StatusKind; children: ReactNode; icon?: ReactNode; wrap?: boolean }) {
   const { fg, bg } = status[kind];
   const ic = icon ?? defaultIcon[kind];
   return (
@@ -29,7 +30,8 @@ export function StatusTag({ kind, children, icon }: { kind: StatusKind; children
         fontSize: 13,
         fontWeight: 600,
         lineHeight: '20px',
-        whiteSpace: 'nowrap',
+        whiteSpace: wrap ? 'normal' : 'nowrap',
+        overflowWrap: wrap ? 'anywhere' : undefined,
       }}
     >
       {ic}

@@ -8,6 +8,8 @@ import { color, font, radius, status } from './tokens';
 export const antdTheme: ThemeConfig = {
   token: {
     colorPrimary: color.link,
+    // Vòng focus của nút/menu antd lấy từ colorPrimaryBorder – ép về #2E6F96 (3px) theo ràng buộc §9.
+    colorPrimaryBorder: color.focus,
     colorInfo: status.info.fg,
     colorSuccess: status.success.fg,
     colorWarning: status.warning.fg,
@@ -34,6 +36,10 @@ export const antdTheme: ThemeConfig = {
     motionDurationMid: '0.15s',
   },
   components: {
+    // Ô nhập: viền 1px + bóng 2px #2E6F96 = vòng focus 3px (ràng buộc §9).
+    Input: { activeShadow: `0 0 0 2px ${color.focus}` },
+    InputNumber: { activeShadow: `0 0 0 2px ${color.focus}` },
+    Select: { activeOutlineColor: color.focus },
     Button: {
       colorPrimary: color.cta,
       colorPrimaryHover: color.ctaHover,

@@ -20,6 +20,7 @@ export interface ConfirmSheetProps {
 /** Hộp xác nhận: Modal trên màn hình rộng, ngăn kéo từ dưới trên điện thoại. */
 export function ConfirmSheet({ open, title, children, okText, cancelText, onOk, onCancel, tone }: ConfirmSheetProps) {
   const screens = Grid.useBreakpoint();
+  const titleNode = <span className="sheet-title">{title}</span>;
   const wide = screens.sm !== false;
   const [loading, setLoading] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -80,7 +81,7 @@ export function ConfirmSheet({ open, title, children, okText, cancelText, onOk, 
     return (
       <Modal
         open={open}
-        title={title}
+        title={titleNode}
         onCancel={onCancel}
         afterOpenChange={focusSafe}
         width={460}
@@ -103,7 +104,7 @@ export function ConfirmSheet({ open, title, children, okText, cancelText, onOk, 
     <Drawer
       open={open}
       placement="bottom"
-      title={title}
+      title={titleNode}
       onClose={onCancel}
       afterOpenChange={focusSafe}
       height="auto"

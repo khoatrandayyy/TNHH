@@ -110,7 +110,7 @@ export function NotificationBell() {
             type="text"
             shape="circle"
             size="large"
-            aria-label="Thông báo"
+            aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}
             icon={<BellOutlined style={{ fontSize: 20, color: color.textInverse }} />}
           />
           {unreadCount > 0 && (

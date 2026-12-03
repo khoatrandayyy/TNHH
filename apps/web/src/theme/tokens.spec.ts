@@ -17,3 +17,9 @@ it('bảng trạng thái đúng file ràng buộc', () => {
   expect(status.error).toEqual({ fg: '#B42318', bg: '#FDECEA' });
   expect(status.neutral).toEqual({ fg: '#243C4C', bg: '#EEF3F6' });
 });
+
+it('focus ring is 3px #2E6F96 on antd controls (not the derived light border)', () => {
+  expect(antdTheme.token?.colorPrimaryBorder).toBe('#2E6F96');
+  expect(antdTheme.token?.lineWidthFocus).toBe(3);
+  expect(String(antdTheme.components?.Input?.activeShadow)).toContain('#2E6F96');
+});

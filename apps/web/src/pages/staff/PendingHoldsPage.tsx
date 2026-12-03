@@ -28,16 +28,25 @@ export function PendingHoldsPage() {
   const inputs = useRef<Record<string, Focusable | null>>({});
   const focusFirstAfterLoad = useRef(false);
 
-  const load = useCallback(() => {
-    api
-      .get<PendingHoldItem[]>('/holds/pending')
-      .then((res) => {
-        setItems(res.data);
-        setError(null);
-      })
-      .catch((err) => setError(getErrorMessage(err)));
-  }, []);
-  useEffect(load, [load]);
+  /** Tải lại danh sách; trả về danh sách mới (null nếu lỗi) để người gọi quyết định tiếp. */
+  const load = useCallback(
+    () =>
+      api
+        .get<PendingHoldItem[]>('/holds/pending')
+        .then((res) => {
+          setItems(res.data);
+          setError(null);
+          return res.data;
+        })
+        .catch((err) => {
+          setError(getErrorMessage(err));
+          return null;
+        }),
+    [],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   // Quầy quét liên tục: sau khi giữ xong, ô mã của hàng kế tiếp (nay là hàng đầu) nhận focus.
   useEffect(() => {
@@ -69,11 +78,18 @@ export function PendingHoldsPage() {
       });
       focusFirstAfterLoad.current = true;
       refresh();
-    } catch (err) {
-      setConflict({ requestId: item.requestId, message: getErrorMessage(err) });
-    } finally {
       setBusy(null);
-      load();
+      void load();
+    } catch (err) {
+      const message = getErrorMessage(err);
+      const fresh = await load();
+      setBusy(null);
+      // Hàng lỗi còn trong danh sách: báo tại chỗ. Hàng đã biến mất (SV hủy / người khác giữ): thông báo nổi để không mất lý do.
+      if (fresh && !fresh.some((i) => i.requestId === item.requestId)) {
+        notify.error({ title: 'Không giữ được bản', description: message });
+      } else {
+        setConflict({ requestId: item.requestId, message });
+      }
     }
   };
 
@@ -82,7 +98,7 @@ export function PendingHoldsPage() {
       title="Cần giữ bản"
       description="Xếp theo thứ tự hàng chờ. Quét hoặc gõ mã bản sao rồi bấm Giữ bản."
       extra={
-        <Button shape="round" icon={<ReloadOutlined />} onClick={load}>
+        <Button shape="round" icon={<ReloadOutlined />} onClick={() => void load()}>
           Làm mới
         </Button>
       }
@@ -93,7 +109,7 @@ export function PendingHoldsPage() {
     return (
       <>
         {header}
-        <ErrorBanner message={`Không tải được danh sách. ${error}`} onRetry={load} />
+        <ErrorBanner message={`Không tải được danh sách. ${error}`} onRetry={() => void load()} />
       </>
     );
   }
@@ -202,7 +218,7 @@ function FreeCopies({ item }: { item: PendingHoldItem }) {
     .filter((g) => g.codes.length > 0);
   if (groups.length === 0) return <StatusTag kind="neutral">Hết bản rảnh</StatusTag>;
   return (
-    <StatusTag kind={groups[0].status === 'SanSang' ? 'success' : 'warning'}>
+    <StatusTag wrap kind={groups[0].status === 'SanSang' ? 'success' : 'warning'}>
       {groups.map((g) => `${COPY_STATUS_LABEL[g.status]}: ${g.codes.join(', ')}`).join(' · ')}
     </StatusTag>
   );

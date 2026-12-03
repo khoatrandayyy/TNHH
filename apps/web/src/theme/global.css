@@ -48,6 +48,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -146,4 +147,23 @@ h1.ant-typography.page-title {
 }
 .seg-tabs > .ant-tabs-nav .ant-tabs-ink-bar {
   display: none;
+}
+
+/* Tên dài trong tiêu đề hộp xác nhận / bottom sheet: xuống dòng, không cuộn ngang ở 375px. */
+.sheet-title {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ant-drawer-header-title,
+.ant-drawer-title {
+  min-width: 0;
+}
+
+/* Trên nền navy, vòng focus antd đổi sang #7FB8D9 để vẫn thấy rõ. */
+.on-navy .ant-btn:focus-visible,
+.on-navy a:focus-visible,
+.on-navy button:focus-visible {
+  outline: 3px solid #7fb8d9 !important;
+  outline-offset: 2px;
 }
