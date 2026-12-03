@@ -169,6 +169,18 @@ describe('TM-03 / BR-16 – bản đồ kiến thức (CSDL thật)', () => {
     expect(map.materialsByCourse).toEqual({});
   });
 
+  it('marks the next-semester curriculum courses as upcoming and their weak prerequisites for review', async () => {
+    const { sv, se, extra } = await curricula();
+    await prisma.user.update({ where: { id: sv.id }, data: { majorId: se.id, currentSemester: 1 } });
+    await prisma.studentCourseProgress.create({ data: { userId: sv.id, courseId: extra.prf.id, term: '2026-1', status: 'DaHoc', score: 5.2 } });
+    const n = byCode(await service.knowledgeMap(sv.id));
+    expect(n.PRO192).toMatchObject({ state: 'KyToi', term: null, semester: 2 });
+    expect(n.PRF192).toMatchObject({ state: 'ChuaDat', isReview: true });
+    // Dòng lộ trình "Kỳ tới" ngoài kỳ tới của khung không còn được tính, giống trang Gợi ý kỳ tới.
+    expect(n.MA102.state).toBe('ChuaHoc');
+    expect(n.MA201.isReview).toBe(false);
+  });
+
   it('keeps curriculum-only courses off the map of a student without a major', async () => {
     const { sv, extra } = await curricula();
     const before = await service.knowledgeMap(sv.id);
