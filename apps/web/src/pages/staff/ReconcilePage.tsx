@@ -7,6 +7,7 @@ import {
   type EndedHoldItem,
   type OverdueLoanItem,
   type ReconciliationReport,
+  type RemindOverdueResult,
   type ReshelveItem,
   type ShelveResult,
   type StaffStudentRef,
@@ -54,6 +55,19 @@ export function ReconcilePage() {
       refresh();
     } catch (err) {
       notify.error({ title: `Không cất được ${item.barcode} về kệ`, description: getErrorMessage(err) });
+    } finally {
+      setBusy(null);
+      load();
+    }
+  };
+
+  const remind = async (item: OverdueLoanItem) => {
+    setBusy(item.loanId);
+    try {
+      await api.post<RemindOverdueResult>(`/history/loans/${item.loanId}/remind`);
+      notify.success({ title: `Đã nhắc ${item.student.fullName} trả ${item.copyBarcode}`, description: item.title.name });
+    } catch (err) {
+      notify.error({ title: `Không nhắc được ${item.copyBarcode}`, description: getErrorMessage(err) });
     } finally {
       setBusy(null);
       load();
@@ -185,6 +199,22 @@ export function ReconcilePage() {
                   { title: 'Người mượn', render: (_v, r) => studentText(r.student) },
                   { title: 'Hạn trả', render: (_v, r) => formatDateTime(r.dueAt) },
                   { title: 'Trễ', render: (_v, r) => <StatusTag kind="error">{r.overdueDays} ngày</StatusTag> },
+                  { title: 'Nhắc gần nhất', render: (_v, r) => <span className="num">{r.lastRemindedAt ? formatDateTime(r.lastRemindedAt) : 'Chưa nhắc'}</span> },
+                  {
+                    title: '',
+                    width: 140,
+                    render: (_v, r) => (
+                      <Button
+                        shape="round"
+                        aria-label={`Nhắc trả ${r.copyBarcode}`}
+                        loading={busy === r.loanId}
+                        disabled={busy !== null && busy !== r.loanId}
+                        onClick={() => void remind(r)}
+                      >
+                        Nhắc trả
+                      </Button>
+                    ),
+                  },
                 ]}
               />
             ) : (
