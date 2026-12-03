@@ -219,11 +219,11 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 
 **AD-03 · Nhập tài khoản từ CSV (M)**
 *Là AD, tôi muốn nhập danh sách từ file để không phải tạo từng người.*
-- Cột `email,ho_ten,vai_tro,ma_sv,nganh`, UTF-8, tối đa 500 dòng.
+- Cột `email,ho_ten,vai_tro,ma_sv,nganh`, có thể thêm cột cuối `ky_hien_tai` (kỳ hiện tại, 0–9, để trống nếu chưa khai; chỉ cho SV đã có ngành). UTF-8, tối đa 500 dòng.
 - Xem trước báo lỗi từng dòng; còn lỗi thì không cho xác nhận.
 - Dòng có email đã tồn tại thì bỏ qua, nên tải lại cùng file không tạo trùng; kết quả được báo theo từng dòng.
 
-**AD-04 · Sửa thông tin (M)** — Sửa họ tên, mã SV, ngành. Không đổi email, vai trò.
+**AD-04 · Sửa thông tin (M)** — Sửa họ tên, mã SV, ngành, **kỳ hiện tại** của SV (0–9, chỉ đặt được khi SV có ngành; bỏ ngành thì kỳ cũng bị xoá). Không đổi email, vai trò. Khi tạo từng tài khoản (AD-02) cũng khai được kỳ hiện tại theo cùng quy tắc. Hệ thống không tự tăng kỳ khi hết học kỳ.
 
 **AD-05 · Khoá / mở khoá (M)**
 *Là AD, tôi muốn khoá tài khoản để người đó không dùng được hệ thống.*
@@ -242,6 +242,23 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 - Link hết hạn hoặc đã dùng thì trang báo rõ và chỉ về "Quên mật khẩu?".
 
 Mọi thao tác tạo, nhập, sửa, khoá, mở khoá, gửi lại link của AD được ghi nhật ký.
+
+### 6.5 Trợ lý học liệu (TM-04) [Bổ sung sau MVP]
+
+**TM-04 · Hỏi trợ lý học liệu**
+*Là SV, tôi muốn được gợi ý giáo trình cho kỳ tới, xem tóm tắt và đặt sách ngay trong khung chat.*
+
+Trợ lý là kịch bản chạy trên dữ liệu thật của thư viện; AI chỉ dùng khi luật không hiểu câu SV gõ, hoặc để viết tóm tắt lần đầu cho cuốn chưa có.
+
+- **Bong bóng chat** nổi ở mọi trang của SV (màn hình dưới 640px thì mở toàn màn hình). Mở lần đầu, trợ lý chào theo tên, nói kỳ và ngành (nếu đã khai) và đưa hai nút "Gợi ý sách kỳ tới", "Tìm sách theo môn". Hội thoại còn khi chuyển trang hoặc tải lại, mất khi đăng xuất.
+- **Môn kỳ tới:** SV có ngành và kỳ hiện tại → các môn ở kỳ (hiện tại + 1) trong khung ngành, theo thứ tự khung, trừ môn đã học hoặc đang học; môn tổ hợp có nhãn "môn tổ hợp". Thiếu ngành hoặc kỳ → dùng các dòng "Kỳ tới" trong lộ trình; không có nữa thì trợ lý hỏi tên môn để tìm. Trang "Gợi ý kỳ tới" và bản đồ kiến thức dùng cùng danh sách môn này.
+- **Đề xuất:** mỗi môn đúng một giáo trình chính (nhiều cuốn thì lấy cuốn đầu theo tên; không đề xuất sách tham khảo), mỗi lần 3 cuốn, kèm tên môn và số bản còn; còn nữa thì có nút "Xem 3 môn tiếp". Môn chưa có giáo trình chính được gộp thành một dòng "N môn thư viện chưa có giáo trình". Sách SV đang chờ, được giữ hoặc đang mượn vẫn hiện kèm trạng thái.
+- **Tìm sách theo môn:** tìm theo tên sách (có/không dấu), tác giả, tên hoặc mã môn; tối đa 3 cuốn; ưu tiên các cuốn khớp đủ mọi từ.
+- **Tóm tắt:** cuốn đã có tóm tắt thì trả ngay. Cuốn chưa có thì lần đầu có SV hỏi, AI viết (khoảng 120 từ, chỉ từ tên sách, tác giả, tên môn) rồi lưu lại, không viết lại. Tóm tắt do AI viết luôn kèm nhãn "Tóm tắt do AI tạo, thư viện chưa kiểm tra"; không có bước NV duyệt.
+- **Hỏi ngược:** sau mỗi câu trả lời, trợ lý hỏi tiếp một câu ngắn kèm nút gợi ý (xem tóm tắt, chốt cuốn, cần thêm sách cho môn nào).
+- **Chốt sách:** báo số bản theo 3 mức — hết bản: "sẽ vào hàng chờ ở vị trí N"; còn 1–2: "Chỉ còn N bản", nhắc đặt sớm; nhiều hơn: "Còn N/M bản". Nút **"Đặt ngay"** gửi yêu cầu mượn theo SV-02; vi phạm BR-08, BR-09, BR-21 thì hiện nguyên lý do. Cuốn SV đang chờ, được giữ hoặc đang mượn thì chỉ nói rõ, không có nút đặt.
+- **Câu gõ tự do:** luật nhận ý (chào, sách kỳ tới, xem thêm, tóm tắt, chốt cuốn, tìm sách theo môn) chạy trước; không khớp mới hỏi AI và AI chỉ trả về mã ý định, số thứ tự cuốn, từ khoá. Câu ngoài luồng trả câu mẫu "Mình chỉ hỗ trợ gợi ý và tóm tắt học liệu của thư viện" (BR-17) kèm nút gợi ý.
+- **Hạn mức và riêng tư:** mỗi SV 20 lượt hỏi AI mỗi ngày (cấu hình được); chỉ lượt thật sự gọi AI mới bị trừ, hết lượt vẫn dùng được các nút và câu luật hiểu. AI lỗi hoặc quá 10 giây → báo lỗi thân thiện, hoàn lượt, không lưu gì. Không gửi họ tên, mã SV, email, điểm của SV ra AI (BR-18); API key chỉ ở backend.
 
 ---
 
@@ -291,6 +308,7 @@ Mọi thao tác tạo, nhập, sửa, khoá, mở khoá, gửi lại link của 
 
 - **Bắt buộc (M):** SV-01…05, NV-01…05, HT-01, HT-02, AD-01…06, TK-01, TK-02, toàn bộ BR trừ BR-13, NFR-01…06.
 - **Nên có (S):** SV-06, HT-03, BR-13 (nhắc hạn); NV-06 (danh mục tối giản — nếu bỏ thì dùng dữ liệu nạp sẵn).
+- **Bổ sung sau MVP:** TM-04 (trợ lý học liệu, mục 6.5).
 - **Để sau:** gia hạn, phí phạt / khóa khi bỏ lỡ nhiều lần (đã có dữ liệu số lần bỏ lỡ), SMS/Zalo, SSO, ứng dụng di động.
 
 ## 11. Để người xây dựng quyết định

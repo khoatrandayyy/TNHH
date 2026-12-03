@@ -91,6 +91,9 @@ Copy-Item .env.backup.example .env.backup
 | `WEB_URL` | Địa chỉ web dùng trong link đặt mật khẩu, mặc định `http://localhost:5173` |
 | `SEED_DEFAULT_PASSWORD` | Mật khẩu chung của các tài khoản mẫu (tối thiểu 6 ký tự, cả nhóm dùng chung một giá trị) |
 | `SEED_BENCHMARK` | `1` = sinh thêm ~10.000 bản sao khi seed |
+| `LLM_PROVIDER` | Nhà cung cấp AI của trợ lý, hiện chỉ có `gemini` |
+| `GEMINI_API_KEY` | Khóa Gemini, chỉ API đọc. **Bí mật – chỉ để trong `.env`**; để trống được |
+| `GEMINI_MODEL` | Model Gemini, mặc định `gemini-3.5-flash-lite` |
 | `VITE_API_URL` | Địa chỉ API cho web: `http://localhost:3000` |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Dùng ở trình duyệt để đăng nhập (công khai, được RLS bảo vệ) |
 
@@ -124,7 +127,13 @@ Nạp khung chương trình theo ngành (SE, SS) từ hai file CSV đặt ngoài
 pnpm --filter @dt06/api db:import-curriculum --se <đường dẫn SE.csv> --ss <đường dẫn SS.csv>
 ```
 
-Cột CSV: `stt,ma_mon,ten_mon,ky,mon_to_hop,tien_quyet,tuong_duong` (kỳ 0 = kỳ dự bị; tiên quyết dạng `MA(>=4)` hoặc `MA(dat)`, cách nhau bằng `;`). Gán ngành cho sinh viên bằng cột `users.major_id`.
+Cột CSV: `stt,ma_mon,ten_mon,ky,mon_to_hop,tien_quyet,tuong_duong` (kỳ 0 = kỳ dự bị; tiên quyết dạng `MA(>=4)` hoặc `MA(dat)`, cách nhau bằng `;`). Gán ngành và kỳ hiện tại cho sinh viên ở trang Quản trị (`/admin/users`).
+
+Sau khi nhập khung, **chạy lại `pnpm db:seed`**: sách demo của trợ lý được gắn vào môn theo mã môn, môn chưa có thì seed bỏ qua và in ra.
+
+### Trợ lý học liệu
+
+Sinh viên mở bong bóng chat ở góc dưới bên phải (mục 6.5 trong [SRS](docs/srs.md)). Trợ lý đề xuất mỗi môn kỳ tới một giáo trình chính, tóm tắt sách, báo số bản còn và đặt sách ngay. Phần lớn thao tác không dùng AI; AI chỉ được gọi khi không hiểu câu gõ tự do hoặc viết tóm tắt lần đầu cho cuốn chưa có (mỗi SV 20 lượt/ngày). Chưa có `GEMINI_API_KEY` thì các nút và tóm tắt đã lưu vẫn dùng được, còn hai việc cần AI sẽ báo lỗi và không trừ lượt.
 
 Thử gửi email (chỉ nhân viên đã đăng nhập): `Invoke-RestMethod -Method Post http://localhost:3000/dev/mail/test -Headers @{ Authorization = "Bearer <access_token của NV>" }` rồi mở Mailpit.
 
@@ -151,6 +160,8 @@ Dừng `pnpm dev` (Ctrl+C) → chạy `pnpm dev:backup` → đăng nhập lại.
 | Nhân viên thư viện | `nv.1@dt06.test` | – | 〃 |
 | Quản trị viên | `admin@dt06.test` | – | 〃 |
 
+Demo trợ lý học liệu (cần đã nhập khung rồi chạy seed): `sv.a` là SV ngành SE đang ở **kỳ 2** (kỳ tới: CSD201, DBI202, JPD113), `sv.c` là SV ngành SS đang ở **kỳ 3** (kỳ tới: CCO201, CHN113, MPL201). Seed chỉ gán ngành / kỳ khi tài khoản chưa có kỳ, và thêm bảng điểm **giả** cho hai tài khoản này.
+
 SV đăng nhập vào `/student`, NV vào `/staff`, Quản trị viên vào `/admin`. Không có trang đăng ký. Vai trò lấy từ bảng `users` (không lấy từ token).
 
 ### Tài khoản và link đặt mật khẩu
@@ -159,11 +170,11 @@ Quản trị viên tạo tài khoản ở `/admin/users`; người dùng đặt 
 
 - Mỗi dự án Supabase cần thêm `<WEB_URL>/set-password` vào **Authentication → URL Configuration → Redirect URLs**, nếu không link sẽ đưa về địa chỉ mặc định của dự án.
 - Thư đi vào Mailpit (http://localhost:8025) cho đến khi cấu hình SMTP thật qua `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`.
-- Nhập CSV (UTF-8, tối đa 500 dòng), `vai_tro` là `SV` hoặc `NV`, `nganh` là mã ngành hoặc để trống:
+- Nhập CSV (UTF-8, tối đa 500 dòng), `vai_tro` là `SV` hoặc `NV`, `nganh` là mã ngành hoặc để trống. Có thể thêm cột cuối `ky_hien_tai` (0–9, chỉ cho SV có ngành):
   ```csv
-  email,ho_ten,vai_tro,ma_sv,nganh
-  sv.moi@dt06.test,Nguyễn Văn Mới,SV,SV101,SE
-  nv.moi@dt06.test,Trần Thị Thư,NV,,
+  email,ho_ten,vai_tro,ma_sv,nganh,ky_hien_tai
+  sv.moi@dt06.test,Nguyễn Văn Mới,SV,SV101,SE,2
+  nv.moi@dt06.test,Trần Thị Thư,NV,,,
   ```
 - Nếu ghi hồ sơ lỗi giữa chừng, có thể còn lại tài khoản trong Supabase Auth mà không có dòng trong `users`; khi đó email bị báo đã tồn tại. Xoá tài khoản đó ở **Authentication → Users** rồi nhập lại.
 

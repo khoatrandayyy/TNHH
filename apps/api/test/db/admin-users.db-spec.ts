@@ -84,6 +84,38 @@ describe('AD – quản lý tài khoản (CSDL thật)', () => {
     expect((await service.update(user.id, { majorCode: null }, adminId)).major).toBeNull();
   });
 
+  it('stores the current semester of a student with a major, and rejects it without a major or out of range', async () => {
+    const { user } = await service.create({ email: 'k@dt06.test', fullName: 'K', role: 'SV', studentCode: 'K1', majorCode: 'SE', currentSemester: 2 }, adminId);
+    expect(user.currentSemester).toBe(2);
+    await expect(service.create({ email: 'l@dt06.test', fullName: 'L', role: 'SV', studentCode: 'L1', currentSemester: 2 }, adminId)).rejects.toMatchObject({ response: { code: 'BAD_REQUEST' } });
+    await expect(service.update(user.id, { currentSemester: 10 }, adminId)).rejects.toMatchObject({ response: { code: 'BAD_REQUEST' } });
+    expect((await service.update(user.id, { currentSemester: 3 }, adminId)).currentSemester).toBe(3);
+    expect((await service.update(user.id, { majorCode: null }, adminId)).currentSemester).toBeNull();
+  });
+
+  it('leaves the semester alone unless it is sent, and never keeps one without a major', async () => {
+    await prisma.major.create({ data: { code: 'SS', name: 'Hệ thống nhúng' } });
+    const { user } = await service.create({ email: 'm@dt06.test', fullName: 'M', role: 'SV', studentCode: 'M1', majorCode: 'SE', currentSemester: 0 }, adminId);
+    expect((await service.update(user.id, { fullName: 'M Mới' }, adminId)).currentSemester).toBe(0);
+    expect(await service.update(user.id, { majorCode: 'SS' }, adminId)).toMatchObject({ major: { code: 'SS' }, currentSemester: 0 });
+    expect((await service.update(user.id, { currentSemester: null }, adminId)).currentSemester).toBeNull();
+    await expect(service.update(user.id, { majorCode: null, currentSemester: 4 }, adminId)).rejects.toMatchObject({ response: { code: 'BAD_REQUEST' } });
+    await service.update(user.id, { currentSemester: 4 }, adminId);
+    expect(await service.update(user.id, { majorCode: '' }, adminId)).toMatchObject({ major: null, currentSemester: null });
+    await expect(service.update(user.id, { currentSemester: 4 }, adminId)).rejects.toMatchObject({ response: { code: 'BAD_REQUEST' } });
+    expect(await service.update(user.id, { majorCode: 'SE', currentSemester: 5 }, adminId)).toMatchObject({ major: { code: 'SE' }, currentSemester: 5 });
+  });
+
+  it('rejects a semester for staff and values that are not a whole number', async () => {
+    await expect(service.create({ email: 's@dt06.test', fullName: 'S', role: 'NV', currentSemester: 1 }, adminId)).rejects.toMatchObject({ response: { code: 'BAD_REQUEST' } });
+    const { user: staff } = await service.create({ email: 't@dt06.test', fullName: 'T', role: 'NV', currentSemester: null }, adminId);
+    await expect(service.update(staff.id, { currentSemester: 1 }, adminId)).rejects.toMatchObject({ response: { code: 'BAD_REQUEST' } });
+    const { user } = await service.create({ email: 'v@dt06.test', fullName: 'V', role: 'SV', studentCode: 'V1', majorCode: 'SE' }, adminId);
+    for (const value of [-1, 2.5, '  ', true, [], 'hai']) {
+      await expect(service.update(user.id, { currentSemester: value as never }, adminId)).rejects.toMatchObject({ response: { code: 'BAD_REQUEST' } });
+    }
+  });
+
   it('disables and enables on both sides, but never the admin themselves', async () => {
     const { user } = await service.create({ email: 'k@dt06.test', fullName: 'K', role: 'SV', studentCode: 'K1' }, adminId);
     expect((await service.setDisabled(user.id, true, adminId)).disabled).toBe(true);
@@ -132,6 +164,13 @@ describe('AD-03 – nhập CSV', () => {
     const again = await service.importUsers(csv, adminId);
     expect(again).toMatchObject({ created: 0, skipped: 2, failed: 0 });
     expect(await prisma.auditLog.count({ where: { action: 'USER_IMPORTED' } })).toBe(2);
+  });
+
+  it('imports the optional current semester', async () => {
+    const result = await service.importUsers(`${H},ky_hien_tai\ne@dt06.test,E,SV,E1,SE,0\nf@dt06.test,F,SV,F1,SE,\ng@dt06.test,G,NV,,,`, adminId);
+    expect(result).toMatchObject({ created: 3, failed: 0 });
+    const users = await prisma.user.findMany({ where: { email: { in: ['e@dt06.test', 'f@dt06.test', 'g@dt06.test'] } }, orderBy: { email: 'asc' } });
+    expect(users.map((u) => u.currentSemester)).toEqual([0, null, null]);
   });
 
   it('keeps going when Supabase rejects one row and reports it', async () => {

@@ -49,3 +49,15 @@ it('shows a file-level error from the API', async () => {
   pick();
   expect(await screen.findByRole('alert')).toHaveTextContent('Dòng tiêu đề phải là');
 });
+
+it('lists the optional current semester column and shows it in the preview', async () => {
+  post.mockResolvedValueOnce({
+    data: { rows: [{ line: 2, email: 'a@dt06.test', fullName: 'A', role: 'SV', studentCode: 'A1', majorCode: 'SE', currentSemester: '7', errors: [] }], valid: 1, invalid: 0, existing: 0 },
+  });
+  render(<ImportUsersModal open onClose={vi.fn()} onImported={vi.fn()} />);
+  expect(screen.getByRole('dialog')).toHaveTextContent('Có thể thêm cột ky_hien_tai (0–9, chỉ cho SV đã có ngành)');
+  pick();
+  const row = (await screen.findByText('a@dt06.test')).closest('tr')!;
+  expect(screen.getByRole('columnheader', { name: 'Kỳ' })).toBeInTheDocument();
+  expect(within(row).getByText('7')).toBeInTheDocument();
+});

@@ -1,7 +1,7 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
-  ADMIN_PAGE_SIZE, EMAIL_PATTERN, ErrorCode,
+  ADMIN_PAGE_SIZE, EMAIL_PATTERN, ErrorCode, SEMESTER_MAX, SEMESTER_MIN,
   type ImportOutcome, type ImportPreview, type ImportResult, type ImportResultRow, type ImportRow,
   type AdminUserList, type AdminUserQuery, type AdminUserRow, type CreateUserInput, type CreateUserResult,
   type MajorOption, type UpdateUserInput,
@@ -21,13 +21,22 @@ const codeTaken = () => new AppException(HttpStatus.CONFLICT, ErrorCode.USER_STU
 
 const SELECT = {
   id: true, email: true, fullName: true, role: true, studentCode: true, disabledAt: true, createdAt: true,
-  major: { select: { code: true, name: true } },
+  major: { select: { code: true, name: true } }, currentSemester: true,
 } satisfies Prisma.UserSelect;
 type Row = Prisma.UserGetPayload<{ select: typeof SELECT }>;
 const toRow = ({ disabledAt, createdAt, ...u }: Row): AdminUserRow => ({ ...u, disabled: disabledAt !== null, createdAt: createdAt.toISOString() });
 
+/** Kỳ hiện tại từ dữ liệu gửi lên; null/'' nghĩa là chưa đặt. */
+export function parseSemester(raw: unknown): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  // Number() đổi chuỗi trắng, true, [] thành số nên phải lọc kiểu trước.
+  const n = typeof raw === 'number' || (typeof raw === 'string' && raw.trim()) ? Number(raw) : NaN;
+  if (!Number.isInteger(n) || n < SEMESTER_MIN || n > SEMESTER_MAX) throw bad(`Kỳ hiện tại phải từ ${SEMESTER_MIN} đến ${SEMESTER_MAX}`);
+  return n;
+}
+
 /** Dữ liệu đã chuẩn hoá, dùng chung cho tạo từng tài khoản và nhập CSV. */
-export interface NewUser { email: string; fullName: string; role: 'SV' | 'NV'; studentCode: string | null; majorId: string | null }
+export interface NewUser { email: string; fullName: string; role: 'SV' | 'NV'; studentCode: string | null; majorId: string | null; currentSemester: number | null }
 
 @Injectable()
 export class AdminUsersService {
@@ -80,10 +89,13 @@ export class AdminUsersService {
     if (input.role !== 'SV' && input.role !== 'NV') throw bad('Vai trò chỉ được là SV hoặc NV');
     if (input.role === 'SV' && !studentCode) throw bad('Sinh viên phải có mã sinh viên');
     if (input.role === 'NV' && (studentCode || input.majorCode)) throw bad('Nhân viên không có mã sinh viên hay ngành');
+    if (input.role === 'NV' && parseSemester(input.currentSemester) !== null) throw bad('Nhân viên không có kỳ hiện tại');
     const majorId = await this.majorIdOf(input.majorCode);
+    const currentSemester = parseSemester(input.currentSemester);
+    if (currentSemester !== null && !majorId) throw bad('Cần chọn ngành trước khi đặt kỳ hiện tại');
     if (await this.prisma.user.findUnique({ where: { email }, select: { id: true } })) throw emailTaken();
     if (studentCode && (await this.prisma.user.findUnique({ where: { studentCode }, select: { id: true } }))) throw codeTaken();
-    return { email, fullName, role: input.role, studentCode, majorId };
+    return { email, fullName, role: input.role, studentCode, majorId, currentSemester };
   }
 
   /** Tạo trên Supabase Auth rồi tạo hồ sơ cùng id; ghi nhật ký. Không gửi mail. */
@@ -121,7 +133,7 @@ export class AdminUsersService {
 
   /** AD-04. */
   async update(id: string, input: UpdateUserInput, actorId: string): Promise<AdminUserRow> {
-    const current = await this.prisma.user.findUnique({ where: { id }, select: { role: true, studentCode: true } });
+    const current = await this.prisma.user.findUnique({ where: { id }, select: { role: true, studentCode: true, majorId: true, currentSemester: true } });
     if (!current) throw notFound();
     const data: Prisma.UserUncheckedUpdateInput = {};
     if (input.fullName !== undefined) {
@@ -138,8 +150,19 @@ export class AdminUsersService {
         data.studentCode = code;
       }
       if (input.majorCode !== undefined) data.majorId = await this.majorIdOf(input.majorCode);
+      const majorAfter = input.majorCode !== undefined ? (data.majorId as string | null) : current.majorId;
+      const semester = input.currentSemester !== undefined ? parseSemester(input.currentSemester) : undefined;
+      if (!majorAfter) {
+        // Bỏ ngành thì bỏ luôn kỳ; đặt kỳ mà không có ngành là lỗi.
+        if (semester !== undefined && semester !== null) throw bad('Cần chọn ngành trước khi đặt kỳ hiện tại');
+        if (input.majorCode !== undefined || semester === null) data.currentSemester = null;
+      } else if (semester !== undefined) {
+        data.currentSemester = semester;
+      }
     } else if (input.studentCode || input.majorCode) {
       throw bad('Chỉ sinh viên mới có mã sinh viên và ngành');
+    } else if (parseSemester(input.currentSemester) !== null) {
+      throw bad('Chỉ sinh viên mới có kỳ hiện tại');
     }
     return toRow(
       await this.prisma.$transaction(async (tx) => {
@@ -224,7 +247,7 @@ export class AdminUsersService {
       }
       try {
         const row = await this.createProfile(
-          { email: r.email, fullName: r.fullName, role: r.role as 'SV' | 'NV', studentCode: r.studentCode || null, majorId: r.majorCode ? majorIds.get(r.majorCode)! : null },
+          { email: r.email, fullName: r.fullName, role: r.role as 'SV' | 'NV', studentCode: r.studentCode || null, majorId: r.majorCode ? majorIds.get(r.majorCode)! : null, currentSemester: parseSemester(r.currentSemester) },
           actorId,
           'USER_IMPORTED',
         );

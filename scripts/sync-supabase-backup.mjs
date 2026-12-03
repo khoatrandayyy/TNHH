@@ -173,8 +173,9 @@ async function main() {
     const [systemConfigs, users, titles, copies, borrowRequests, loans, auditLogs, notifications, reminderLogs] =
       await Promise.all([
         source.systemConfig.findMany(),
-        // Bảng ngành / khung chương trình không đồng bộ sang dự phòng, nên bỏ liên kết ngành của người dùng.
-        source.user.findMany({ omit: { majorId: true } }),
+        // Bảng ngành / khung chương trình không đồng bộ sang dự phòng, nên bỏ liên kết ngành của người dùng
+        // (kỳ hiện tại không có nghĩa khi không có ngành).
+        source.user.findMany({ omit: { majorId: true, currentSemester: true } }),
         source.title.findMany({ select: { id: true, code: true, name: true, author: true, createdAt: true } }),
         source.copy.findMany(),
         source.borrowRequest.findMany(),

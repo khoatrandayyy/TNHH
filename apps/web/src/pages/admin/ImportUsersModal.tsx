@@ -1,14 +1,14 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { DownloadOutlined, UploadOutlined } from '@ant-design/icons';
 import { Button, Flex, Modal, Table, Typography } from 'antd';
-import { USER_CSV_HEADER, USER_IMPORT_MAX_ROWS, type ImportPreview, type ImportResult, type ImportResultRow, type ImportRow } from '@dt06/shared';
+import { SEMESTER_MAX, SEMESTER_MIN, USER_CSV_HEADER, USER_CSV_HEADER_WITH_SEMESTER, USER_IMPORT_MAX_ROWS, type ImportPreview, type ImportResult, type ImportResultRow, type ImportRow } from '@dt06/shared';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { StatusTag, type StatusKind } from '../../components/StatusTag';
 import { api, getErrorMessage } from '../../lib/api';
 import { color } from '../../theme/tokens';
 
 const MAX_BYTES = 1024 * 1024;
-const SAMPLE = `\uFEFF${USER_CSV_HEADER.join(',')}\r\nsv.moi@dt06.test,Nguyễn Văn Mới,SV,SE190001,SE\r\n`;
+const SAMPLE = `\uFEFF${USER_CSV_HEADER_WITH_SEMESTER.join(',')}\r\nsv.moi@dt06.test,Nguyễn Văn Mới,SV,SV101,SE,2\r\n`;
 const OUTCOME: Record<ImportResultRow['outcome'], { label: string; kind: StatusKind }> = {
   created: { label: 'Đã tạo', kind: 'success' },
   skipped: { label: 'Bỏ qua', kind: 'neutral' },
@@ -98,7 +98,8 @@ function ImportSteps({ onClose, onImported }: Pick<Props, 'onClose' | 'onImporte
       {!result && (
         <>
           <Typography.Paragraph>
-            Cột theo đúng thứ tự: <Typography.Text code>{USER_CSV_HEADER.join(',')}</Typography.Text>. Vai trò SV hoặc NV. Tối đa{' '}
+            Cột theo đúng thứ tự: <Typography.Text code>{USER_CSV_HEADER.join(',')}</Typography.Text>. Có thể thêm cột{' '}
+            <Typography.Text code>ky_hien_tai</Typography.Text> ({SEMESTER_MIN}–{SEMESTER_MAX}, chỉ cho SV đã có ngành). Vai trò SV hoặc NV. Tối đa{' '}
             {USER_IMPORT_MAX_ROWS} dòng. Email đã có tài khoản sẽ được bỏ qua.
           </Typography.Paragraph>
           <input ref={input} type="file" accept=".csv,text/csv" aria-label="Chọn file CSV" hidden onChange={(e) => void choose(e)} />
@@ -131,6 +132,7 @@ function ImportSteps({ onClose, onImported }: Pick<Props, 'onClose' | 'onImporte
               { title: 'Vai trò', dataIndex: 'role' },
               { title: 'Mã SV', dataIndex: 'studentCode' },
               { title: 'Ngành', dataIndex: 'majorCode' },
+              { title: 'Kỳ', dataIndex: 'currentSemester' },
               { title: 'Lỗi', render: (_, r) => <span style={{ color: color.text }}>{r.errors.join('; ')}</span>, onCell: (r) => ({ className: r.errors.length ? 'row-alert' : '' }) },
             ]}
           />

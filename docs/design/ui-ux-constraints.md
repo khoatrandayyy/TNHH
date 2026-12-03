@@ -72,8 +72,8 @@ Thư viện hiện đại, sáng sủa, mời gọi. Nền xanh lạnh giữ tra
 - Ant Design Modal / Drawer / Dropdown / Popover giữ hiệu ứng riêng của Ant Design; không chồng Motion lên.
 
 ## 7. Bố cục và điều hướng
-- **SV**: thanh trên navy (logo, các mục "Tìm học liệu", "Yêu cầu của tôi" và từ GĐ2 thêm "Bản đồ kiến thức" (TM-03), "Hỏi trợ lý" (TM-04) theo plan GĐ2 – chuông, tài khoản). Mục chọn = chip `#7FB8D9`. Không có mục "Thông báo" – **chuông là lối vào duy nhất** (popup 5 tin mới nhất + "Xem tất cả").
-- **SV < 640px**: thanh trên 56px ("ĐT06" + chuông), thanh tab dưới 64px (một ô cho mỗi mục, nhãn ngắn: Bản đồ, Trợ lý), bảng thành thẻ, hộp thoại thành bottom sheet phủ cả thanh tab, không cuộn ngang, lề 16px.
+- **SV**: thanh trên navy (logo, các mục "Tìm học liệu", "Yêu cầu của tôi" và từ GĐ2 thêm "Bản đồ kiến thức" (TM-03) – chuông, tài khoản). Trợ lý học liệu (TM-04) không là mục điều hướng mà là bong bóng chat nổi góc dưới phải ở mọi trang SV, khung 380 × 560px (theo `docs/superpowers/specs/2026-12-04-chat-assistant-design.md`); nút trong khung dùng navy / ghost, không cam. Mục chọn = chip `#7FB8D9`. Không có mục "Thông báo" – **chuông là lối vào duy nhất** (popup 5 tin mới nhất + "Xem tất cả").
+- **SV < 640px**: thanh trên 56px ("ĐT06" + chuông), thanh tab dưới 64px (một ô cho mỗi mục, nhãn ngắn: Bản đồ), bong bóng trợ lý nằm trên thanh tab và khung mở phủ toàn màn hình, bảng thành thẻ, hộp thoại thành bottom sheet phủ cả thanh tab, không cuộn ngang, lề 16px.
 - **NV**: header navy (logo, chip "Nhân viên", tài khoản – không chuông vì không có thông báo cho NV) + thanh bên trắng 248px; mục chọn nền `#DCEBF5` + vạch trái 4px `#2E6F96`; badge đếm việc tồn cam chữ navy (Cần giữ bản; Đối chiếu = số "Chờ về kệ" 24 giờ gần nhất), ẩn khi bằng 0. Tối ưu ≥ 1024px, không thiết kế mobile riêng.
 - **Đăng nhập**: thẻ căn giữa trên nền navy, chỉ logo + 1 câu + form.
 - Nội dung tối đa 960px (SV) / theo vùng chính (NV).

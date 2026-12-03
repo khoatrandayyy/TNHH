@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Alert, Form, Input, Modal, Radio, Select, Typography } from 'antd';
-import { EMAIL_PATTERN, USER_ROLE_LABEL, type AdminUserRow, type CreateUserResult, type ManagedRole, type MajorOption } from '@dt06/shared';
+import { Alert, Form, Input, InputNumber, Modal, Radio, Select, Typography } from 'antd';
+import { EMAIL_PATTERN, SEMESTER_MAX, SEMESTER_MIN, USER_ROLE_LABEL, type AdminUserRow, type CreateUserResult, type ManagedRole, type MajorOption } from '@dt06/shared';
 import { api, getErrorMessage } from '../../lib/api';
 
 interface UserForm {
@@ -9,6 +9,7 @@ interface UserForm {
   fullName: string;
   studentCode?: string;
   majorCode?: string;
+  currentSemester?: number | null;
 }
 
 interface Props {
@@ -41,6 +42,7 @@ export function UserFormModal({ open, user, majors, onClose, onCreated, onUpdate
       fullName: values.fullName.trim(),
       studentCode: isStudent ? (values.studentCode?.trim() ?? null) : null,
       majorCode: isStudent ? (values.majorCode || null) : null,
+      currentSemester: isStudent && values.majorCode ? (values.currentSemester ?? null) : null,
     };
     try {
       if (user) {
@@ -73,7 +75,7 @@ export function UserFormModal({ open, user, majors, onClose, onCreated, onUpdate
         preserve={false}
         initialValues={
           user
-            ? { role: user.role, fullName: user.fullName, studentCode: user.studentCode ?? '', majorCode: user.major?.code ?? '' }
+            ? { role: user.role, fullName: user.fullName, studentCode: user.studentCode ?? '', majorCode: user.major?.code ?? '', currentSemester: user.currentSemester }
             : { role: 'SV', majorCode: '' }
         }
         onFinish={(values) => void submit(values)}
@@ -107,6 +109,13 @@ export function UserFormModal({ open, user, majors, onClose, onCreated, onUpdate
               <Select
                 options={[{ value: '', label: 'Chưa gán ngành' }, ...majors.map((m) => ({ value: m.code, label: `${m.code} – ${m.name}` }))]}
               />
+            </Form.Item>
+            <Form.Item noStyle dependencies={['majorCode']}>
+              {({ getFieldValue }) => (
+                <Form.Item name="currentSemester" label="Kỳ hiện tại" extra="0 = kỳ dự bị. Cần chọn ngành trước.">
+                  <InputNumber min={SEMESTER_MIN} max={SEMESTER_MAX} precision={0} disabled={!getFieldValue('majorCode')} style={{ width: 120 }} />
+                </Form.Item>
+              )}
             </Form.Item>
           </>
         )}

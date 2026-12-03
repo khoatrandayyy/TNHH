@@ -10,8 +10,8 @@ vi.mock('../../lib/api', () => ({ api: { get, post, patch }, getErrorMessage: ()
 
 const list: AdminUserList = {
   items: [
-    { id: 'u1', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001', major: { code: 'SE', name: 'Kỹ thuật phần mềm' }, disabled: false, createdAt: '2026-12-01T00:00:00Z' },
-    { id: 'u2', email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null, major: null, disabled: true, createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'u1', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001', major: { code: 'SE', name: 'Kỹ thuật phần mềm' }, currentSemester: 2, disabled: false, createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'u2', email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null, major: null, currentSemester: null, disabled: true, createdAt: '2026-12-01T00:00:00Z' },
   ],
   total: 2, page: 1, pageSize: 20,
 };
@@ -33,7 +33,7 @@ it('lists users with role, major and status', async () => {
   renderPage();
   const row = (await screen.findByText('Nguyễn Văn A')).closest('tr')!;
   expect(within(row).getByText('SV001')).toBeInTheDocument();
-  expect(within(row).getByText('SE')).toBeInTheDocument();
+  expect(within(row).getByText('SE · kỳ 2')).toBeInTheDocument();
   expect(within(screen.getByText('Phạm Thủ Thư').closest('tr')!).getByText('Đã khoá')).toBeInTheDocument();
 });
 
@@ -54,9 +54,33 @@ it('creates a student and tells the admin the link was sent', async () => {
   fireEvent.change(within(dialog).getByLabelText('Mã sinh viên'), { target: { value: 'SE9' } });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Tạo và gửi link' }));
   await waitFor(() =>
-    expect(post).toHaveBeenCalledWith('/admin/users', { email: 'moi@dt06.test', fullName: 'Người Mới', role: 'SV', studentCode: 'SE9', majorCode: null }),
+    expect(post).toHaveBeenCalledWith('/admin/users', { email: 'moi@dt06.test', fullName: 'Người Mới', role: 'SV', studentCode: 'SE9', majorCode: null, currentSemester: null }),
   );
   expect(await screen.findByText('Đã tạo tài khoản và gửi link đặt mật khẩu tới sv.a@dt06.test')).toBeInTheDocument();
+});
+
+it('only lets a student with a major have a current semester', async () => {
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: 'Thêm tài khoản' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Thêm tài khoản' });
+  expect(within(dialog).getByRole('spinbutton', { name: 'Kỳ hiện tại' })).toBeDisabled();
+});
+
+it('edits the current semester of a student', async () => {
+  patch.mockResolvedValue({ data: { ...list.items[0], currentSemester: 3 } });
+  renderPage();
+  const row = (await screen.findByText('Nguyễn Văn A')).closest('tr')!;
+  fireEvent.click(within(row).getByRole('button', { name: 'Sửa Nguyễn Văn A' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Sửa tài khoản' });
+  const semester = within(dialog).getByRole('spinbutton', { name: 'Kỳ hiện tại' });
+  expect(semester).toBeEnabled();
+  expect(semester).toHaveValue('2');
+  fireEvent.change(semester, { target: { value: '3' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+  await waitFor(() =>
+    expect(patch).toHaveBeenCalledWith('/admin/users/u1', { fullName: 'Nguyễn Văn A', studentCode: 'SV001', majorCode: 'SE', currentSemester: 3 }),
+  );
+  expect(await within(row).findByText('SE · kỳ 3')).toBeInTheDocument();
 });
 
 it('warns when the account was created but the mail failed', async () => {

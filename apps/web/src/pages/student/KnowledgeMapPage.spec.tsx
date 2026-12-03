@@ -215,6 +215,23 @@ describe('KnowledgeMapPage (TM-03)', () => {
     expect(await screen.findByText('Hiện thêm 1 môn trong khung ngành SE')).toBeInTheDocument();
   });
 
+  it('shows upcoming curriculum courses by default and counts only the hidden ones', async () => {
+    const extra = { score: null, isReview: false, term: null };
+    get.mockResolvedValue({
+      data: {
+        ...data,
+        major: { code: 'SE', name: 'Kỹ thuật phần mềm' },
+        nodes: [
+          ...data.nodes,
+          { ...extra, id: 'jpd', code: 'JPD113', name: 'Tiếng Nhật 1', state: 'KyToi', semester: 3 },
+          { ...extra, id: 'prf', code: 'PRF192', name: 'Programming Fundamentals', state: 'ChuaHoc', semester: 1 },
+        ],
+      },
+    });
+    renderPage();
+    expect(await screen.findByText('Hiện thêm 1 môn trong khung ngành SE')).toBeInTheDocument();
+  });
+
   it('shows an error with retry when the map fails to load', async () => {
     get.mockRejectedValueOnce(new Error('x')).mockResolvedValue({ data });
     renderPage();

@@ -1,5 +1,6 @@
 export * from './admin';
 export * from './api';
+export * from './assistant';
 export * from './barcode';
 export * from './config';
 export * from './errors';
