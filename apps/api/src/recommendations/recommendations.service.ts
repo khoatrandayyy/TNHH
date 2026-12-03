@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, type MaterialKind } from '@prisma/client';
-import type { NextTermGroup, NextTermItem, NextTermRecommendations } from '@dt06/shared';
+import type {
+  CourseMapState,
+  CourseNode,
+  KnowledgeMap,
+  MapMaterialItem,
+  NextTermGroup,
+  NextTermItem,
+  NextTermRecommendations,
+} from '@dt06/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { RequestsService } from '../requests/requests.service';
 import { SystemConfigService } from '../system-config/system-config.service';
@@ -94,6 +102,59 @@ export class RecommendationsService {
       if (items.length) groups.push({ course: u.course, items });
     }
     return { hasUpcoming: true, reviewThreshold, groups };
+  }
+
+  /**
+   * TM-03 / BR-16: mọi môn là một nút tô màu theo tình trạng của SV, cạnh là quan hệ tiên quyết,
+   * kèm học liệu từng môn và tình trạng bản cứng. SV chưa có lộ trình → mọi môn "Chưa học", hasProgress = false.
+   */
+  async knowledgeMap(userId: string): Promise<KnowledgeMap> {
+    const [reviewThreshold, courses, edges, progress, materials] = await Promise.all([
+      this.config.reviewScoreThreshold(),
+      this.prisma.course.findMany({ select: { id: true, code: true, name: true }, orderBy: { code: 'asc' } }),
+      this.prisma.coursePrerequisite.findMany({ select: { courseId: true, prerequisiteId: true } }),
+      this.prisma.studentCourseProgress.findMany({ where: { userId }, select: { courseId: true, status: true, score: true } }),
+      this.prisma.courseMaterial.findMany({
+        select: { courseId: true, kind: true, title: { select: { id: true, code: true, name: true, author: true, softCopyUrl: true } } },
+      }) as Promise<Material[]>,
+    ]);
+
+    const byCourse = new Map(progress.map((p) => [p.courseId, p]));
+    const upcoming = new Set(progress.filter((p) => p.status === 'KyToi').map((p) => p.courseId));
+    const prereqOfUpcoming = new Set(edges.filter((e) => upcoming.has(e.courseId)).map((e) => e.prerequisiteId));
+    const nodes: CourseNode[] = courses.map((c) => {
+      const p = byCourse.get(c.id);
+      const score = p?.status === 'DaHoc' ? p.score : null;
+      const weak = score !== null && score < reviewThreshold;
+      let state: CourseMapState = 'ChuaHoc';
+      if (p?.status === 'DaHoc') state = weak ? 'ChuaDat' : 'Dat';
+      else if (p?.status === 'DangHoc') state = 'DangHoc';
+      else if (p?.status === 'KyToi') state = 'KyToi';
+      return { ...c, state, score, isReview: weak && prereqOfUpcoming.has(c.id) };
+    });
+
+    const counts = await this.copyCounts([...new Set(materials.map((m) => m.title.id))]);
+    const materialsByCourse: Record<string, MapMaterialItem[]> = {};
+    for (const m of [...materials].sort(byKindThenName)) {
+      const c = counts.get(m.title.id);
+      const { softCopyUrl, ...title } = m.title;
+      (materialsByCourse[m.courseId] ??= []).push({
+        title,
+        kind: m.kind,
+        availableCopies: Number(c?.available ?? 0),
+        totalCopies: Number(c?.total ?? 0),
+        waitingCount: Number(c?.waiting ?? 0),
+        softCopyUrl,
+      });
+    }
+
+    return {
+      hasProgress: progress.length > 0,
+      reviewThreshold,
+      nodes,
+      edges: edges.map((e) => ({ from: e.prerequisiteId, to: e.courseId })),
+      materialsByCourse,
+    };
   }
 
   /** Bản có thể giữ ngay (Sẵn sàng + Chờ về kệ, như SV-01), tổng bản, số người Đang chờ. */

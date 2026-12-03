@@ -1,0 +1,126 @@
+/* TM-03 Bản đồ kiến thức – theo docs/design/ui-ux-constraints.md (chưa có Stitch: dựng theo SV-01). */
+.kmap-toolbar {
+  margin-bottom: 16px;
+}
+.kmap-search {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.kmap-search__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #243c4c;
+}
+.kmap-search .ant-select-selector {
+  min-height: 44px;
+  align-items: center;
+}
+.kmap-toolbar .ant-btn-circle {
+  width: 44px;
+  height: 44px;
+}
+
+.kmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: #243c4c;
+}
+.kmap-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kmap-legend__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+}
+.kmap-legend__dot--focus {
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border: 2px solid #243c4c;
+}
+
+.kmap-canvas {
+  position: relative;
+  width: 100%;
+  height: 520px;
+  background: #fff;
+  border: 1px solid #acbcbf;
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+.kmap-skeleton,
+.kmap-skeleton .ant-skeleton.ant-skeleton-element,
+.kmap-skeleton .ant-skeleton-node {
+  display: block;
+  width: 100% !important;
+  height: 520px !important;
+  border-radius: 16px;
+}
+
+.kmap-panel {
+  margin-top: 16px;
+  padding: 16px 20px;
+  background: #fff;
+  border: 1px solid #acbcbf;
+  border-radius: 16px;
+  color: #2e6f96;
+}
+.kmap-panel .ant-typography {
+  color: #243c4c;
+}
+.kmap-panel__code {
+  color: #2e6f96;
+  font-size: 13px;
+}
+.kmap-materials {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kmap-material {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-top: 1px solid #acbcbf;
+}
+.kmap-material__info {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.kmap-material__icon {
+  color: #5289ad;
+}
+.kmap-material__stock.ant-typography {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #2e6f96;
+}
+
+@media (max-width: 639px) {
+  .kmap-canvas,
+  .kmap-skeleton,
+  .kmap-skeleton .ant-skeleton.ant-skeleton-element,
+  .kmap-skeleton .ant-skeleton-node {
+    height: 420px !important;
+  }
+  .kmap-search {
+    max-width: none;
+  }
+}
