@@ -117,8 +117,12 @@ export class RequestsService {
       return request.id;
     }, TX_OPTIONS);
 
-    const [request] = await this.loadMyRequests(this.prisma, { id: created });
-    return { request, quota: await this.quota(user.id) };
+    // Đọc song song và dùng lại hạn mức đã nạp: mỗi lượt đi về CSDL tính vào NFR-04.
+    const [[request], quota] = await Promise.all([
+      this.loadMyRequests(this.prisma, { id: created }),
+      this.quotaWith(this.prisma, user.id, limits),
+    ]);
+    return { request, quota };
   }
 
   /** SV-03: mọi yêu cầu và lượt mượn của SV, kèm hạn mức và nơi nhận sách. */
