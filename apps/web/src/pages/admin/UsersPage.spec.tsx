@@ -51,9 +51,9 @@ it('creates a student and tells the admin the link was sent', async () => {
   const dialog = await screen.findByRole('dialog', { name: 'Thêm tài khoản' });
   fireEvent.change(within(dialog).getByLabelText('Email'), { target: { value: 'moi@dt06.test' } });
   fireEvent.change(within(dialog).getByLabelText('Họ tên'), { target: { value: 'Người Mới' } });
-  fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'Ngành' }));
-  fireEvent.click(await screen.findByTitle('SE – Kỹ thuật phần mềm'));
   fireEvent.change(within(dialog).getByLabelText('Mã sinh viên'), { target: { value: ' se180901 ' } });
+  // Ngành tự chọn theo tiền tố mã SV.
+  expect(await within(dialog).findByTitle('SE – Kỹ thuật phần mềm')).toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Tạo và gửi link' }));
   await waitFor(() =>
     expect(post).toHaveBeenCalledWith('/admin/users', { email: 'moi@dt06.test', fullName: 'Người Mới', role: 'SV', studentCode: 'SE180901', majorCode: 'SE', currentSemester: null }),

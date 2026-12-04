@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Form, Input, InputNumber, Modal, Radio, Select, Typography } from 'antd';
-import { EMAIL_PATTERN, normalizeStudentCode, SEMESTER_MAX, SEMESTER_MIN, studentCodeError, USER_ROLE_LABEL, type AdminUserRow, type CreateUserResult, type ManagedRole, type MajorOption } from '@dt06/shared';
+import { EMAIL_PATTERN, majorFromStudentCode, normalizeStudentCode, SEMESTER_MAX, SEMESTER_MIN, studentCodeError, USER_ROLE_LABEL, type AdminUserRow, type CreateUserResult, type ManagedRole, type MajorOption } from '@dt06/shared';
 import { api, getErrorMessage } from '../../lib/api';
 
 interface UserForm {
@@ -79,6 +79,15 @@ export function UserFormModal({ open, user, majors, onClose, onCreated, onUpdate
             : { role: 'SV' }
         }
         onFinish={(values) => void submit(values)}
+        onValuesChange={(changed: Partial<UserForm>) => {
+          if (changed.studentCode === undefined) return;
+          // Gõ mã SV là tự chọn ngành theo tiền tố (SE180728 → SE); không khớp ngành nào thì giữ nguyên.
+          const major = majorFromStudentCode(normalizeStudentCode(changed.studentCode), majors.map((m) => m.code));
+          if (major && major !== form.getFieldValue('majorCode')) {
+            form.setFieldsValue({ majorCode: major });
+            void form.validateFields(['studentCode']);
+          }
+        }}
       >
         {user ? (
           <Typography.Paragraph>
@@ -120,7 +129,7 @@ export function UserFormModal({ open, user, majors, onClose, onCreated, onUpdate
             >
               <Input maxLength={30} autoComplete="off" />
             </Form.Item>
-            <Form.Item name="majorCode" label="Ngành">
+            <Form.Item name="majorCode" label="Ngành" extra="Tự chọn theo tiền tố mã sinh viên.">
               <Select
                 placeholder="Chọn ngành"
                 options={majors.map((m) => ({ value: m.code, label: `${m.code} – ${m.name}` }))}
