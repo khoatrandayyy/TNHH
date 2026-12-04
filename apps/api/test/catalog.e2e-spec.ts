@@ -3,7 +3,7 @@ import request from 'supertest';
 import { createPrismaMock, createTestApp, PrismaMock } from './create-test-app';
 import { authHeader } from './jwt';
 
-const sv = { id: '11111111-1111-4111-8111-111111111111', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001' };
+const sv = { id: '11111111-1111-4111-8111-111111111111', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SE180001' };
 
 describe('GET /catalog/titles (SV-01)', () => {
   let app: INestApplication;

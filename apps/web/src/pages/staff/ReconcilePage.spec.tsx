@@ -12,8 +12,8 @@ vi.mock('../../lib/api', () => ({
   getErrorMessage: (err: { message?: string }) => err.message ?? 'lỗi',
 }));
 
-const c = { id: 'c', fullName: 'Lê Thị C', studentCode: 'SV003' };
-const b = { id: 'b', fullName: 'Phạm Văn B', studentCode: 'SV002' };
+const c = { id: 'c', fullName: 'Lê Thị C', studentCode: 'SS180003' };
+const b = { id: 'b', fullName: 'Phạm Văn B', studentCode: 'SS180002' };
 const title = (code: string, name: string) => ({ id: code, code, name });
 const report = {
   from: '2026-12-01T00:00:00.000Z',
@@ -62,7 +62,7 @@ describe('ReconcilePage (NV-04)', () => {
     get.mockResolvedValue({ data: report });
     renderPage();
     fireEvent.click(await screen.findByRole('tab', { name: 'Giữ đã kết thúc (2)' }));
-    expect(await screen.findByText('Đã chuyển cho Lê Thị C · SV003')).toBeInTheDocument();
+    expect(await screen.findByText('Đã chuyển cho Lê Thị C · SS180003')).toBeInTheDocument();
     expect(screen.getByText('Chờ về kệ', { selector: 'td' })).toBeInTheDocument();
   });
 

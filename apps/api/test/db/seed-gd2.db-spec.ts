@@ -17,8 +17,8 @@ describe('GĐ2 – seed dữ liệu nền (CSDL thật)', () => {
   beforeAll(async () => {
     prisma = createTestPrisma();
     await resetDb(prisma);
-    svB = await studentWithCode(prisma, 'SV002');
-    svD = await studentWithCode(prisma, 'SV004');
+    svB = await studentWithCode(prisma, 'SS180002');
+    svD = await studentWithCode(prisma, 'SE180004');
     await createTitle(prisma, 'GT1', 'Giải tích 1', 1);
     await createTitle(prisma, 'GT2', 'Giải tích 2', 3);
     await seedSmartLibrary(prisma);

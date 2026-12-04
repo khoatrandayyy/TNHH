@@ -9,7 +9,7 @@ vi.mock('../../lib/api', () => ({
   getErrorMessage: (err: { message?: string }) => err.message ?? 'lỗi',
 }));
 
-const student = { id: 'a', fullName: 'Nguyễn Văn A', studentCode: 'SV001', email: 'sv.a@dt06.test' };
+const student = { id: 'a', fullName: 'Nguyễn Văn A', studentCode: 'SE180001', email: 'sv.a@dt06.test' };
 const lookup = {
   student,
   holds: [
@@ -43,9 +43,9 @@ describe('HandoverPage (NV-02)', () => {
   it('shows the student holds, locks the expired one and preselects the rest', async () => {
     get.mockResolvedValue({ data: lookup });
     renderPage();
-    await scan('SV001');
-    expect(await screen.findByText('Nguyễn Văn A · SV001')).toBeInTheDocument();
-    expect(get).toHaveBeenCalledWith('/loans/holds-lookup', { params: { q: 'SV001' } });
+    await scan('SE180001');
+    expect(await screen.findByText('Nguyễn Văn A · SE180001')).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('/loans/holds-lookup', { params: { q: 'SE180001' } });
     expect(screen.getByText('Không bàn giao được (BR-10)')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Chọn VLDC-001' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Chọn GT1-003' })).toBeChecked();
@@ -58,11 +58,11 @@ describe('HandoverPage (NV-02)', () => {
       data: { loanId: 'l1', requestId: 'r1', copyBarcode: 'GT1-003', dueAt: '2026-12-16T02:30:00.000Z', student, title: lookup.holds[0].title },
     });
     renderPage();
-    await scan('SV001');
+    await scan('SE180001');
     fireEvent.click(await screen.findByRole('button', { name: 'Bàn giao 1 cuốn' }));
     await waitFor(() => expect(post).toHaveBeenCalledWith('/loans/handover', { requestId: 'r1', studentId: 'a', barcode: 'GT1-003' }));
     expect(await screen.findByText('Đã bàn giao GT1-003 cho Nguyễn Văn A')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText('Nguyễn Văn A · SV001')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Nguyễn Văn A · SE180001')).not.toBeInTheDocument());
   });
 
   it('after a pickup-code scan shows which copy to take and focuses the hand-over button for Enter', async () => {
@@ -95,7 +95,7 @@ describe('HandoverPage (NV-02)', () => {
     expect(get).toHaveBeenCalledTimes(1);
 
     finish({ data: lookup });
-    expect(await screen.findByText('Nguyễn Văn A · SV001')).toBeInTheDocument();
+    expect(await screen.findByText('Nguyễn Văn A · SE180001')).toBeInTheDocument();
     expect(screen.queryByRole('status', { name: 'Đang tìm lượt giữ' })).not.toBeInTheDocument();
   });
 
@@ -109,8 +109,8 @@ describe('HandoverPage (NV-02)', () => {
   it('has exactly one orange button and marks the locked row with an error tag', async () => {
     get.mockResolvedValue({ data: lookup });
     renderPage();
-    await scan('SV001');
-    await screen.findByText('Nguyễn Văn A · SV001');
+    await scan('SE180001');
+    await screen.findByText('Nguyễn Văn A · SE180001');
     expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(1);
     expect(screen.getByText('Quá hạn giữ').parentElement).toHaveStyle({ color: 'rgb(180, 35, 24)' });
   });

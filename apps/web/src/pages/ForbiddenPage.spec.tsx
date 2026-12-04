@@ -6,7 +6,7 @@ import { ForbiddenPage } from './ForbiddenPage';
 const auth = {
   status: 'authenticated',
   session: null,
-  profile: { id: 'u1', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001' },
+  profile: { id: 'u1', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SE180001' },
   signIn: vi.fn(),
   signOut: vi.fn(),
 } as unknown as AuthContextValue;
