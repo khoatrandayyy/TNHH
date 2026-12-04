@@ -192,6 +192,15 @@ Hạn giữ / hạn mượn / mốc nhắc nằm trong bảng `system_configs`. 
 
 Các tham số khác (`demoHoldDurationMinutes`, `maxWaitingRequests`, …) sửa cùng cách. Mặc định xem `packages/shared/src/config.ts`.
 
+## 7b. Deploy web lên Vercel
+
+`vercel.json` ở gốc repo build `packages/shared` rồi `apps/web`, lấy kết quả ở `apps/web/dist` và chuyển mọi đường dẫn về `index.html` (để F5 ở `/student/...` không bị 404). Chỉ web chạy trên Vercel; API NestJS cần chạy ở nơi khác (VD Render, Railway) hoặc máy demo.
+
+Trên Vercel → Project → Settings:
+- **Root Directory** để trống (gốc repo), Framework Preset: Other.
+- **Environment Variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_URL` (địa chỉ API đã deploy, không có `/` ở cuối).
+- Phía API: đặt `WEB_ORIGIN` = địa chỉ Vercel (CORS) và `WEB_URL` = địa chỉ Vercel (link đặt mật khẩu); thêm `<địa chỉ Vercel>/set-password` vào Supabase → Authentication → URL Configuration → Redirect URLs.
+
 ## 8. Quy trình Git của nhóm
 
 - `main`: bản ổn định để demo. `dev`: nhánh tích hợp. **Không commit trực tiếp** lên hai nhánh này, **không force push**.
