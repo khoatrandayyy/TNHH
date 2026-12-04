@@ -1,0 +1,169 @@
+/* Phông chữ tự host (có dấu tiếng Việt), không gọi Google Fonts lúc chạy. */
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: #f4fcfb;
+  color: #243c4c;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Số thẳng cột cho mã, giờ, vị trí hàng chờ. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nhấn: co nhẹ – phản hồi tức thì, không trang trí. */
+.ant-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Vòng focus luôn thấy, không hiệu ứng. */
+:focus-visible {
+  outline: 3px solid #2e6f96;
+  outline-offset: 2px;
+}
+.on-navy :focus-visible {
+  outline-color: #7fb8d9;
+}
+
+/* Mục đang chọn ở thanh bên NV: chữ lớn hơn một chút, đậm. */
+.staff-menu .ant-menu-item-selected {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Liên kết bỏ qua: ẩn tới lần Tab đầu tiên. */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 100;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #243c4c;
+  color: #fff;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 12px;
+  color: #fff;
+}
+
+/* Nút navy (nút an toàn / nút phụ chính) và nút lỗi nhạt – dùng với Button type="default". */
+.ant-btn.btn-navy {
+  background: #243c4c;
+  border-color: #243c4c;
+  color: #fff;
+  border-radius: 999px;
+}
+.ant-btn.btn-navy:not(:disabled):hover {
+  background: #1f5a80;
+  border-color: #1f5a80;
+  color: #fff;
+}
+.ant-btn.btn-danger-soft {
+  background: #fdecea;
+  border-color: #fdecea;
+  color: #b42318;
+  border-radius: 999px;
+}
+.ant-btn.btn-danger-soft:not(:disabled):hover {
+  opacity: 0.9;
+  color: #b42318;
+}
+
+/* Tiêu đề trang: 28px, dưới 640px còn 24px. */
+h1.ant-typography.page-title {
+  font-size: 28px;
+}
+@media (max-width: 639px) {
+  h1.ant-typography.page-title {
+    font-size: 24px;
+  }
+}
+
+.ant-btn.btn-danger {
+  background: #b42318;
+  border-color: #b42318;
+  color: #fff;
+  border-radius: 999px;
+}
+.ant-btn.btn-danger:not(:disabled):hover {
+  background: #b42318;
+  border-color: #b42318;
+  color: #fff;
+  opacity: 0.9;
+}
+
+/* Tabs dạng phân đoạn trên dải #DCEBF5 (SV-03, NV-04) – giữ vai trò tab cho trợ năng. */
+.seg-tabs > .ant-tabs-nav {
+  margin-bottom: 16px;
+}
+.seg-tabs > .ant-tabs-nav::before {
+  display: none;
+}
+.seg-tabs > .ant-tabs-nav .ant-tabs-nav-list {
+  padding: 4px;
+  gap: 4px;
+  background: #dcebf5;
+  border-radius: 999px;
+}
+.seg-tabs > .ant-tabs-nav .ant-tabs-tab {
+  margin: 0 !important;
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: #2e6f96;
+  font-weight: 500;
+  transition: background-color 0.15s ease-out;
+}
+.seg-tabs > .ant-tabs-nav .ant-tabs-tab-active {
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(36, 60, 76, 0.12);
+}
+.seg-tabs > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #243c4c;
+  font-weight: 600;
+}
+.seg-tabs > .ant-tabs-nav .ant-tabs-ink-bar {
+  display: none;
+}
+
+/* Tên dài trong tiêu đề hộp xác nhận / bottom sheet: xuống dòng, không cuộn ngang ở 375px. */
+.sheet-title {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ant-drawer-header-title,
+.ant-drawer-title {
+  min-width: 0;
+}
+
+/* Trên nền navy, vòng focus antd đổi sang #7FB8D9 để vẫn thấy rõ. */
+.on-navy .ant-btn:focus-visible,
+.on-navy a:focus-visible,
+.on-navy button:focus-visible {
+  outline: 3px solid #7fb8d9 !important;
+  outline-offset: 2px;
+}

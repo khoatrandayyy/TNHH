@@ -1,0 +1,13 @@
+/* Trang quản trị tài khoản (AD-01…AD-06). */
+.admin-filters {
+  margin-bottom: 16px;
+}
+.admin-filters__search {
+  width: min(320px, 100%);
+}
+.admin-filters .ant-select {
+  min-width: 160px;
+}
+.admin-actions {
+  flex-wrap: nowrap;
+}

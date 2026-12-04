@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { createTestApp, PrismaMock } from './create-test-app';
+import { createPrismaMock, createTestApp, PrismaMock } from './create-test-app';
+import { authHeader } from './jwt';
 
 describe('GET /health', () => {
   let app: INestApplication;
@@ -36,9 +37,30 @@ describe('GET /health', () => {
 });
 
 describe('POST /dev/mail/test', () => {
-  it('sends a test email through MailService', async () => {
-    const { app, mail } = await createTestApp();
-    const res = await request(app.getHttpServer()).post('/dev/mail/test').send({ to: 'sv.a@dt06.test' }).expect(201);
+  const sv = { id: '11111111-1111-4111-8111-111111111111', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SE180001' };
+  const nv = { id: '99999999-9999-4999-8999-999999999999', email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null };
+  const appWithUsers = () => {
+    const prisma = createPrismaMock();
+    const users = new Map([sv, nv].map((u) => [u.id, u]));
+    prisma.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => users.get(where.id) ?? null);
+    return createTestApp(prisma);
+  };
+
+  it('rejects anonymous callers and students without sending anything', async () => {
+    const { app, mail } = await appWithUsers();
+    await request(app.getHttpServer()).post('/dev/mail/test').expect(401);
+    await request(app.getHttpServer()).post('/dev/mail/test').set(await authHeader(sv.id)).expect(403);
+    expect(mail.send).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('sends a test email through MailService for signed-in staff', async () => {
+    const { app, mail } = await appWithUsers();
+    const res = await request(app.getHttpServer())
+      .post('/dev/mail/test')
+      .set(await authHeader(nv.id))
+      .send({ to: 'sv.a@dt06.test' })
+      .expect(201);
     expect(res.body).toEqual({ messageId: 'test-message-id', to: 'sv.a@dt06.test' });
     expect(mail.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'sv.a@dt06.test' }));
     await app.close();

@@ -265,3 +265,138 @@ it('/health stays public', ...expect(200));
 
 ### Task 3+ (#3 → #15)
 Người phụ trách bổ sung theo mẫu trên trước khi làm. Ràng buộc chung: mọi chuyển trạng thái trong `prisma.$transaction` + `SELECT … FOR UPDATE` trên `copies`; mỗi chuyển trạng thái ghi `audit_logs`; gửi thông báo qua `NOTIFICATIONS_PORT`; cập nhật `activeKey` khi yêu cầu vào/ra trạng thái hoạt động.
+
+---
+
+### Task 7: NV-01 – Chọn bản sao để giữ (issue #7)
+
+Nhánh `feature/nv-01-assign-hold`, tạo từ `dev` sau #6.
+
+**Produces:**
+```ts
+// @dt06/shared
+export interface StaffStudentRef { id: string; fullName: string; studentCode: string | null }
+export interface HoldableCopy { id: string; barcode: string; status: CopyStatus }
+export interface PendingHoldItem { requestId; requestedAt; position; student: StaffStudentRef; title; copies: HoldableCopy[] }
+export interface AssignHoldResult { requestId; copyBarcode; holdExpiresAt; student; title }
+// ErrorCode: HOLD_COPY_NOT_FOUND, HOLD_COPY_WRONG_TITLE, HOLD_COPY_UNAVAILABLE (409), HOLD_REQUEST_NOT_WAITING (409), HOLD_NOT_IN_LINE (409)
+// apps/api/src/holds: HoldsService.pending(), HoldsService.assign(staff, requestId, barcode)
+// API (NV): GET /holds/pending → PendingHoldItem[] ; POST /holds/assign { requestId, barcode } → AssignHoldResult
+```
+
+- [x] **Step 1: Test CSDL hỏng** – `test/db/holds-assign.db-spec.ts`: danh sách chỉ gồm k yêu cầu đầu hàng (k = số bản `SanSang`/`ChoVeKe`), xếp theo thời điểm gửi; bản `ChoVeKe` giữ được; giữ bản → `DuocGiu` + `hold_expires_at` (2 ngày, demo 2 phút) + 2 dòng `audit_logs` + `HOLD_READY`; từ chối người đứng sau (`HOLD_NOT_IN_LINE`), bản khác đầu sách, mã không tồn tại, bản đã giữ (409), yêu cầu đã giữ (409); hai NV giữ cùng bản cùng lúc → đúng một thành công, còn lại 409.
+- [x] **Step 2:** chạy → FAIL (module chưa có).
+- [x] **Step 3:** `HoldsService` – `pending()` dùng `row_number()` theo đầu sách; `assign()` trong `prisma.$transaction`: khóa `copies` rồi `borrow_requests` (`SELECT … FOR UPDATE`, cùng thứ tự với `releaseCopy`), kiểm lại điều kiện sau khi khóa, ghi `audit_logs`, gửi `HOLD_READY` qua `RequestsService.notifyHeld` sau commit. `HoldsController` `@Roles(NV)`.
+- [x] **Step 4:** test e2e `test/holds.e2e-spec.ts` (401, SV → 403, body sai → 400).
+- [x] **Step 5: Web** – `pages/staff/PendingHoldsPage.tsx` làm trang chủ `/staff`: bảng theo thứ tự hàng chờ, ô mã bản sao gợi ý bản rảnh đúng đầu sách, Enter = Giữ bản, nút chính chỉ ở hàng đầu, lỗi 409 hiện tại chỗ rồi làm mới danh sách. `App.tsx` có `STAFF_PAGES` để các màn NV sau gắn vào.
+- [x] **Step 6:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
+
+**Ghi chú:** đường dẫn API theo quy ước hiện có của repo (không có tiền tố `/api`): `/holds/pending`, `/holds/assign`.
+
+---
+
+### Task 10: NV-02 – Xác nhận bàn giao (issue #10)
+
+Nhánh `feature/nv-02-handover`, tạo từ `feature/nv-01-assign-hold` (#10 phụ thuộc #7).
+
+**Produces:**
+```ts
+// @dt06/shared
+export interface HandoverHold { requestId; title; copyBarcode; holdExpiresAt; expired: boolean }
+export interface HandoverLookup { student: StaffStudentRef & { email }; holds: HandoverHold[]; dueAtIfNow: string }
+export interface HandoverResult { loanId; requestId; copyBarcode; dueAt; student; title }
+// ErrorCode: HANDOVER_LOOKUP_NOT_FOUND (404), HANDOVER_NOT_HELD (409), HANDOVER_WRONG_STUDENT (400), HANDOVER_WRONG_COPY (400), HANDOVER_HOLD_EXPIRED (409)
+// apps/api/src/loans: LoansService.holdsLookup(q), LoansService.handover(staff, { requestId, studentId, barcode })
+// API (NV): GET /loans/holds-lookup?q= → HandoverLookup ; POST /loans/handover { requestId, studentId, barcode } → HandoverResult
+```
+
+- [x] **Step 1: Test CSDL hỏng** – `test/db/loans-handover.db-spec.ts`: tìm theo mã SV (không phân biệt hoa thường) hoặc mã bản sao đang giữ; bản quá hạn giữ có `expired: true`; bàn giao → yêu cầu `DaNhan` (`active_key` NULL), bản `DangMuon`, tạo `Loan` (`due_at` = 14 ngày, demo 10 phút), 3 dòng `audit_logs`, lượt mượn hiện ở `GET /requests/me` của SV; sai SV / sai bản / quá hạn giữ → từ chối, không đổi gì; yêu cầu không `DuocGiu` → 409; bàn giao hai lần cùng lúc → chỉ một lượt mượn.
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** `LoansService` – `handover()` trong `prisma.$transaction`, khóa `copies` rồi `borrow_requests` (`SELECT … FOR UPDATE`), kiểm BR-10 sau khi khóa, ghi `audit_logs`. `LoansController` `@Roles(NV)`.
+- [x] **Step 4:** test e2e `test/loans.e2e-spec.ts` (401, SV → 403, đầu vào sai → 400).
+- [x] **Step 5: Web** – `pages/staff/HandoverPage.tsx` (`/staff/handover`): một ô nhận mã SV hoặc mã bản sao, bảng bản đang giữ (dòng quá hạn bị khóa, ghi "Không bàn giao được (BR-10)"), "Hạn trả sẽ là …", nút "Bàn giao N cuốn"; xong thì xóa ô và focus lại.
+- [x] **Step 6:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
+
+---
+
+### Task 11: NV-03 – Ghi nhận trả & tự giữ cho người kế tiếp (issue #11)
+
+Nhánh `feature/nv-03-return`, tạo từ `feature/nv-02-handover` (#11 phụ thuộc #10).
+
+**Produces:**
+```ts
+// @dt06/shared
+export interface ReturnPreview { loanId; copyBarcode; title; student; borrowedAt; dueAt; overdue: boolean; overdueDays: number }
+export interface ReturnResult { loanId; copyBarcode; title; student; returnedAt; isOverdue; overdueDays;
+  next: { kind: 'held'; requestId; student; holdExpiresAt } | { kind: 'shelf' } }
+// ErrorCode: RETURN_COPY_NOT_FOUND (404), RETURN_NOT_ON_LOAN (409)
+// apps/api/src/holds/release-copy.ts: thêm tùy chọn idleStatus ('ChoVeKe' mặc định | 'SanSang'); kết quả shelf kèm status
+// apps/api/src/loans: LoansService.returnLookup(barcode), LoansService.returnCopy(staff, barcode)
+// API (NV): GET /loans/return-lookup?barcode= → ReturnPreview ; POST /loans/return { barcode } → ReturnResult
+```
+
+- [x] **Step 1: Test CSDL hỏng** – `test/db/loans-return.db-spec.ts`: xem trước người mượn / hạn trả / số ngày trễ; bản không `DangMuon` → 409 (thông điệp nêu trạng thái hiện tại), mã lạ → 404; B, C đang chờ → trả bản của A: lượt mượn `DaTra`, bản `DangGiu` cho B, B nhận `HOLD_READY`, C lên vị trí 1; không ai chờ → bản `SanSang`; trả trễ → `is_overdue`; người đầu hàng đã chạm hạn mức BR-08 vẫn được giữ; quét trả hai lần cùng lúc → chỉ trả một lần.
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** `returnCopy()` trong `prisma.$transaction`: khóa `copies` rồi `loans` (`SELECT … FOR UPDATE`), lượt mượn → `DaTra` + `LOAN_RETURNED` audit, rồi `releaseCopy(…, { idleStatus: 'SanSang', reason: 'LOAN_RETURNED' })`; gửi `HOLD_READY` qua `RequestsService.notifyHeld` sau commit.
+- [x] **Step 4:** test e2e bổ sung trong `test/loans.e2e-spec.ts`.
+- [x] **Step 5: Web** – `pages/staff/ReturnsPage.tsx` (`/staff/returns`): quét → xem trước (BR-11) → "Ghi nhận trả"; Enter lần hai trên cùng mã = ghi nhận; kết quả hiện to "Đặt lên kệ giữ cho [SV]" hoặc "Đưa về kệ sách"; nút "Ghi nhận cuốn tiếp theo".
+- [x] **Step 6:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
+
+---
+
+### Task 9: NV-04 – Đối chiếu & cất về kệ (issue #9)
+
+Nhánh `feature/nv-04-reconcile`, tạo từ `feature/nv-03-return` (#9 phụ thuộc #11).
+
+**Produces:**
+```ts
+// @dt06/shared
+export interface ReshelveItem { copyId; barcode; title; lastEnded: { requestId; status; student; closedAt } | null }
+export interface EndedHoldItem { requestId; status; student; title; copyBarcode; closedAt;
+  outcome: { kind: 'held'; student } | { kind: 'shelf' } | { kind: 'unknown' } }
+export interface OverdueLoanItem { loanId; copyBarcode; title; student; dueAt; overdueDays }
+export interface ReconciliationReport { from; to; reshelve: ReshelveItem[]; endedHolds: EndedHoldItem[]; overdueLoans: OverdueLoanItem[] }
+export interface ShelveResult { copyId; barcode; status }
+// ErrorCode: COPY_NOT_FOUND (404), SHELVE_NOT_PENDING (409)
+// apps/api/src/history: HistoryService.reconciliation(from, to), HistoryService.shelve(staff, copyId)
+// API (NV): GET /history/reconciliation?from=&to= (mặc định 24 giờ gần nhất) ; POST /history/copies/:id/shelve
+```
+
+- [x] **Step 1: Test CSDL hỏng** – `test/db/history-reconcile.db-spec.ts` (mô phỏng HT-01 bằng `releaseCopy` vì #8 chưa có): giữ hết hạn, không ai chờ → bản ở "Chờ về kệ" kèm lý do; hủy giữ khi còn người chờ → "Đã chuyển cho [SV]"; một bản qua nhiều lượt giữ, mỗi lượt đúng kết quả; lọc lượt giữ theo khoảng thời gian nhưng việc tồn (chờ về kệ, quá hạn trả) luôn hiện; hủy khi mới Đang chờ không hiện; lượt mượn quá hạn kèm số ngày; "Đã cất về kệ" → `SanSang` + `COPY_SHELVED` audit; bản không `ChoVeKe` → 409; bấm hai lần cùng lúc → cất một lần.
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** `HistoryService` – "Hệ thống đã làm" lấy từ `audit_logs`: dòng giao bản cho yêu cầu (metadata `requestId`), rồi dòng nhả bản kế tiếp trên cùng bản sao (`COPY_HOLD_REASSIGNED` → người nhận, `COPY_TO_RESHELVE` → chờ về kệ). `shelve()` khóa `copies` (`SELECT … FOR UPDATE`) trong giao dịch.
+- [x] **Step 4:** test e2e `test/history.e2e-spec.ts` (401, SV → 403, khoảng thời gian sai → 400, id sai → 404).
+- [x] **Step 5: Web** – `pages/staff/ReconcilePage.tsx` (`/staff/reconcile`): ô khoảng thời gian (mặc định 24 giờ), 3 tab "Chờ về kệ / Giữ đã kết thúc / Quá hạn trả", mỗi dòng chờ về kệ có nút phụ "Đã cất về kệ".
+- [x] **Step 6:** `vite.config.ts` đặt `testTimeout: 20_000` – khi có thêm các file test màn NV, test có sẵn `StudentSearchPage` quá 5 giây mặc định lúc chạy song song.
+- [x] **Step 7:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
+
+**Ngoài phạm vi:** nút "Hoàn tác 5 giây" trong wireframe – SRS không có chuyển trạng thái `SanSang → ChoVeKe` nên chưa làm.
+
+---
+
+### Task 13: NV-06 – Danh mục tối giản (issue #13)
+
+Nhánh `feature/nv-06-catalog`, tạo từ `feature/nv-04-reconcile` (#13 phụ thuộc #9).
+
+**Produces:**
+```ts
+// @dt06/shared
+export function isValidTitleCode(code: string): boolean;            // 2–10 chữ/số
+export function copyBarcodeSeq(titleCode: string, barcode: string): number | null;  // "GT1-012" → 12
+export interface CreatedTitle { id; code; name; author }
+export interface AddCopiesResult { title; barcodes: string[]; pendingHolds: number }
+// ErrorCode: TITLE_CODE_DUPLICATE (409), COPY_BARCODE_DUPLICATE (409)
+// apps/api/src/catalog: CatalogService.createTitle(), nextBarcodes(), addCopies()
+// API (NV): POST /catalog/titles { code, name, author? } ; GET /catalog/titles/:id/next-barcodes?count= ;
+//           POST /catalog/titles/:id/copies { count } | { barcode }
+// Danh sách dùng lại GET /catalog/titles?q= (SV-01).
+```
+
+- [x] **Step 1: Test CSDL hỏng** – `test/db/catalog-admin.db-spec.ts`: đầu sách mới hiện trong tìm kiếm SV-01; mã đầu sách trùng → 409; mã bản sao tự sinh nối sau số lớn nhất của đầu sách, bản mới `SanSang` + audit `COPY_CREATED`; nhập một mã cụ thể, mã trùng → 409 và không thêm gì; thêm bản cho đầu sách có hàng chờ → yêu cầu đầu hàng vào "Cần giữ bản" (BR-04); hai NV thêm cùng lúc không trùng mã; đầu sách không tồn tại → 404.
+- [x] **Step 2:** chạy → FAIL.
+- [x] **Step 3:** `addCopies()` trong `prisma.$transaction`, khóa dòng `titles` (`SELECT … FOR UPDATE`) để sinh mã không trùng; trả `pendingHolds` = min(số yêu cầu Đang chờ, số bản rảnh).
+- [x] **Step 4:** test e2e `test/catalog-admin.e2e-spec.ts` (401, SV → 403, đầu vào sai → 400, id sai → 404); test `barcode.spec.ts` cho 2 hàm mới.
+- [x] **Step 5: Web** – `pages/staff/CatalogPage.tsx` (`/staff/catalog`): bảng Mã / Đầu sách / Tác giả / Bản sao, lọc theo tên, nút "Thêm đầu sách" (hộp thoại), "Thêm bản sao" (số bản, xem trước "Mã sẽ tạo: …"); thông báo sau khi thêm nói rõ có yêu cầu mới ở "Cần giữ bản". Không có sửa / xóa.
+- [x] **Step 6:** `pnpm lint && pnpm test && pnpm test:db && pnpm build` xanh.
+
+**Ghi chú:** ô lọc dùng lại tìm kiếm SV-01 nên chỉ lọc theo tên (không theo mã) và hiện tối đa 20 đầu sách khớp.

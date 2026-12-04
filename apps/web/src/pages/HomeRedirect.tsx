@@ -4,7 +4,9 @@ import { FullPageSpin } from '../auth/FullPageSpin';
 import { homePathFor } from '../auth/roles';
 
 export function HomeRedirect() {
-  const { status, profile } = useAuth();
+  const { status, profile, recovering } = useAuth();
   if (status === 'loading') return <FullPageSpin />;
+  // Link đặt mật khẩu bị đưa về trang chủ (chưa khai Redirect URL) vẫn phải tới đúng trang.
+  if (recovering) return <Navigate to="/set-password" replace />;
   return <Navigate to={profile ? homePathFor(profile.role) : '/login'} replace />;
 }

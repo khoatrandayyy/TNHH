@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Card, Descriptions, Space, Tag, Typography } from 'antd';
+import { Card, Descriptions } from 'antd';
+import { Link } from 'react-router-dom';
+import { BrandMark } from '../components/BrandMark';
+import { ErrorBanner } from '../components/ErrorBanner';
+import { PageHeader } from '../components/PageHeader';
+import { StatusTag } from '../components/StatusTag';
 import { isAxiosError } from 'axios';
 import { api, getErrorMessage } from '../lib/api';
 import { formatDateTime } from '../lib/time';
@@ -35,27 +40,34 @@ export function SystemStatusPage() {
   }, []);
 
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%', maxWidth: 720, margin: '48px auto', display: 'flex' }}>
-      <Typography.Title level={2}>Thư viện – Mượn &amp; xếp hàng chờ học liệu</Typography.Title>
-      <Card title="Tình trạng hệ thống">
-        {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
-        <Descriptions column={1} bordered size="small">
+    <div style={{ maxWidth: 720, margin: '0 auto', padding: '32px 24px 64px' }}>
+      <Link to="/" style={{ display: 'inline-flex', marginBottom: 48 }} aria-label="Về trang chủ">
+        <BrandMark />
+      </Link>
+      <PageHeader title="Tình trạng hệ thống" description="Kiểm tra nhanh máy chủ API, cơ sở dữ liệu và giờ Việt Nam." />
+      <Card>
+        {error && <ErrorBanner message={error} />}
+        <Descriptions column={1} size="middle" styles={{ label: { width: 220 } }}>
           <Descriptions.Item label="Máy chủ API">
             {apiReachable === null ? (
-              <Tag>Đang kiểm tra…</Tag>
+              <StatusTag kind="neutral">Đang kiểm tra…</StatusTag>
             ) : apiReachable ? (
-              <Tag color="green">Hoạt động</Tag>
+              <StatusTag kind="success">Hoạt động</StatusTag>
             ) : (
-              <Tag color="red">Không kết nối được</Tag>
+              <StatusTag kind="error">Không kết nối được</StatusTag>
             )}
           </Descriptions.Item>
           <Descriptions.Item label="Cơ sở dữ liệu">
-            {health?.db === 'up' ? <Tag color="green">Kết nối tốt</Tag> : <Tag color="red">Chưa kết nối</Tag>}
+            {health?.db === 'up' ? <StatusTag kind="success">Kết nối tốt</StatusTag> : <StatusTag kind="error">Chưa kết nối</StatusTag>}
           </Descriptions.Item>
-          <Descriptions.Item label="Giờ hiện tại (Việt Nam)">{formatDateTime(now)}</Descriptions.Item>
-          <Descriptions.Item label="Giờ máy chủ">{health ? formatDateTime(health.time) : '—'}</Descriptions.Item>
+          <Descriptions.Item label="Giờ hiện tại (Việt Nam)">
+            <span className="num">{formatDateTime(now)}</span>
+          </Descriptions.Item>
+          <Descriptions.Item label="Giờ máy chủ">
+            <span className="num">{health ? formatDateTime(health.time) : '—'}</span>
+          </Descriptions.Item>
         </Descriptions>
       </Card>
-    </Space>
+    </div>
   );
 }

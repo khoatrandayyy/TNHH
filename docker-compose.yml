@@ -11,3 +11,18 @@ services:
       MP_MAX_MESSAGES: 5000
       TZ: Asia/Ho_Chi_Minh
     restart: unless-stopped
+
+  # CSDL Postgres tạm chỉ dùng cho test nghiệp vụ (pnpm test:db). Không lưu dữ liệu, không phải Supabase.
+  testdb:
+    image: postgres:16-alpine
+    container_name: dt06-testdb
+    profiles: ["test"]
+    ports:
+      - "54329:5432"
+    environment:
+      POSTGRES_USER: dt06
+      POSTGRES_PASSWORD: dt06
+      POSTGRES_DB: dt06_test
+      TZ: Asia/Ho_Chi_Minh
+    tmpfs:
+      - /var/lib/postgresql/data

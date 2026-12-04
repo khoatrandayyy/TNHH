@@ -4,25 +4,33 @@
  * - system_configs mặc định (BR-05/08/13, NFR-06)
  * - "Giải tích 1" (1 bản – đúng kịch bản demo SRS §8) và "Giải tích 2" (3 bản)
  * - SEED_BENCHMARK=1: thêm 2.000 đầu sách × 5 bản = 10.000 bản sao (NFR-04)
+ * - GĐ2: môn học, lộ trình SV mẫu, liên kết môn – học liệu, link bản mềm (prisma/seed-gd2.ts)
+ * - Trợ lý: sách demo theo mã môn, ngành / kỳ và bảng điểm giả của SV mẫu, tóm tắt mẫu (prisma/seed-assistant-demo.ts)
  */
 import { PrismaClient, Prisma } from '@prisma/client';
 import { createClient, type User as AuthUser } from '@supabase/supabase-js';
 import { DEFAULT_SYSTEM_CONFIG, formatCopyBarcode } from '@dt06/shared';
+import { seedAssistantDemo } from './seed-assistant-demo';
+import { seedSmartLibrary } from './seed-gd2';
 
 const prisma = new PrismaClient();
 
 interface SeedAccount {
   email: string;
   fullName: string;
-  role: 'SV' | 'NV';
+  role: 'SV' | 'NV' | 'AD';
   studentCode: string | null;
+  /** Mã ngành trong khung (có sau db:import-curriculum); mã SV = mã ngành + 6 chữ số. */
+  majorCode?: 'SE' | 'SS';
 }
 
 const ACCOUNTS: SeedAccount[] = [
-  { email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001' },
-  { email: 'sv.b@dt06.test', fullName: 'Trần Thị B', role: 'SV', studentCode: 'SV002' },
-  { email: 'sv.c@dt06.test', fullName: 'Lê Văn C', role: 'SV', studentCode: 'SV003' },
+  { email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SE180001', majorCode: 'SE' },
+  { email: 'sv.b@dt06.test', fullName: 'Trần Thị B', role: 'SV', studentCode: 'SS180002', majorCode: 'SS' },
+  { email: 'sv.c@dt06.test', fullName: 'Lê Văn C', role: 'SV', studentCode: 'SS180003', majorCode: 'SS' },
+  { email: 'sv.d@dt06.test', fullName: 'Phạm Thị D', role: 'SV', studentCode: 'SE180004', majorCode: 'SE' },
   { email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null },
+  { email: 'admin@dt06.test', fullName: 'Quản trị viên', role: 'AD', studentCode: null },
 ];
 
 const TITLES = [
@@ -58,6 +66,7 @@ async function seedAccounts(): Promise<void> {
   });
   const password = requireEnv('SEED_DEFAULT_PASSWORD');
   const admin = supabase.auth.admin;
+  const majors = new Map((await prisma.major.findMany({ select: { id: true, code: true } })).map((m) => [m.code, m.id]));
 
   for (const account of ACCOUNTS) {
     let authUser = await findAuthUserByEmail(admin, account.email);
@@ -75,15 +84,18 @@ async function seedAccounts(): Promise<void> {
       authUser = data.user;
     }
 
+    // Chưa import khung thì chưa có ngành: để trống, không xoá ngành đã gán.
+    const majorId = account.majorCode ? majors.get(account.majorCode) : undefined;
     await prisma.user.upsert({
       where: { id: authUser.id },
-      update: { email: account.email, fullName: account.fullName, role: account.role, studentCode: account.studentCode },
+      update: { email: account.email, fullName: account.fullName, role: account.role, studentCode: account.studentCode, majorId },
       create: {
         id: authUser.id,
         email: account.email,
         fullName: account.fullName,
         role: account.role,
         studentCode: account.studentCode,
+        majorId,
       },
     });
     console.log(`  ✓ ${account.role} ${account.email}`);
@@ -154,6 +166,11 @@ async function main(): Promise<void> {
   await seedAccounts();
   await seedSystemConfig();
   await seedCatalog();
+  const gd2 = await seedSmartLibrary(prisma);
+  console.log(`  ✓ GĐ2: ${gd2.courses} môn, ${gd2.titles} đầu sách bổ sung, ${gd2.materials} liên kết môn – học liệu, lộ trình ${gd2.students} SV`);
+  const demo = await seedAssistantDemo(prisma);
+  console.log(`  ✓ Trợ lý: ${demo.titles} đầu sách demo, ${demo.links} liên kết môn – giáo trình, gán kỳ ${demo.students} SV, ${demo.progress} dòng bảng điểm giả`);
+  if (demo.skippedCourses.length) console.log(`    (chưa có môn ${demo.skippedCourses.join(', ')} – chạy db:import-curriculum trước)`);
   if (process.env.SEED_BENCHMARK === '1') await seedBenchmark();
   const [titles, copies] = await Promise.all([prisma.title.count(), prisma.copy.count()]);
   console.log(`Xong: ${titles} đầu sách, ${copies} bản sao.`);

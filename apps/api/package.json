@@ -7,16 +7,18 @@
     "build": "nest build",
     "dev": "nest start --watch",
     "start": "node dist/main.js",
-    "lint": "eslint src test prisma/seed.ts",
-    "test": "jest",
+    "lint": "eslint src test prisma/seed.ts prisma/seed-gd2.ts prisma/seed-assistant-demo.ts prisma/import-curriculum.ts prisma/curriculum",
+    "test": "jest --selectProjects unit e2e",
     "test:e2e": "jest --selectProjects e2e",
     "prisma:generate": "prisma generate",
     "db:migrate": "node scripts/prisma-env.mjs migrate deploy",
     "db:migrate:dev": "node scripts/prisma-env.mjs migrate dev",
     "db:status": "node scripts/prisma-env.mjs migrate status",
     "db:seed": "node scripts/prisma-env.mjs db seed",
+    "db:import-curriculum": "tsx prisma/import-curriculum.ts",
     "postinstall": "prisma generate",
-    "db:studio": "node scripts/prisma-env.mjs studio"
+    "db:studio": "node scripts/prisma-env.mjs studio",
+    "test:db": "jest --selectProjects db --runInBand"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -76,6 +78,21 @@
         "setupFiles": [
           "<rootDir>/test/setup-env.ts"
         ]
+      },
+      {
+        "displayName": "db",
+        "preset": "ts-jest",
+        "testEnvironment": "node",
+        "roots": [
+          "<rootDir>/test/db"
+        ],
+        "testMatch": [
+          "**/*.db-spec.ts"
+        ],
+        "setupFiles": [
+          "<rootDir>/test/db/setup-db-env.ts"
+        ],
+        "globalSetup": "<rootDir>/test/db/global-setup.ts"
       }
     ]
   }

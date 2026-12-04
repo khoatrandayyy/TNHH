@@ -5,6 +5,7 @@ Hệ thống web giúp **sinh viên** tìm học liệu, gửi yêu cầu mượ
 - Yêu cầu nghiệp vụ: [docs/srs.md](docs/srs.md)
 - Công nghệ đã chốt: [docs/cong-nghe.md](docs/cong-nghe.md)
 - Thiết kế & kế hoạch: [docs/superpowers/specs](docs/superpowers/specs) · [docs/superpowers/plans](docs/superpowers/plans)
+- Giao diện – nguồn chuẩn: [docs/design/ui-ux-constraints.md](docs/design/ui-ux-constraints.md) (áp dụng cho mọi màn, kể cả GĐ2); token ở `apps/web/src/theme`; hướng dẫn cho người và công cụ AI: [AGENTS.md](AGENTS.md); wireframe cũ để tham khảo: [docs/design/wireframes.html](docs/design/wireframes.html)
 - Bảng công việc: [GitHub Project](https://github.com/users/khoatrandayyy/projects/6)
 
 ---
@@ -81,14 +82,19 @@ Copy-Item .env.backup.example .env.backup
 | `API_PORT` | Cổng API (mặc định `3000`) |
 | `WEB_ORIGIN` | Địa chỉ web được phép gọi API (CORS), mặc định `http://localhost:5173` |
 | `SUPABASE_URL` | Địa chỉ dự án Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | Khóa bí mật: dùng cho script seed tạo tài khoản |
+| `SUPABASE_SERVICE_ROLE_KEY` | Khóa bí mật: dùng cho script seed và cho API khi Quản trị viên tạo / khoá tài khoản |
 | `SUPABASE_JWT_SECRET` | Chỉ cho dự án còn dùng khóa HS256 kiểu cũ (xem bảng trên) |
 | `DATABASE_URL` | Kết nối Postgres qua *transaction pooler* (cổng **6543**) cho ứng dụng. **Bắt buộc** có `?pgbouncer=true&connection_limit=5` ở cuối |
 | `DIRECT_URL` | Kết nối qua *session pooler* (cổng **5432**) cho migrate |
 | `SMTP_HOST`, `SMTP_PORT` | Mailpit: `localhost`, `1025` |
+| `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE` | Để trống khi dùng Mailpit. Gửi thư thật (VD Gmail): `smtp.gmail.com`, cổng `465`, Gmail + App Password, `MAIL_FROM` dùng chính Gmail đó |
 | `MAIL_FROM` | Tên/địa chỉ người gửi email |
-| `SEED_DEFAULT_PASSWORD` | Mật khẩu chung của 4 tài khoản mẫu (tối thiểu 6 ký tự, cả nhóm dùng chung một giá trị) |
+| `WEB_URL` | Địa chỉ web dùng trong link đặt mật khẩu, mặc định `http://localhost:5173` |
+| `SEED_DEFAULT_PASSWORD` | Mật khẩu chung của các tài khoản mẫu (tối thiểu 6 ký tự, cả nhóm dùng chung một giá trị) |
 | `SEED_BENCHMARK` | `1` = sinh thêm ~10.000 bản sao khi seed |
+| `LLM_PROVIDER` | Nhà cung cấp AI của trợ lý, hiện chỉ có `gemini` |
+| `GEMINI_API_KEY` | Khóa Gemini, chỉ API đọc. **Bí mật – chỉ để trong `.env`**; để trống được |
+| `GEMINI_MODEL` | Model Gemini, mặc định `gemini-3.5-flash-lite` |
 | `VITE_API_URL` | Địa chỉ API cho web: `http://localhost:3000` |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Dùng ở trình duyệt để đăng nhập (công khai, được RLS bảo vệ) |
 
@@ -116,7 +122,21 @@ pnpm dev                     # 5. chạy API + web
 | http://localhost:3000/health | API health check |
 | http://localhost:8025 | Mailpit – xem mọi email hệ thống gửi |
 
-Thử gửi email: `Invoke-RestMethod -Method Post http://localhost:3000/dev/mail/test` rồi mở Mailpit.
+Nạp khung chương trình theo ngành (SE, SS) từ hai file CSV đặt ngoài git, sau khi đã chạy `pnpm db:migrate`. Mặc định chỉ chạy thử; thêm `--apply` mới ghi:
+
+```powershell
+pnpm --filter @dt06/api db:import-curriculum --se <đường dẫn SE.csv> --ss <đường dẫn SS.csv>
+```
+
+Cột CSV: `stt,ma_mon,ten_mon,ky,mon_to_hop,tien_quyet,tuong_duong` (kỳ 0 = kỳ dự bị; tiên quyết dạng `MA(>=4)` hoặc `MA(dat)`, cách nhau bằng `;`). Gán ngành và kỳ hiện tại cho sinh viên ở trang Quản trị (`/admin/users`).
+
+Sau khi nhập khung, **chạy lại `pnpm db:seed`**: sách demo của trợ lý được gắn vào môn theo mã môn, môn chưa có thì seed bỏ qua và in ra.
+
+### Trợ lý học liệu
+
+Sinh viên mở bong bóng chat ở góc dưới bên phải (mục 6.5 trong [SRS](docs/srs.md)). Trợ lý đề xuất mỗi môn kỳ tới một giáo trình chính, tóm tắt sách, báo số bản còn và đặt sách ngay. Phần lớn thao tác không dùng AI; AI chỉ được gọi khi không hiểu câu gõ tự do hoặc viết tóm tắt lần đầu cho cuốn chưa có (mỗi SV 20 lượt/ngày). Chưa có `GEMINI_API_KEY` thì các nút và tóm tắt đã lưu vẫn dùng được, còn hai việc cần AI sẽ báo lỗi và không trừ lượt.
+
+Thử gửi email (chỉ nhân viên đã đăng nhập): `Invoke-RestMethod -Method Post http://localhost:3000/dev/mail/test -Headers @{ Authorization = "Bearer <access_token của NV>" }` rồi mở Mailpit.
 
 Các lệnh khác:
 
@@ -134,16 +154,34 @@ Dừng `pnpm dev` (Ctrl+C) → chạy `pnpm dev:backup` → đăng nhập lại.
 
 | Vai trò | Email | Mã SV | Mật khẩu |
 |---|---|---|---|
-| Sinh viên A | `sv.a@dt06.test` | SV001 | giá trị `SEED_DEFAULT_PASSWORD` |
-| Sinh viên B | `sv.b@dt06.test` | SV002 | 〃 |
-| Sinh viên C | `sv.c@dt06.test` | SV003 | 〃 |
+| Sinh viên A | `sv.a@dt06.test` | SE180001 | giá trị `SEED_DEFAULT_PASSWORD` |
+| Sinh viên B | `sv.b@dt06.test` | SS180002 | 〃 |
+| Sinh viên C | `sv.c@dt06.test` | SS180003 | 〃 |
+| Sinh viên D | `sv.d@dt06.test` | SE180004 | 〃 |
 | Nhân viên thư viện | `nv.1@dt06.test` | – | 〃 |
+| Quản trị viên | `admin@dt06.test` | – | 〃 |
 
-SV đăng nhập vào `/student`, NV vào `/staff`. Không có trang đăng ký. Vai trò lấy từ bảng `users` (không lấy từ token).
+Demo trợ lý học liệu (cần đã nhập khung rồi chạy seed): `sv.a` là SV ngành SE đang ở **kỳ 2** (kỳ tới: CSD201, DBI202, JPD113), `sv.c` là SV ngành SS đang ở **kỳ 3** (kỳ tới: CCO201, CHN113, MPL201). Seed chỉ gán ngành / kỳ khi tài khoản chưa có kỳ, và thêm bảng điểm **giả** cho hai tài khoản này.
+
+SV đăng nhập vào `/student`, NV vào `/staff`, Quản trị viên vào `/admin`. Không có trang đăng ký. Vai trò lấy từ bảng `users` (không lấy từ token).
+
+### Tài khoản và link đặt mật khẩu
+
+Quản trị viên tạo tài khoản ở `/admin/users`; người dùng đặt mật khẩu qua link gửi email, quên thì chọn "Quên mật khẩu?" ở trang đăng nhập.
+
+- Mỗi dự án Supabase cần thêm `<WEB_URL>/set-password` vào **Authentication → URL Configuration → Redirect URLs**, nếu không link sẽ đưa về địa chỉ mặc định của dự án.
+- Thư đi vào Mailpit (http://localhost:8025) cho đến khi cấu hình SMTP thật qua `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`.
+- Nhập CSV (UTF-8, tối đa 500 dòng), `vai_tro` là `SV` hoặc `NV`, `nganh` là mã ngành hoặc để trống. Có thể thêm cột cuối `ky_hien_tai` (0–9, chỉ cho SV có ngành):
+  ```csv
+  email,ho_ten,vai_tro,ma_sv,nganh,ky_hien_tai
+  sv.moi@dt06.test,Nguyễn Văn Mới,SV,SV101,SE,2
+  nv.moi@dt06.test,Trần Thị Thư,NV,,,
+  ```
+- Nếu ghi hồ sơ lỗi giữa chừng, có thể còn lại tài khoản trong Supabase Auth mà không có dòng trong `users`; khi đó email bị báo đã tồn tại. Xoá tài khoản đó ở **Authentication → Users** rồi nhập lại.
 
 ## 7. Chế độ demo (NFR-06)
 
-Hạn giữ / hạn mượn / mốc nhắc nằm trong bảng `system_configs`. Bật chế độ demo để các hạn tính bằng **phút** (giữ 2 phút, mượn 10 phút, nhắc trước 1–2 phút):
+Hạn giữ / hạn mượn / mốc nhắc nằm trong bảng `system_configs`. Bật chế độ demo để các hạn tính bằng **phút** (giữ 5 phút, mượn 10 phút, nhắc trước 1–2 phút):
 
 - Cách 1: `pnpm db:studio` → bảng `SystemConfig` → dòng `demoMode` → đổi `value` thành `true` → *Save*.
 - Cách 2: Supabase Dashboard → **SQL Editor**:
@@ -176,7 +214,7 @@ Các tham số khác (`demoHoldDurationMinutes`, `maxWaitingRequests`, …) sử
 - Cuối mỗi giai đoạn (#18) trưởng nhóm merge `dev` → `main` bằng `--no-ff`.
 - Đổi `schema.prisma` → tạo migration bằng `pnpm db:migrate:dev`, commit cả thư mục `migrations/`; người khác chỉ cần `pnpm db:migrate` (+ `:backup`).
 - Code nghiệp vụ gửi thông báo **qua `NOTIFICATIONS_PORT`** (`apps/api/src/notifications`), không gọi thẳng email/Realtime.
-- Endpoint chỉ cho NV: thêm `@Roles('NV')`. Dữ liệu của SV: gọi `assertSelfOrStaff(user, id)`. Route không cần đăng nhập: `@Public()`.
+- Endpoint chỉ cho NV: thêm `@Roles('NV')` (Quản trị viên: `@Roles('AD')`). Dữ liệu của SV: gọi `assertSelfOrStaff(user, id)`. Route không cần đăng nhập: `@Public()`.
 
 ## 9. Lỗi thường gặp
 

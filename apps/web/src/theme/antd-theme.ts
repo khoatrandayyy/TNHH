@@ -1,0 +1,85 @@
+import type { ThemeConfig } from 'antd';
+import { color, font, radius, status } from './tokens';
+
+/**
+ * Theme Ant Design "Arctic + Amber". Xanh #2E6F96 là màu chủ đạo toàn cục (link, focus, tab);
+ * cam CTA chỉ dành cho nút chính, chữ navy.
+ */
+export const antdTheme: ThemeConfig = {
+  token: {
+    colorPrimary: color.link,
+    // Vòng focus của nút/menu antd lấy từ colorPrimaryBorder – ép về #2E6F96 (3px) theo ràng buộc §9.
+    colorPrimaryBorder: color.focus,
+    colorInfo: status.info.fg,
+    colorSuccess: status.success.fg,
+    colorWarning: status.warning.fg,
+    colorError: status.error.fg,
+    colorLink: color.link,
+    colorLinkHover: color.linkHover,
+    colorText: color.text,
+    colorTextHeading: color.text,
+    colorTextSecondary: color.textMuted,
+    colorTextTertiary: color.textMuted,
+    colorBorder: color.neutral,
+    colorBorderSecondary: color.border,
+    colorBgLayout: color.bg,
+    colorFillAlter: color.surfaceSky,
+    fontFamily: font,
+    fontSize: 15,
+    controlHeight: 44,
+    controlHeightSM: 36,
+    controlHeightLG: 52,
+    borderRadius: radius.control,
+    borderRadiusSM: 8,
+    borderRadiusLG: radius.cardLg,
+    lineWidthFocus: 3,
+    motionDurationMid: '0.15s',
+  },
+  components: {
+    // Ô nhập: viền 1px + bóng 2px #2E6F96 = vòng focus 3px (ràng buộc §9).
+    Input: { activeShadow: `0 0 0 2px ${color.focus}` },
+    InputNumber: { activeShadow: `0 0 0 2px ${color.focus}` },
+    Select: { activeOutlineColor: color.focus },
+    Button: {
+      colorPrimary: color.cta,
+      colorPrimaryHover: color.ctaHover,
+      colorPrimaryActive: color.ctaActive,
+      primaryColor: color.text,
+      primaryShadow: 'none',
+      defaultShadow: 'none',
+      dangerShadow: 'none',
+      defaultBorderColor: color.accentBlue,
+      defaultColor: color.text,
+      fontWeight: 600,
+      paddingInline: 20,
+      borderRadius: radius.pill,
+      borderRadiusSM: radius.pill,
+      borderRadiusLG: radius.pill,
+    },
+    Card: { borderRadiusLG: radius.cardLg },
+    Modal: { borderRadiusLG: radius.dialog },
+    Notification: { borderRadiusLG: radius.card, width: 360 },
+    Tag: { borderRadiusSM: radius.pill },
+    Table: { fontSize: 14, headerBg: color.surfaceSky, headerColor: color.text, borderColor: color.border },
+    Menu: {
+      itemHeight: 44,
+      itemBorderRadius: radius.control,
+      itemMarginInline: 12,
+      itemColor: color.text,
+      itemHoverBg: color.surfaceSky,
+      itemSelectedBg: color.surfaceSky,
+      itemSelectedColor: color.text,
+      itemActiveBg: color.surfaceSky,
+      activeBarBorderWidth: 0,
+    },
+    Tabs: { itemSelectedColor: color.text, inkBarColor: color.link, itemHoverColor: color.linkHover },
+    Segmented: {
+      borderRadius: 10,
+      borderRadiusSM: 8,
+      trackBg: color.surfaceSky,
+      itemSelectedBg: color.surface,
+      itemSelectedColor: color.text,
+    },
+    Layout: { headerBg: color.surface, bodyBg: color.bg, siderBg: color.surface, headerHeight: 64, headerPadding: '0 32px' },
+  },
+};

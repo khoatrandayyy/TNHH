@@ -58,8 +58,9 @@ Hội đồng thấy được một luồng trọn vẹn, không lỗ hổng log
 | Sinh viên (SV) | Tìm học liệu, gửi/hủy yêu cầu, xem vị trí hàng chờ, nhận thông báo. |
 | Nhân viên thư viện (NV) | Giữ bản, bàn giao, nhận trả, đối chiếu, tra lịch sử, quản lý danh mục tối giản. |
 | Hệ thống (HT) | Tác nhân thời gian: tự hết hạn giữ, chuyển lượt, gửi thông báo và nhắc hạn. |
+| Quản trị viên (AD) | Tạo, nhập CSV, sửa, khoá / mở khoá tài khoản SV và NV; gửi link đặt mật khẩu. Không làm nghiệp vụ mượn trả. |
 
-Tài khoản SV và NV được nạp sẵn (dữ liệu mẫu); đăng nhập bằng tài khoản/mật khẩu nội bộ.
+Không có tự đăng ký. Quản trị viên tạo tài khoản (từng người hoặc nhập CSV); người dùng tự đặt mật khẩu qua link gửi email và dùng "Quên mật khẩu" khi cần. Đăng nhập bằng email và mật khẩu. Quản trị viên đầu tiên được tạo bằng dữ liệu mẫu; giao diện không tạo hay đổi vai trò thành Quản trị viên.
 
 ---
 
@@ -120,9 +121,11 @@ stateDiagram-v2
 | BR-08 | Mỗi SV có tối đa **3** yêu cầu *Được giữ* + lượt *Đang mượn* cộng lại, và tối đa **5** yêu cầu *Đang chờ*. (cấu hình được) Giới hạn chỉ kiểm tra **lúc gửi yêu cầu**; việc HT tự giữ bản cho người đầu hàng (BR-03) không bị chặn, để hàng chờ không bao giờ kẹt. [Đề xuất] |
 | BR-09 | SV không được có hai yêu cầu đang hoạt động (*Đang chờ* / *Được giữ*) cho cùng một đầu sách, và không được yêu cầu đầu sách mình đang mượn. |
 | BR-10 | Chỉ bàn giao cho đúng SV của yêu cầu, đúng bản sao đang giữ, khi chưa quá hạn giữ. Bàn giao tạo lượt mượn. |
-| BR-11 | Ghi nhận trả theo **mã bản sao**; chỉ hợp lệ khi bản đang *Đang mượn*. Trả sau hạn trả → gắn cờ *quá hạn trả* (không phạt trong MVP). |
+| BR-11 | Ghi nhận trả theo **mã bản sao**; chỉ hợp lệ khi bản đang *Đang mượn*. Trả sau hạn trả → gắn cờ *quá hạn trả*. Trả quá hạn vẫn ghi nhận bình thường; không phạt tiền, chỉ áp dụng BR-21. |
 | BR-12 | Mọi thay đổi trạng thái được ghi **nhật ký** (thời điểm, người/HT thực hiện, trạng thái trước → sau) để tra lịch sử và đối chiếu. |
 | BR-13 | Nhắc hạn: báo SV trước hạn giữ **4 giờ** và trước hạn trả **1 ngày** (cấu hình được). Mỗi mốc nhắc chỉ gửi một lần. |
+| BR-20 | Nhắc sau hạn trả: khi lượt mượn đã quá hạn, HT báo SV **mỗi ngày một lần** cho tới khi trả (cấu hình được; chế độ demo: mỗi 2 phút). Ở màn Đối chiếu, NV bấm **"Nhắc trả"** để báo ngay, tối đa **một lần mỗi ngày** cho mỗi lượt mượn; màn hình hiện lần nhắc gần nhất. [Bổ sung sau MVP] |
+| BR-21 | Chặn gửi yêu cầu mới khi SV: (a) đang có lượt mượn **quá hạn trả** chưa trả; hoặc (b) đã trả trễ từ **3 lần** trở lên, trong **7 ngày** kể từ lần trả trễ gần nhất (cả hai số cấu hình được; chế độ demo: 10 phút). Chỉ kiểm tra lúc gửi, như BR-08; HT tự giữ bản cho người đầu hàng (BR-03) không bị chặn. [Bổ sung sau MVP] |
 
 ---
 
@@ -141,7 +144,7 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 *Là SV, tôi muốn gửi yêu cầu cho một đầu sách để được giữ bản.*
 - Cho đầu sách còn bản, khi gửi, thì yêu cầu ở *Đang chờ* và vào danh sách "Cần giữ bản" của NV (BR-04); SV thấy "Đang chờ thư viện giữ bản".
 - Cho đầu sách hết bản, khi gửi, thì yêu cầu vào hàng chờ và SV thấy **vị trí** của mình (BR-02).
-- Vi phạm BR-08 hoặc BR-09 → từ chối, nói rõ lý do.
+- Vi phạm BR-08, BR-09 hoặc BR-21 → từ chối, nói rõ lý do.
 
 **SV-03 · Xem yêu cầu và vị trí hàng chờ (M)**
 *Là SV, tôi muốn xem các yêu cầu và lượt mượn của mình.*
@@ -183,7 +186,7 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 *Là NV, tôi muốn đối chiếu các lượt quá hạn nhận / đã hủy để xử lý sách vật lý.*
 - Màn hình liệt kê các lượt giữ vừa kết thúc (quá hạn / hủy) trong khoảng thời gian chọn, và kết quả HT đã làm: *đã chuyển cho [SV kế tiếp]* hoặc *chờ về kệ*.
 - Với bản *Chờ về kệ*, NV xác nhận "Đã cất về kệ" → *Sẵn sàng*.
-- Liệt kê lượt mượn quá hạn trả.
+- Liệt kê lượt mượn quá hạn trả, kèm lần nhắc gần nhất và nút "Nhắc trả" (BR-20).
 
 **NV-05 · Tra lịch sử (M)**
 *Là NV, tôi muốn biết ai đang mượn, ai đang được giữ, ai còn chờ.*
@@ -201,6 +204,63 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 
 **HT-03 · Nhắc hạn (S)** — Theo BR-13.
 
+### 6.4 Quản trị viên và tài khoản
+
+**AD-01 · Xem danh sách người dùng (M)**
+*Là AD, tôi muốn tìm và lọc tài khoản để biết ai đang dùng hệ thống.*
+- Tìm theo họ tên (có/không dấu), email hoặc mã SV; lọc theo vai trò, ngành, trạng thái; phân trang 20 dòng.
+- Chỉ AD gọi được; SV và NV bị từ chối (403).
+
+**AD-02 · Tạo một tài khoản (M)**
+*Là AD, tôi muốn tạo tài khoản SV hoặc NV để họ đăng nhập được.*
+- SV bắt buộc có ngành và mã SV. Mã SV = mã ngành trong khung chương trình (SE, SS) + 6 chữ số, ví dụ SE180728; sai tiền tố hoặc sai số chữ số thì báo rõ. Chữ thường được đổi thành chữ hoa.
+- Email và mã SV không trùng, trùng thì báo rõ và không ghi gì.
+- Tạo xong, hệ thống gửi link đặt mật khẩu; AD không đặt và không thấy mật khẩu.
+- Gửi thư lỗi thì tài khoản vẫn được giữ và AD thấy cảnh báo để gửi lại.
+
+**AD-03 · Nhập tài khoản từ CSV (M)**
+*Là AD, tôi muốn nhập danh sách từ file để không phải tạo từng người.*
+- Cột `email,ho_ten,vai_tro,ma_sv,nganh`, có thể thêm cột cuối `ky_hien_tai` (kỳ hiện tại, 0–9, để trống nếu chưa khai; chỉ cho SV đã có ngành). UTF-8, tối đa 500 dòng. Mã SV theo cùng quy tắc AD-02.
+- Xem trước báo lỗi từng dòng; còn lỗi thì không cho xác nhận.
+- Dòng có email đã tồn tại thì bỏ qua, nên tải lại cùng file không tạo trùng; kết quả được báo theo từng dòng.
+
+**AD-04 · Sửa thông tin (M)** — Sửa họ tên, mã SV, ngành, **kỳ hiện tại** của SV (0–9). Mã SV và ngành luôn phải khớp theo quy tắc AD-02, nên đổi ngành thì đổi cả tiền tố mã SV; SV cũ chưa có ngành vẫn sửa được họ tên. Không đổi email, vai trò. Khi tạo từng tài khoản (AD-02) cũng khai được kỳ hiện tại theo cùng quy tắc. Hệ thống không tự tăng kỳ khi hết học kỳ. SV xem ngành và kỳ hiện tại của mình ở trang Hồ sơ (chỉ xem; chưa khai thì ghi "Chưa khai, liên hệ thư viện").
+
+**AD-05 · Khoá / mở khoá (M)**
+*Là AD, tôi muốn khoá tài khoản để người đó không dùng được hệ thống.*
+- Tài khoản bị khoá không đăng nhập được; phiên đang mở bị từ chối với "Tài khoản đã bị khoá, vui lòng liên hệ thư viện".
+- AD không tự khoá chính mình. Không xoá tài khoản (giữ lịch sử mượn). Mở khoá thì dùng lại bình thường.
+
+**AD-06 · Gửi lại link đặt mật khẩu (M)** — Chỉ với tài khoản đang hoạt động.
+
+**TK-01 · Quên mật khẩu (M)**
+*Là người dùng, tôi muốn nhận link đặt lại mật khẩu khi quên.*
+- Trang đăng nhập có "Quên mật khẩu?"; nhập email thì luôn thấy cùng một câu trả lời, dù email có tài khoản hay không.
+- Tài khoản bị khoá không được gửi; mỗi email tối đa một thư mỗi phút.
+
+**TK-02 · Đặt mật khẩu từ link (M)**
+- Mật khẩu tối thiểu 8 ký tự, nhập hai lần phải khớp.
+- Link hết hạn hoặc đã dùng thì trang báo rõ và chỉ về "Quên mật khẩu?".
+
+Mọi thao tác tạo, nhập, sửa, khoá, mở khoá, gửi lại link của AD được ghi nhật ký.
+
+### 6.5 Trợ lý học liệu (TM-04) [Bổ sung sau MVP]
+
+**TM-04 · Hỏi trợ lý học liệu**
+*Là SV, tôi muốn được gợi ý giáo trình cho kỳ tới, xem tóm tắt và đặt sách ngay trong khung chat.*
+
+Trợ lý là kịch bản chạy trên dữ liệu thật của thư viện; AI chỉ dùng khi luật không hiểu câu SV gõ, hoặc để viết tóm tắt lần đầu cho cuốn chưa có.
+
+- **Bong bóng chat** nổi ở mọi trang của SV (màn hình dưới 640px thì mở toàn màn hình). Mở lần đầu, trợ lý chào theo tên, nói kỳ và ngành (nếu đã khai) và đưa hai nút "Gợi ý sách kỳ tới", "Tìm sách theo môn". Hội thoại còn khi chuyển trang hoặc tải lại, mất khi đăng xuất.
+- **Môn kỳ tới:** SV có ngành và kỳ hiện tại → các môn ở kỳ (hiện tại + 1) trong khung ngành, theo thứ tự khung, trừ môn đã học hoặc đang học; môn tổ hợp có nhãn "môn tổ hợp". Thiếu ngành hoặc kỳ → dùng các dòng "Kỳ tới" trong lộ trình; không có nữa thì trợ lý hỏi tên môn để tìm. Trang "Gợi ý kỳ tới" và bản đồ kiến thức dùng cùng danh sách môn này.
+- **Đề xuất:** mỗi môn đúng một giáo trình chính (nhiều cuốn thì lấy cuốn đầu theo tên; không đề xuất sách tham khảo), mỗi lần 3 cuốn, kèm tên môn và số bản còn; còn nữa thì có nút "Xem 3 môn tiếp". Môn chưa có giáo trình chính được gộp thành một dòng "N môn thư viện chưa có giáo trình". Sách SV đang chờ, được giữ hoặc đang mượn vẫn hiện kèm trạng thái.
+- **Tìm sách theo môn:** tìm theo tên sách (có/không dấu), tác giả, tên hoặc mã môn; tối đa 3 cuốn; ưu tiên các cuốn khớp đủ mọi từ.
+- **Tóm tắt:** cuốn đã có tóm tắt thì trả ngay. Cuốn chưa có thì lần đầu có SV hỏi, AI viết (khoảng 120 từ, chỉ từ tên sách, tác giả, tên môn) rồi lưu lại, không viết lại. Tóm tắt do AI viết luôn kèm nhãn "Tóm tắt do AI tạo, thư viện chưa kiểm tra"; không có bước NV duyệt.
+- **Hỏi ngược:** sau mỗi câu trả lời, trợ lý hỏi tiếp một câu ngắn kèm nút gợi ý (xem tóm tắt, chốt cuốn, cần thêm sách cho môn nào).
+- **Chốt sách:** báo số bản theo 3 mức — hết bản: "sẽ vào hàng chờ ở vị trí N"; còn 1–2: "Chỉ còn N bản", nhắc đặt sớm; nhiều hơn: "Còn N/M bản". Nút **"Đặt ngay"** gửi yêu cầu mượn theo SV-02; vi phạm BR-08, BR-09, BR-21 thì hiện nguyên lý do. Cuốn SV đang chờ, được giữ hoặc đang mượn thì chỉ nói rõ, không có nút đặt.
+- **Câu gõ tự do:** luật nhận ý (chào, sách kỳ tới, xem thêm, tóm tắt, chốt cuốn, tìm sách theo môn) chạy trước; không khớp mới hỏi AI và AI chỉ trả về mã ý định, số thứ tự cuốn, từ khoá. Câu ngoài luồng trả câu mẫu "Mình chỉ hỗ trợ gợi ý và tóm tắt học liệu của thư viện" (BR-17) kèm nút gợi ý.
+- **Hạn mức và riêng tư:** mỗi SV 20 lượt hỏi AI mỗi ngày (cấu hình được); chỉ lượt thật sự gọi AI mới bị trừ, hết lượt vẫn dùng được các nút và câu luật hiểu. AI lỗi hoặc quá 10 giây → báo lỗi thân thiện, hoàn lượt, không lưu gì. Không gửi họ tên, mã SV, email, điểm của SV ra AI (BR-18); API key chỉ ở backend.
+
 ---
 
 ## 7. Yêu cầu phi chức năng
@@ -208,7 +268,7 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 | Mã | Yêu cầu |
 |---|---|
 | NFR-01 | Ứng dụng web, chạy trên Chrome/Edge/Firefox bản hiện hành, màn hình máy tính. |
-| NFR-02 | Phân quyền theo vai trò SV / NV; SV chỉ xem dữ liệu của mình. Mật khẩu lưu dạng băm. |
+| NFR-02 | Phân quyền theo vai trò SV / NV / AD; SV chỉ xem dữ liệu của mình. Mật khẩu lưu dạng băm. |
 | NFR-03 | Tính toàn vẹn: BR-01 đúng cả khi hai NV thao tác đồng thời (dùng giao dịch/khóa ở tầng dữ liệu). |
 | NFR-04 | Tìm kiếm và các màn hình chính phản hồi dưới 2 giây với ~10.000 bản sao. |
 | NFR-05 | Giao diện tiếng Việt; thời gian hiển thị theo giờ Việt Nam. |
@@ -247,8 +307,9 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 
 ## 10. Phạm vi MVP
 
-- **Bắt buộc (M):** SV-01…05, NV-01…05, HT-01, HT-02, toàn bộ BR trừ BR-13, NFR-01…06.
+- **Bắt buộc (M):** SV-01…05, NV-01…05, HT-01, HT-02, AD-01…06, TK-01, TK-02, toàn bộ BR trừ BR-13, NFR-01…06.
 - **Nên có (S):** SV-06, HT-03, BR-13 (nhắc hạn); NV-06 (danh mục tối giản — nếu bỏ thì dùng dữ liệu nạp sẵn).
+- **Bổ sung sau MVP:** TM-04 (trợ lý học liệu, mục 6.5).
 - **Để sau:** gia hạn, phí phạt / khóa khi bỏ lỡ nhiều lần (đã có dữ liệu số lần bỏ lỡ), SMS/Zalo, SSO, ứng dụng di động.
 
 ## 11. Để người xây dựng quyết định
