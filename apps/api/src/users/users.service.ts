@@ -20,7 +20,7 @@ export class UsersService {
   }
 
   async findStudentProfile(id: string) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
+    const user = await this.prisma.user.findUnique({ where: { id }, include: { major: { select: { code: true, name: true } } } });
     if (!user || user.role !== 'SV') return null;
     return {
       id: user.id,
@@ -28,6 +28,8 @@ export class UsersService {
       fullName: user.fullName,
       studentCode: user.studentCode,
       missedCount: user.missedCount,
+      major: user.major ?? null,
+      currentSemester: user.major ? (user.currentSemester ?? null) : null,
     };
   }
 }
