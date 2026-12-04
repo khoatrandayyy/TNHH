@@ -153,10 +153,10 @@ Dừng `pnpm dev` (Ctrl+C) → chạy `pnpm dev:backup` → đăng nhập lại.
 
 | Vai trò | Email | Mã SV | Mật khẩu |
 |---|---|---|---|
-| Sinh viên A | `sv.a@dt06.test` | SV001 | giá trị `SEED_DEFAULT_PASSWORD` |
-| Sinh viên B | `sv.b@dt06.test` | SV002 | 〃 |
-| Sinh viên C | `sv.c@dt06.test` | SV003 | 〃 |
-| Sinh viên D | `sv.d@dt06.test` | SV004 | 〃 |
+| Sinh viên A | `sv.a@dt06.test` | SE180001 | giá trị `SEED_DEFAULT_PASSWORD` |
+| Sinh viên B | `sv.b@dt06.test` | SS180002 | 〃 |
+| Sinh viên C | `sv.c@dt06.test` | SS180003 | 〃 |
+| Sinh viên D | `sv.d@dt06.test` | SE180004 | 〃 |
 | Nhân viên thư viện | `nv.1@dt06.test` | – | 〃 |
 | Quản trị viên | `admin@dt06.test` | – | 〃 |
 

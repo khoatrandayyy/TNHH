@@ -3,7 +3,7 @@ import request from 'supertest';
 import { createPrismaMock, createTestApp } from './create-test-app';
 import { authHeader } from './jwt';
 
-const sv = { id: '11111111-1111-4111-8111-111111111111', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001' };
+const sv = { id: '11111111-1111-4111-8111-111111111111', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SE180001' };
 const nv = { id: '99999999-9999-4999-8999-999999999999', email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null };
 
 describe('/loans (NV-02) – kiểm tra đầu vào & quyền', () => {
@@ -21,12 +21,12 @@ describe('/loans (NV-02) – kiểm tra đầu vào & quyền', () => {
   const body = { requestId: sv.id, studentId: sv.id, barcode: 'GT1-001' };
 
   it('requires sign-in', async () => {
-    await http().get('/loans/holds-lookup?q=SV001').expect(401);
+    await http().get('/loans/holds-lookup?q=SE180001').expect(401);
     await http().post('/loans/handover').send(body).expect(401);
   });
 
   it('is for staff only (student → 403)', async () => {
-    await http().get('/loans/holds-lookup?q=SV001').set(await authHeader(sv.id)).expect(403);
+    await http().get('/loans/holds-lookup?q=SE180001').set(await authHeader(sv.id)).expect(403);
     await http().post('/loans/handover').set(await authHeader(sv.id)).send(body).expect(403);
   });
 

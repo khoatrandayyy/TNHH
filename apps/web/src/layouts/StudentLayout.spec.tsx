@@ -21,7 +21,7 @@ vi.mock('../notifications/NotificationsProvider', async () => {
   };
 });
 vi.mock('../auth/auth-context', () => ({
-  useAuth: () => ({ profile: { fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001' }, signOut: vi.fn() }),
+  useAuth: () => ({ profile: { fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SE180001' }, signOut: vi.fn() }),
 }));
 
 void NotificationsContext;

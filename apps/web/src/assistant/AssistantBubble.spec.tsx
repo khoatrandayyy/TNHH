@@ -11,7 +11,7 @@ vi.mock('../lib/api', () => ({
   getErrorMessage: (err: { response?: { data?: { message?: string } } }) => err.response?.data?.message ?? 'lỗi',
 }));
 
-const profile = { id: 'u1', email: 'sv.a@dt06.test', fullName: 'Phạm Trường Long', role: 'SV' as const, studentCode: 'SV001' };
+const profile = { id: 'u1', email: 'sv.a@dt06.test', fullName: 'Phạm Trường Long', role: 'SV' as const, studentCode: 'SE180001' };
 const minna = { titleId: '11111111-1111-4111-8111-111111111111', code: 'MINNA1', name: 'Minna 1', author: null, course: { code: 'JPD113', name: 'Tiếng Nhật 1' }, isElective: false, availableCopies: 1, totalCopies: 1, waitingCount: 0, mine: null };
 const ctdl = { ...minna, titleId: '22222222-2222-4222-8222-222222222222', code: 'CTDL', name: 'Cấu trúc dữ liệu', course: { code: 'CSD201', name: 'CTDL và giải thuật' }, availableCopies: 0, waitingCount: 1 };
 const context = { major: { code: 'SE', name: 'Kỹ thuật phần mềm' }, currentSemester: 2, dailyLimit: 20, remainingToday: 20 };

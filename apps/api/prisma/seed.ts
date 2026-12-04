@@ -20,13 +20,15 @@ interface SeedAccount {
   fullName: string;
   role: 'SV' | 'NV' | 'AD';
   studentCode: string | null;
+  /** Mã ngành trong khung (có sau db:import-curriculum); mã SV = mã ngành + 6 chữ số. */
+  majorCode?: 'SE' | 'SS';
 }
 
 const ACCOUNTS: SeedAccount[] = [
-  { email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001' },
-  { email: 'sv.b@dt06.test', fullName: 'Trần Thị B', role: 'SV', studentCode: 'SV002' },
-  { email: 'sv.c@dt06.test', fullName: 'Lê Văn C', role: 'SV', studentCode: 'SV003' },
-  { email: 'sv.d@dt06.test', fullName: 'Phạm Thị D', role: 'SV', studentCode: 'SV004' },
+  { email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SE180001', majorCode: 'SE' },
+  { email: 'sv.b@dt06.test', fullName: 'Trần Thị B', role: 'SV', studentCode: 'SS180002', majorCode: 'SS' },
+  { email: 'sv.c@dt06.test', fullName: 'Lê Văn C', role: 'SV', studentCode: 'SS180003', majorCode: 'SS' },
+  { email: 'sv.d@dt06.test', fullName: 'Phạm Thị D', role: 'SV', studentCode: 'SE180004', majorCode: 'SE' },
   { email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null },
   { email: 'admin@dt06.test', fullName: 'Quản trị viên', role: 'AD', studentCode: null },
 ];
@@ -64,6 +66,7 @@ async function seedAccounts(): Promise<void> {
   });
   const password = requireEnv('SEED_DEFAULT_PASSWORD');
   const admin = supabase.auth.admin;
+  const majors = new Map((await prisma.major.findMany({ select: { id: true, code: true } })).map((m) => [m.code, m.id]));
 
   for (const account of ACCOUNTS) {
     let authUser = await findAuthUserByEmail(admin, account.email);
@@ -81,15 +84,18 @@ async function seedAccounts(): Promise<void> {
       authUser = data.user;
     }
 
+    // Chưa import khung thì chưa có ngành: để trống, không xoá ngành đã gán.
+    const majorId = account.majorCode ? majors.get(account.majorCode) : undefined;
     await prisma.user.upsert({
       where: { id: authUser.id },
-      update: { email: account.email, fullName: account.fullName, role: account.role, studentCode: account.studentCode },
+      update: { email: account.email, fullName: account.fullName, role: account.role, studentCode: account.studentCode, majorId },
       create: {
         id: authUser.id,
         email: account.email,
         fullName: account.fullName,
         role: account.role,
         studentCode: account.studentCode,
+        majorId,
       },
     });
     console.log(`  ✓ ${account.role} ${account.email}`);

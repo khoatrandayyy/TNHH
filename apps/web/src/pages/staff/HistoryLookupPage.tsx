@@ -42,7 +42,7 @@ const MODE_OPTIONS = [
 const PLACEHOLDER: Record<LookupMode, string> = {
   title: 'Tên đầu sách (VD: Giải tích 1)',
   copy: 'Mã bản sao (VD: GT1-001)',
-  student: 'Mã SV hoặc email (VD: SV001)',
+  student: 'Mã SV hoặc email (VD: SE180001)',
 };
 
 const COPY_TAG_KIND: Record<CopyStatus, StatusKind> = {

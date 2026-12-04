@@ -15,7 +15,7 @@ const items = [
     requestId: 'r1',
     requestedAt: '2026-12-02T02:41:00.000Z',
     position: 1,
-    student: { id: 'a', fullName: 'Nguyễn Văn A', studentCode: 'SV001' },
+    student: { id: 'a', fullName: 'Nguyễn Văn A', studentCode: 'SE180001' },
     title: { id: 't1', code: 'GT1', name: 'Giải tích 1' },
     copies: [
       { id: 'c1', barcode: 'GT1-001', status: 'SanSang' },
@@ -26,7 +26,7 @@ const items = [
     requestId: 'r2',
     requestedAt: '2026-12-02T03:00:00.000Z',
     position: 1,
-    student: { id: 'b', fullName: 'Phạm Văn B', studentCode: 'SV002' },
+    student: { id: 'b', fullName: 'Phạm Văn B', studentCode: 'SS180002' },
     title: { id: 't2', code: 'TRR', name: 'Toán rời rạc' },
     copies: [{ id: 'c3', barcode: 'TRR-002', status: 'SanSang' }],
   },
