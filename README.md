@@ -87,6 +87,7 @@ Copy-Item .env.backup.example .env.backup
 | `DATABASE_URL` | Kết nối Postgres qua *transaction pooler* (cổng **6543**) cho ứng dụng. **Bắt buộc** có `?pgbouncer=true&connection_limit=5` ở cuối |
 | `DIRECT_URL` | Kết nối qua *session pooler* (cổng **5432**) cho migrate |
 | `SMTP_HOST`, `SMTP_PORT` | Mailpit: `localhost`, `1025` |
+| `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE` | Để trống khi dùng Mailpit. Gửi thư thật (VD Gmail): `smtp.gmail.com`, cổng `465`, Gmail + App Password, `MAIL_FROM` dùng chính Gmail đó |
 | `MAIL_FROM` | Tên/địa chỉ người gửi email |
 | `WEB_URL` | Địa chỉ web dùng trong link đặt mật khẩu, mặc định `http://localhost:5173` |
 | `SEED_DEFAULT_PASSWORD` | Mật khẩu chung của các tài khoản mẫu (tối thiểu 6 ký tự, cả nhóm dùng chung một giá trị) |
@@ -169,7 +170,7 @@ SV đăng nhập vào `/student`, NV vào `/staff`, Quản trị viên vào `/ad
 Quản trị viên tạo tài khoản ở `/admin/users`; người dùng đặt mật khẩu qua link gửi email, quên thì chọn "Quên mật khẩu?" ở trang đăng nhập.
 
 - Mỗi dự án Supabase cần thêm `<WEB_URL>/set-password` vào **Authentication → URL Configuration → Redirect URLs**, nếu không link sẽ đưa về địa chỉ mặc định của dự án.
-- Thư đi vào Mailpit (http://localhost:8025) cho đến khi cấu hình SMTP thật qua `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`.
+- Thư đi vào Mailpit (http://localhost:8025) cho đến khi cấu hình SMTP thật qua `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`.
 - Nhập CSV (UTF-8, tối đa 500 dòng), `vai_tro` là `SV` hoặc `NV`, `nganh` là mã ngành hoặc để trống. Có thể thêm cột cuối `ky_hien_tai` (0–9, chỉ cho SV có ngành):
   ```csv
   email,ho_ten,vai_tro,ma_sv,nganh,ky_hien_tai
