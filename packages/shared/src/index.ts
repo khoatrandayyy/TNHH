@@ -1,4 +1,5 @@
 export * from './admin';
+export * from './student-code';
 export * from './api';
 export * from './assistant';
 export * from './barcode';
