@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Form, Input, InputNumber, Modal, Radio, Select, Typography } from 'antd';
-import { EMAIL_PATTERN, SEMESTER_MAX, SEMESTER_MIN, USER_ROLE_LABEL, type AdminUserRow, type CreateUserResult, type ManagedRole, type MajorOption } from '@dt06/shared';
+import { EMAIL_PATTERN, normalizeStudentCode, SEMESTER_MAX, SEMESTER_MIN, studentCodeError, USER_ROLE_LABEL, type AdminUserRow, type CreateUserResult, type ManagedRole, type MajorOption } from '@dt06/shared';
 import { api, getErrorMessage } from '../../lib/api';
 
 interface UserForm {
@@ -40,7 +40,7 @@ export function UserFormModal({ open, user, majors, onClose, onCreated, onUpdate
     const isStudent = (user?.role ?? values.role) === 'SV';
     const details = {
       fullName: values.fullName.trim(),
-      studentCode: isStudent ? (values.studentCode?.trim() ?? null) : null,
+      studentCode: isStudent ? normalizeStudentCode(values.studentCode) : null,
       majorCode: isStudent ? (values.majorCode || null) : null,
       currentSemester: isStudent && values.majorCode ? (values.currentSemester ?? null) : null,
     };
@@ -75,8 +75,8 @@ export function UserFormModal({ open, user, majors, onClose, onCreated, onUpdate
         preserve={false}
         initialValues={
           user
-            ? { role: user.role, fullName: user.fullName, studentCode: user.studentCode ?? '', majorCode: user.major?.code ?? '', currentSemester: user.currentSemester }
-            : { role: 'SV', majorCode: '' }
+            ? { role: user.role, fullName: user.fullName, studentCode: user.studentCode ?? '', majorCode: user.major?.code, currentSemester: user.currentSemester }
+            : { role: 'SV' }
         }
         onFinish={(values) => void submit(values)}
       >
@@ -102,12 +102,28 @@ export function UserFormModal({ open, user, majors, onClose, onCreated, onUpdate
         </Form.Item>
         {role === 'SV' && (
           <>
-            <Form.Item name="studentCode" label="Mã sinh viên" rules={[{ required: true, whitespace: true, message: 'Sinh viên phải có mã sinh viên' }]}>
+            <Form.Item
+              name="studentCode"
+              label="Mã sinh viên"
+              extra="Mã ngành + 6 chữ số, ví dụ SE180728."
+              dependencies={['majorCode']}
+              rules={[
+                { required: true, whitespace: true, message: 'Sinh viên phải có mã sinh viên' },
+                ({ getFieldValue }) => ({
+                  validator: (_r, value: string | undefined) => {
+                    const code = normalizeStudentCode(value);
+                    const reason = code ? studentCodeError(code, getFieldValue('majorCode')) : null;
+                    return reason ? Promise.reject(new Error(reason)) : Promise.resolve();
+                  },
+                }),
+              ]}
+            >
               <Input maxLength={30} autoComplete="off" />
             </Form.Item>
             <Form.Item name="majorCode" label="Ngành">
               <Select
-                options={[{ value: '', label: 'Chưa gán ngành' }, ...majors.map((m) => ({ value: m.code, label: `${m.code} – ${m.name}` }))]}
+                placeholder="Chọn ngành"
+                options={majors.map((m) => ({ value: m.code, label: `${m.code} – ${m.name}` }))}
               />
             </Form.Item>
             <Form.Item noStyle dependencies={['majorCode']}>
