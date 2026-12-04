@@ -213,17 +213,18 @@ Mức ưu tiên: **M** = bắt buộc cho MVP, **S** = nên có (làm nếu kị
 
 **AD-02 · Tạo một tài khoản (M)**
 *Là AD, tôi muốn tạo tài khoản SV hoặc NV để họ đăng nhập được.*
-- SV bắt buộc có mã SV; email và mã SV không trùng, trùng thì báo rõ và không ghi gì.
+- SV bắt buộc có ngành và mã SV. Mã SV = mã ngành trong khung chương trình (SE, SS) + 6 chữ số, ví dụ SE180728; sai tiền tố hoặc sai số chữ số thì báo rõ. Chữ thường được đổi thành chữ hoa.
+- Email và mã SV không trùng, trùng thì báo rõ và không ghi gì.
 - Tạo xong, hệ thống gửi link đặt mật khẩu; AD không đặt và không thấy mật khẩu.
 - Gửi thư lỗi thì tài khoản vẫn được giữ và AD thấy cảnh báo để gửi lại.
 
 **AD-03 · Nhập tài khoản từ CSV (M)**
 *Là AD, tôi muốn nhập danh sách từ file để không phải tạo từng người.*
-- Cột `email,ho_ten,vai_tro,ma_sv,nganh`, có thể thêm cột cuối `ky_hien_tai` (kỳ hiện tại, 0–9, để trống nếu chưa khai; chỉ cho SV đã có ngành). UTF-8, tối đa 500 dòng.
+- Cột `email,ho_ten,vai_tro,ma_sv,nganh`, có thể thêm cột cuối `ky_hien_tai` (kỳ hiện tại, 0–9, để trống nếu chưa khai; chỉ cho SV đã có ngành). UTF-8, tối đa 500 dòng. Mã SV theo cùng quy tắc AD-02.
 - Xem trước báo lỗi từng dòng; còn lỗi thì không cho xác nhận.
 - Dòng có email đã tồn tại thì bỏ qua, nên tải lại cùng file không tạo trùng; kết quả được báo theo từng dòng.
 
-**AD-04 · Sửa thông tin (M)** — Sửa họ tên, mã SV, ngành, **kỳ hiện tại** của SV (0–9, chỉ đặt được khi SV có ngành; bỏ ngành thì kỳ cũng bị xoá). Không đổi email, vai trò. Khi tạo từng tài khoản (AD-02) cũng khai được kỳ hiện tại theo cùng quy tắc. Hệ thống không tự tăng kỳ khi hết học kỳ.
+**AD-04 · Sửa thông tin (M)** — Sửa họ tên, mã SV, ngành, **kỳ hiện tại** của SV (0–9). Mã SV và ngành luôn phải khớp theo quy tắc AD-02, nên đổi ngành thì đổi cả tiền tố mã SV; SV cũ chưa có ngành vẫn sửa được họ tên. Không đổi email, vai trò. Khi tạo từng tài khoản (AD-02) cũng khai được kỳ hiện tại theo cùng quy tắc. Hệ thống không tự tăng kỳ khi hết học kỳ. SV xem ngành và kỳ hiện tại của mình ở trang Hồ sơ (chỉ xem; chưa khai thì ghi "Chưa khai, liên hệ thư viện").
 
 **AD-05 · Khoá / mở khoá (M)**
 *Là AD, tôi muốn khoá tài khoản để người đó không dùng được hệ thống.*
