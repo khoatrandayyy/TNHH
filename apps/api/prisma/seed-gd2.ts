@@ -90,7 +90,7 @@ const MATERIALS: [string, string, MaterialKind][] = [
 /** Lộ trình – bảng điểm theo mã SV: [mã môn, kỳ, tình trạng, điểm]. */
 const PROGRESS: Record<string, [string, string, CourseProgressStatus, number | null][]> = {
   // SV D – kịch bản demo §10 bước 7: kỳ tới học Giải tích 2, Xác suất 5.0.
-  SV004: [
+  SE180004: [
     ['MA101', '2025-1', 'DaHoc', 7.5],
     ['MA104', '2025-1', 'DaHoc', 8],
     ['IT101', '2025-1', 'DaHoc', 7],
@@ -105,7 +105,7 @@ const PROGRESS: Record<string, [string, string, CourseProgressStatus, number | n
     ['AI401', '2027-2', 'SauNay', null],
   ],
   // SV B – đang học Giải tích 1 (nhãn tham khảo TM-05 khi B chờ GT1 ở demo GĐ1).
-  SV002: [
+  SS180002: [
     ['IT101', '2025-2', 'DaHoc', 7],
     ['MA101', '2026-1', 'DangHoc', null],
     ['MA102', '2026-2', 'KyToi', null],

@@ -18,7 +18,7 @@ const titleDetail = {
       holder: {
         kind: 'HOLD',
         until: '2026-12-04T02:30:00.000Z',
-        user: { id: 'u-1', fullName: 'Nguyễn Văn A', studentCode: 'SV001', email: 'sv.a@dt06.test' },
+        user: { id: 'u-1', fullName: 'Nguyễn Văn A', studentCode: 'SE180001', email: 'sv.a@dt06.test' },
       },
     },
   ],
@@ -27,7 +27,7 @@ const titleDetail = {
       position: 1,
       requestId: 'r-2',
       requestedAt: '2026-12-03T02:00:00.000Z',
-      user: { id: 'u-2', fullName: 'Trần Thị B', studentCode: 'SV002', email: 'sv.b@dt06.test' },
+      user: { id: 'u-2', fullName: 'Trần Thị B', studentCode: 'SS180002', email: 'sv.b@dt06.test' },
     },
   ],
 };
@@ -47,7 +47,7 @@ const copyTimeline = {
       actorType: 'SYSTEM',
       actorName: 'Hệ thống',
       actorRole: null,
-      summary: 'Giữ bản cho sinh viên · “Giải tích 2” · bản GT2-001 · SV SV001 (Nguyễn Văn A)',
+      summary: 'Giữ bản cho sinh viên · “Giải tích 2” · bản GT2-001 · SV SE180001 (Nguyễn Văn A)',
       createdAt: '2026-12-03T02:10:00.000Z',
     },
   ],
@@ -75,8 +75,8 @@ describe('HistoryLookupPage (NV-05)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tra cứu/ }));
 
     expect(await screen.findByText('GT2-001')).toBeInTheDocument();
-    expect(screen.getByText('Nguyễn Văn A (SV001)')).toBeInTheDocument();
-    expect(screen.getByText('Trần Thị B · SV002')).toBeInTheDocument();
+    expect(screen.getByText('Nguyễn Văn A (SE180001)')).toBeInTheDocument();
+    expect(screen.getByText('Trần Thị B · SS180002')).toBeInTheDocument();
     expect(await screen.findByText('Dòng thời gian · GT2-001')).toBeInTheDocument();
     expect(screen.getByText('Đang chờ → Được giữ')).toBeInTheDocument();
   });
@@ -85,7 +85,7 @@ describe('HistoryLookupPage (NV-05)', () => {
     get.mockResolvedValueOnce({
       data: {
         mode: 'student',
-        subjectLabel: 'Nguyễn Văn A (SV001)',
+        subjectLabel: 'Nguyễn Văn A (SE180001)',
         subjectSub: 'sv.a@dt06.test · Bỏ lỡ: 1 lần',
         events: copyTimeline.events,
       },
@@ -98,14 +98,14 @@ describe('HistoryLookupPage (NV-05)', () => {
     );
 
     fireEvent.click(screen.getByText('Sinh viên'));
-    const input = screen.getByLabelText('Mã SV hoặc email (VD: SV001)');
-    fireEvent.change(input, { target: { value: 'SV001' } });
+    const input = screen.getByLabelText('Mã SV hoặc email (VD: SE180001)');
+    fireEvent.change(input, { target: { value: 'SE180001' } });
     fireEvent.click(screen.getByRole('button', { name: /Tra cứu/ }));
 
     await waitFor(() =>
-      expect(get).toHaveBeenCalledWith('/history-lookup/timeline', { params: { mode: 'student', q: 'SV001' } }),
+      expect(get).toHaveBeenCalledWith('/history-lookup/timeline', { params: { mode: 'student', q: 'SE180001' } }),
     );
-    expect(await screen.findByText('Dòng thời gian · Nguyễn Văn A (SV001)')).toBeInTheDocument();
+    expect(await screen.findByText('Dòng thời gian · Nguyễn Văn A (SE180001)')).toBeInTheDocument();
   });
 
   it('marks the selected copy and never uses the orange CTA colour for status or search', async () => {

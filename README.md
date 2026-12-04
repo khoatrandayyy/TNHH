@@ -87,6 +87,7 @@ Copy-Item .env.backup.example .env.backup
 | `DATABASE_URL` | Kết nối Postgres qua *transaction pooler* (cổng **6543**) cho ứng dụng. **Bắt buộc** có `?pgbouncer=true&connection_limit=5` ở cuối |
 | `DIRECT_URL` | Kết nối qua *session pooler* (cổng **5432**) cho migrate |
 | `SMTP_HOST`, `SMTP_PORT` | Mailpit: `localhost`, `1025` |
+| `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE` | Để trống khi dùng Mailpit. Gửi thư thật (VD Gmail): `smtp.gmail.com`, cổng `465`, Gmail + App Password, `MAIL_FROM` dùng chính Gmail đó |
 | `MAIL_FROM` | Tên/địa chỉ người gửi email |
 | `WEB_URL` | Địa chỉ web dùng trong link đặt mật khẩu, mặc định `http://localhost:5173` |
 | `SEED_DEFAULT_PASSWORD` | Mật khẩu chung của các tài khoản mẫu (tối thiểu 6 ký tự, cả nhóm dùng chung một giá trị) |
@@ -153,10 +154,10 @@ Dừng `pnpm dev` (Ctrl+C) → chạy `pnpm dev:backup` → đăng nhập lại.
 
 | Vai trò | Email | Mã SV | Mật khẩu |
 |---|---|---|---|
-| Sinh viên A | `sv.a@dt06.test` | SV001 | giá trị `SEED_DEFAULT_PASSWORD` |
-| Sinh viên B | `sv.b@dt06.test` | SV002 | 〃 |
-| Sinh viên C | `sv.c@dt06.test` | SV003 | 〃 |
-| Sinh viên D | `sv.d@dt06.test` | SV004 | 〃 |
+| Sinh viên A | `sv.a@dt06.test` | SE180001 | giá trị `SEED_DEFAULT_PASSWORD` |
+| Sinh viên B | `sv.b@dt06.test` | SS180002 | 〃 |
+| Sinh viên C | `sv.c@dt06.test` | SS180003 | 〃 |
+| Sinh viên D | `sv.d@dt06.test` | SE180004 | 〃 |
 | Nhân viên thư viện | `nv.1@dt06.test` | – | 〃 |
 | Quản trị viên | `admin@dt06.test` | – | 〃 |
 
@@ -169,7 +170,7 @@ SV đăng nhập vào `/student`, NV vào `/staff`, Quản trị viên vào `/ad
 Quản trị viên tạo tài khoản ở `/admin/users`; người dùng đặt mật khẩu qua link gửi email, quên thì chọn "Quên mật khẩu?" ở trang đăng nhập.
 
 - Mỗi dự án Supabase cần thêm `<WEB_URL>/set-password` vào **Authentication → URL Configuration → Redirect URLs**, nếu không link sẽ đưa về địa chỉ mặc định của dự án.
-- Thư đi vào Mailpit (http://localhost:8025) cho đến khi cấu hình SMTP thật qua `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`.
+- Thư đi vào Mailpit (http://localhost:8025) cho đến khi cấu hình SMTP thật qua `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`.
 - Nhập CSV (UTF-8, tối đa 500 dòng), `vai_tro` là `SV` hoặc `NV`, `nganh` là mã ngành hoặc để trống. Có thể thêm cột cuối `ky_hien_tai` (0–9, chỉ cho SV có ngành):
   ```csv
   email,ho_ten,vai_tro,ma_sv,nganh,ky_hien_tai
@@ -190,6 +191,15 @@ Hạn giữ / hạn mượn / mốc nhắc nằm trong bảng `system_configs`. 
   ```
 
 Các tham số khác (`demoHoldDurationMinutes`, `maxWaitingRequests`, …) sửa cùng cách. Mặc định xem `packages/shared/src/config.ts`.
+
+## 7b. Deploy web lên Vercel
+
+`vercel.json` ở gốc repo build `packages/shared` rồi `apps/web`, lấy kết quả ở `apps/web/dist` và chuyển mọi đường dẫn về `index.html` (để F5 ở `/student/...` không bị 404). Chỉ web chạy trên Vercel; API NestJS cần chạy ở nơi khác (VD Render, Railway) hoặc máy demo.
+
+Trên Vercel → Project → Settings:
+- **Root Directory** để trống (gốc repo), Framework Preset: Other.
+- **Environment Variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_URL` (địa chỉ API đã deploy, không có `/` ở cuối).
+- Phía API: đặt `WEB_ORIGIN` = địa chỉ Vercel (CORS) và `WEB_URL` = địa chỉ Vercel (link đặt mật khẩu); thêm `<địa chỉ Vercel>/set-password` vào Supabase → Authentication → URL Configuration → Redirect URLs.
 
 ## 8. Quy trình Git của nhóm
 

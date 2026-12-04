@@ -9,8 +9,8 @@ vi.mock('../../lib/api', () => ({
   getErrorMessage: (err: { message?: string }) => err.message ?? 'lỗi',
 }));
 
-const a = { id: 'a', fullName: 'Nguyễn Văn A', studentCode: 'SV001' };
-const b = { id: 'b', fullName: 'Phạm Văn B', studentCode: 'SV002' };
+const a = { id: 'a', fullName: 'Nguyễn Văn A', studentCode: 'SE180001' };
+const b = { id: 'b', fullName: 'Phạm Văn B', studentCode: 'SS180002' };
 const title = { id: 't', code: 'GT2', name: 'Giải tích 2' };
 const preview = {
   loanId: 'l1',
@@ -50,7 +50,7 @@ describe('ReturnsPage (NV-03)', () => {
     get.mockResolvedValue({ data: preview });
     renderPage();
     scan('GT2-001');
-    expect(await screen.findByText('Nguyễn Văn A · SV001')).toBeInTheDocument();
+    expect(await screen.findByText('Nguyễn Văn A · SE180001')).toBeInTheDocument();
     expect(screen.getByText('Quá hạn 3 ngày')).toBeInTheDocument();
     expect(screen.getByText('Nhấn Enter lần nữa để ghi nhận trả')).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('/loans/return-lookup', { params: { barcode: 'GT2-001' } });
@@ -64,7 +64,7 @@ describe('ReturnsPage (NV-03)', () => {
     scan('GT2-001');
     fireEvent.click(await screen.findByRole('button', { name: 'Ghi nhận trả' }));
     await waitFor(() => expect(post).toHaveBeenCalledWith('/loans/return', { barcode: 'GT2-001' }));
-    expect(await screen.findByText('Đặt lên kệ giữ cho Phạm Văn B · SV002')).toBeInTheDocument();
+    expect(await screen.findByText('Đặt lên kệ giữ cho Phạm Văn B · SS180002')).toBeInTheDocument();
     expect(screen.getByText(/Sinh viên đã được báo/)).toBeInTheDocument();
   });
 
@@ -73,7 +73,7 @@ describe('ReturnsPage (NV-03)', () => {
     post.mockResolvedValue({ data: { ...base, next: { kind: 'shelf' } } });
     renderPage();
     scan('GT2-001');
-    await screen.findByText('Nguyễn Văn A · SV001');
+    await screen.findByText('Nguyễn Văn A · SE180001');
     scan('gt2-001');
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(await screen.findByText('Đưa về kệ sách')).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('ReturnsPage (NV-03)', () => {
     expect(post).not.toHaveBeenCalled();
 
     finish({ data: preview });
-    expect(await screen.findByText('Nguyễn Văn A · SV001')).toBeInTheDocument();
+    expect(await screen.findByText('Nguyễn Văn A · SE180001')).toBeInTheDocument();
     expect(screen.queryByRole('status', { name: 'Đang tìm lượt mượn' })).not.toBeInTheDocument();
   });
 
@@ -109,10 +109,10 @@ describe('ReturnsPage (NV-03)', () => {
     post.mockResolvedValue({ data: { ...base, next: { kind: 'held', requestId: 'r', student: b, holdExpiresAt: '2026-12-04T02:45:00.000Z' } } });
     renderPage();
     scan('GT2-001');
-    await screen.findByText('Nguyễn Văn A · SV001');
+    await screen.findByText('Nguyễn Văn A · SE180001');
     expect(document.querySelectorAll('.ant-btn-primary')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Ghi nhận trả' }));
-    const instruction = await screen.findByText('Đặt lên kệ giữ cho Phạm Văn B · SV002');
+    const instruction = await screen.findByText('Đặt lên kệ giữ cho Phạm Văn B · SS180002');
     expect(instruction.closest('.return-result')).not.toBeNull();
     expect(instruction).toHaveClass('return-result__title');
   });

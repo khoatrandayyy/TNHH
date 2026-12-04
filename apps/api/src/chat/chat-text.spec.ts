@@ -14,8 +14,8 @@ describe('chat text helpers (TM-04)', () => {
   });
 
   it('hides the student own name, code and any email (BR-18)', () => {
-    const user = { fullName: 'Nguyễn Văn An', studentCode: 'SV001', email: 'sv.a@dt06.test' };
-    const out = redactPii('Tôi là nguyễn văn an (sv001), mail sv.a@dt06.test hoặc ban@gmail.com', user);
+    const user = { fullName: 'Nguyễn Văn An', studentCode: 'SE180001', email: 'sv.a@dt06.test' };
+    const out = redactPii('Tôi là nguyễn văn an (se180001), mail sv.a@dt06.test hoặc ban@gmail.com', user);
     expect(out).toBe('Tôi là [đã ẩn] ([đã ẩn]), mail [đã ẩn] hoặc [đã ẩn]');
   });
 });

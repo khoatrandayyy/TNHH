@@ -28,7 +28,7 @@ function renderAt(path: string, auth: Partial<AuthContextValue>) {
   );
 }
 
-const sv = { id: 'a', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV' as const, studentCode: 'SV001' };
+const sv = { id: 'a', email: 'sv.a@dt06.test', fullName: 'Nguyễn Văn A', role: 'SV' as const, studentCode: 'SE180001' };
 const nv = { id: 'n', email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV' as const, studentCode: null };
 
 describe('ProtectedRoute', () => {

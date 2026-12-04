@@ -4,7 +4,7 @@ import { RecommendationsService } from '../src/recommendations/recommendations.s
 import { createPrismaMock, createTestApp } from './create-test-app';
 import { authHeader } from './jwt';
 
-const sv = { id: '11111111-1111-4111-8111-111111111111', email: 'sv.d@dt06.test', fullName: 'Phạm Thị D', role: 'SV', studentCode: 'SV004' };
+const sv = { id: '11111111-1111-4111-8111-111111111111', email: 'sv.d@dt06.test', fullName: 'Phạm Thị D', role: 'SV', studentCode: 'SE180004' };
 const nv = { id: '99999999-9999-4999-8999-999999999999', email: 'nv.1@dt06.test', fullName: 'Phạm Thủ Thư', role: 'NV', studentCode: null };
 
 describe('GET /recommendations/next-term (TM-02) – quyền', () => {

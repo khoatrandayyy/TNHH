@@ -16,7 +16,7 @@ describe('Seed sách demo cho trợ lý (CSDL thật)', () => {
       await prisma.curriculumCourse.create({ data: { majorId: se.id, courseId: c.id, semester, position } });
     }
     await prisma.title.create({ data: { code: 'CTDL', name: 'Cấu trúc dữ liệu và giải thuật' } });
-    await prisma.user.create({ data: { id: randomUUID(), email: 'sv.a@dt06.test', fullName: 'A', role: 'SV', studentCode: 'SV001' } });
+    await prisma.user.create({ data: { id: randomUUID(), email: 'sv.a@dt06.test', fullName: 'A', role: 'SV', studentCode: 'SE180001' } });
   });
   afterAll(() => prisma.$disconnect());
 

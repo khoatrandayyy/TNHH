@@ -17,7 +17,7 @@ describe('App student routes', () => {
       <AuthContext.Provider
         value={{
           status: 'authenticated',
-          profile: { id: 'a', email: 'a@x', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001' },
+          profile: { id: 'a', email: 'a@x', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SE180001' },
           signIn: vi.fn(),
           signOut: vi.fn(),
         }}
@@ -35,7 +35,7 @@ describe('App student routes', () => {
       <AuthContext.Provider
         value={{
           status: 'authenticated',
-          profile: { id: 'a', email: 'a@x', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SV001' },
+          profile: { id: 'a', email: 'a@x', fullName: 'Nguyễn Văn A', role: 'SV', studentCode: 'SE180001' },
           signIn: vi.fn(),
           signOut: vi.fn(),
         }}
