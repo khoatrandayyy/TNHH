@@ -18,7 +18,7 @@ Một trang chiếu khi thuyết trình đề tài ĐT06: người nghe nắm đ
 
 ## Nội dung
 Thanh điều hướng cố định với 4 mục, mỗi mục vừa một màn hình máy chiếu (từ 1366 × 768):
-1. **Dự án & nhóm:** tên đề tài, bài toán, mục tiêu, điều cấm; ba thành viên (Phạm Trương Long – SE180728, Lê Gia Huy, Trần Lê Đăng Khoa). Không ghi phần phụ trách vì chưa được cung cấp.
+1. **Dự án & nhóm:** tên đề tài, bài toán, mục tiêu, điều cấm; ba thành viên (Phạm Trương Long – SE180728, Lê Gia Huy – SE204117, Trần Lê Đăng Khoa – SE220103). Không ghi phần phụ trách vì chưa được cung cấp.
 2. **Luồng dự án:** gửi yêu cầu → xếp hàng → giữ bản → bàn giao → nhận trả → chuyển lượt; nhánh quá hạn nhận và hủy; trạng thái bản sao.
 3. **Công nghệ:** sơ đồ kết nối có logo; đường nối có chấm chạy theo chiều dữ liệu; rê chuột hoặc focus vào một khối thì sáng đường liên quan và hiện vai trò.
 4. **Business rule:** BR-01…13, BR-20, BR-21 gom theo bốn nhóm; đánh dấu phần bắt buộc của đề (BR-01, 02, 03, 06). Nguồn chuẩn là `docs/srs.md`.
